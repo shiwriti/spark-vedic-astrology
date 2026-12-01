@@ -6,5 +6,5 @@ compatibility_date = "2025-11-01"
 binding = "DB"
 database_name = "spark-vedic-db"
 # Replace with the id printed by: npx wrangler d1 create spark-vedic-db
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "d0a604dd-c8d5-49ec-94e5-46421b4ec690"
 migrations_dir = "migrations"
