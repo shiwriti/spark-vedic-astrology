@@ -1,0 +1,1208 @@
+/* Spark Vedic Astrology — single-page app. All user/chart data is rendered via textContent (DOM.h). */
+(function () {
+  "use strict";
+  const { h, clear, paras } = window.DOM;
+  const { SIGNS } = window.Charts;
+  const view = document.getElementById("view");
+  const drawer = document.getElementById("drawer");
+  const drawerBody = document.getElementById("drawer-body");
+
+  const state = {
+    meta: null, profiles: [], pid: null, cache: {}, sens: {},
+    style: localStorage.getItem("chartStyle") || "north",
+    chartView: null, overlay: false, journalDraft: null,
+  };
+
+  // ------------------------------------------------------------------ API --
+  async function api(path, opts = {}) {
+    const init = { method: opts.method || "GET", headers: { "Accept": "application/json" }, credentials: "same-origin" };
+    if (opts.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(opts.body);
+    }
+    if (init.method !== "GET") init.headers["X-CSRF-Token"] = state.meta.csrf;
+    const r = await fetch(path, init);
+    let data = null;
+    try { data = await r.json(); } catch (e) { data = null; }
+    if (r.status === 401 && !path.startsWith("/api/auth/")) { showAuth(false); throw new Error("Please sign in."); }
+    if (!r.ok) throw new Error((data && data.error) || "Request failed");
+    if (data && data.csrf && path.startsWith("/api/auth/")) state.meta.csrf = data.csrf;
+    return data;
+  }
+
+  // -------------------------------------------------------------- helpers --
+  const fmtOrd = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+  const pad2 = n => String(n).padStart(2, "0");
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+  const badge = (cls, text) => h("span", { class: ["badge", cls] }, text || cls);
+  const notice = (kind, ...kids) => h("div", { class: ["notice", kind] }, ...kids);
+  const loading = () => h("p", { class: "muted" }, "Loading…");
+  const errBox = e => notice("bad", "⚠ " + (e && e.message ? e.message : "Something went wrong"));
+  const card = (title, ...kids) => h("section", { class: "card" }, title ? h("h2", null, title) : null, ...kids);
+  const kv = pairs => h("dl", { class: "kv" }, pairs.filter(Boolean).flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
+  const profile = () => state.profiles.find(p => p.id === state.pid);
+  const termLink = (id, text) => h("span", { class: "term", tabindex: 0, role: "button", onclick: () => explain("term", id) }, text);
+  const chip = (label, on, onclick, extra = {}) => h("button", { class: ["chip", on ? "on" : ""], onclick, ...extra }, label);
+
+  // ---------------------------------------------------------- date picker --
+  // Custom picker (replaces <input type=date>): unambiguous "Tue, 1 Dec 2026" display, month/year jump
+  // selects for birth years, themed popover. Value is always ISO "YYYY-MM-DD" or "" via el.value.
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const WDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const parseISO = s => { const m = ISO_RE.exec(s || ""); return m ? { y: +m[1], m: +m[2] - 1, d: +m[3] } : null; };
+  const toISO = (y, m, d) => `${String(y).padStart(4, "0")}-${pad2(m + 1)}-${pad2(d)}`;
+  const daysIn = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const fmtDate = s => { const p = parseISO(s); if (!p) return ""; const wd = new Date(Date.UTC(p.y, p.m, p.d)).getUTCDay();
+    return `${WDAYS[wd]}, ${p.d} ${MONTHS[p.m].slice(0, 3)} ${p.y}`; };
+
+  function datePicker({ value = "", min = "1800-01-01", max = "2399-12-31", onchange, placeholder = "Select a date", clearable = false, ariaLabel } = {}) {
+    let val = parseISO(value) ? value : "";
+    const lo = parseISO(min), hi = parseISO(max);
+    const start = parseISO(val) || parseISO(today());
+    let vy = start.y, vm = start.m;
+    const txt = h("span", { class: "dp-text" });
+    const btn = h("button", { type: "button", class: "dp-btn", "aria-haspopup": "dialog", "aria-expanded": "false" },
+      h("span", { class: "dp-ico", "aria-hidden": "true" }), txt, h("span", { class: "dp-caret", "aria-hidden": "true" }));
+    if (ariaLabel) btn.setAttribute("aria-label", ariaLabel);
+    const monthSel = h("select", { class: "dp-month", "aria-label": "Month" }, MONTHS.map((n, i) => h("option", { value: i }, n)));
+    const yearSel = h("select", { class: "dp-year", "aria-label": "Year" });
+    for (let y = lo.y; y <= hi.y; y++) yearSel.appendChild(h("option", { value: y }, String(y)));
+    const grid = h("div", { class: "dp-grid", role: "grid" });
+    const pop = h("div", { class: "dp-pop", role: "dialog", "aria-label": "Choose date", hidden: true },
+      h("div", { class: "dp-head" },
+        h("button", { type: "button", class: "dp-nav", "aria-label": "Previous month", onclick: () => step(-1) }, "‹"),
+        monthSel, yearSel,
+        h("button", { type: "button", class: "dp-nav", "aria-label": "Next month", onclick: () => step(1) }, "›")),
+      h("div", { class: "dp-wd" }, WDAYS.map(w => h("span", null, w.slice(0, 2)))),
+      grid,
+      h("div", { class: "dp-foot" },
+        clearable ? h("button", { type: "button", class: "dp-link", onclick: () => pick("") }, "Clear") : h("span"),
+        h("button", { type: "button", class: "dp-link", onclick: () => pick(today()) }, "Today")));
+    // A click inside a <label> would otherwise re-trigger the trigger button.
+    pop.addEventListener("click", e => { if (e.target.tagName !== "SELECT" && e.target.tagName !== "OPTION") e.preventDefault(); });
+    const el = h("div", { class: "dp" }, btn, pop);
+    const inRange = iso => iso >= min && iso <= max;
+
+    function paint() {
+      txt.textContent = val ? fmtDate(val) : placeholder;
+      btn.classList.toggle("empty", !val);
+    }
+    function render(focusIso) {
+      monthSel.value = String(vm); yearSel.value = String(vy);
+      clear(grid);
+      const first = new Date(Date.UTC(vy, vm, 1)).getUTCDay(), n = daysIn(vy, vm), t = today();
+      for (let i = 0; i < first; i++) grid.appendChild(h("span"));
+      for (let d = 1; d <= n; d++) {
+        const iso = toISO(vy, vm, d);
+        const b = h("button", { type: "button", class: ["dp-day", iso === val ? "sel" : "", iso === t ? "today" : ""], "data-iso": iso,
+          tabindex: -1, disabled: !inRange(iso), "aria-label": fmtDate(iso), "aria-pressed": iso === val ? "true" : "false",
+          onclick: () => pick(iso) }, String(d));
+        grid.appendChild(b);
+      }
+      const target = grid.querySelector(`[data-iso="${focusIso}"]`) || grid.querySelector(".sel") || grid.querySelector(".today") || grid.querySelector(".dp-day:not(:disabled)");
+      if (target) { target.tabIndex = 0; if (focusIso) target.focus(); }
+    }
+    function step(k) { vm += k; if (vm < 0) { vm = 11; vy--; } if (vm > 11) { vm = 0; vy++; } vy = Math.min(hi.y, Math.max(lo.y, vy)); render(); }
+    function pick(iso) {
+      close(true);
+      if (iso && !inRange(iso)) return;
+      if (iso === val) return;
+      val = iso; paint();
+      el.dispatchEvent(new Event("change"));
+      if (onchange) onchange(iso);
+    }
+    const onDoc = e => { if (!el.contains(e.target)) close(false); };
+    const onKey = e => { if (e.key === "Escape") { e.stopPropagation(); close(true); } };
+    function open() {
+      const p = parseISO(val) || parseISO(today());
+      vy = Math.min(hi.y, Math.max(lo.y, p.y)); vm = p.m;
+      pop.hidden = false; btn.setAttribute("aria-expanded", "true");
+      el.classList.remove("dp-right");
+      if (pop.getBoundingClientRect().right > document.documentElement.clientWidth - 8) el.classList.add("dp-right");
+      render(val || today());
+      document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey, true);
+    }
+    function close(refocus) {
+      if (pop.hidden) return;
+      pop.hidden = true; btn.setAttribute("aria-expanded", "false");
+      document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey, true);
+      if (refocus) btn.focus();
+    }
+    btn.addEventListener("click", () => (pop.hidden ? open() : close(true)));
+    monthSel.addEventListener("change", () => { vm = +monthSel.value; render(); });
+    yearSel.addEventListener("change", () => { vy = +yearSel.value; render(); });
+    grid.addEventListener("keydown", e => {
+      const cur = document.activeElement && document.activeElement.dataset.iso;
+      const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+      if (!cur || !delta) return;
+      e.preventDefault();
+      const p = parseISO(cur), nd = new Date(Date.UTC(p.y, p.m, p.d + delta));
+      const iso = nd.toISOString().slice(0, 10);
+      if (!inRange(iso)) return;
+      vy = nd.getUTCFullYear(); vm = nd.getUTCMonth(); render(iso);
+    });
+    Object.defineProperty(el, "value", { get: () => val, set: v => { val = parseISO(v) ? v : ""; paint(); } });
+    paint();
+    return el;
+  }
+
+  async function getChart(date) {
+    const key = `${state.pid}|${date || "now"}`;
+    if (!state.cache[key]) {
+      const q = date ? `?date=${encodeURIComponent(date)}` : "";
+      state.cache[key] = await api(`/api/profiles/${state.pid}/chart${q}`);
+    }
+    return state.cache[key];
+  }
+  async function getSens() {
+    if (!state.sens[state.pid]) state.sens[state.pid] = await api(`/api/profiles/${state.pid}/sensitivity`);
+    return state.sens[state.pid];
+  }
+  function invalidate() { state.cache = {}; state.sens = {}; }
+
+  // ------------------------------------------------------------ highlights --
+  function tokensToHighlight(tokens, chart, ref) {
+    const houses = new Set(), planets = new Set();
+    let chartView = null, transit = false;
+    const P = Object.fromEntries(chart.planets.map(p => [p.name, p]));
+    const refSign = ref === "moon" ? P.Moon.sign : chart.lagna.sign;
+    const hOf = sign => ((sign - refSign + 12) % 12) + 1;
+    const lordOf = n => ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"][(refSign + n - 1) % 12];
+    for (const t of tokens || []) {
+      const [k, v] = t.split(":");
+      if (k === "lagna") houses.add(1);
+      else if (k === "moon" || k === "sun") { const nm = k === "moon" ? "Moon" : "Sun"; planets.add(nm); houses.add(hOf(P[nm].sign)); }
+      else if (k === "house") houses.add(+v);
+      else if (k === "planet" && P[v]) { planets.add(v); houses.add(hOf(P[v].sign)); }
+      else if (k === "lord") { const l = lordOf(+v); planets.add(l); houses.add(hOf(P[l].sign)); }
+      else if (k === "aspects" && P[v]) { planets.add(v); P[v].aspects_houses.forEach(x => houses.add(((x - 1 + chart.lagna.sign - refSign + 12) % 12) + 1)); }
+      else if (k === "kendras") [1, 4, 7, 10].forEach(x => houses.add(x));
+      else if (k === "trikonas") [1, 5, 9].forEach(x => houses.add(x));
+      else if (k === "dusthanas") [6, 8, 12].forEach(x => houses.add(x));
+      else if (k === "d9") chartView = "D9";
+      else if (k === "d1") chartView = "D1";
+      else if (k === "moon-chart") chartView = "MOON";
+      else if (k === "sun-chart") chartView = "SUN";
+      else if (k === "chalit") chartView = "CHALIT";
+      else if (k === "transit") transit = true;
+      else if (k === "dasha" && chart.dasha.current.md) { const l = chart.dasha.current.md.lord; planets.add(l); houses.add(hOf(P[l].sign)); }
+    }
+    return { houses, planets, chartView, transit };
+  }
+
+  /* Chart widget. opts: {view, highlight, transits, title} */
+  function chartWidget(data, opts = {}) {
+    const chart = data.chart;
+    const v = opts.view || "D1";
+    const c = chart.charts[v];
+    let bodies, lagnaSign = c.lagna_sign;
+    if (v === "CHALIT") bodies = Object.fromEntries(Object.entries(c.bhava).map(([p, hs]) => [p, (chart.lagna.sign + hs - 1) % 12]));
+    else bodies = c.bodies;
+    const meta = {};
+    if (v === "D1" || v === "MOON" || v === "SUN" || v === "CHALIT") {
+      chart.planets.forEach(p => { meta[p.name] = { deg: p.deg, retro: p.retro && !["Rahu", "Ketu"].includes(p.name), combust: p.combustion && p.combustion.combust }; });
+    }
+    let transits = null;
+    if (opts.transits && data.transits && ["D1", "MOON", "SUN", "CHALIT"].includes(v)) {
+      transits = Object.fromEntries(data.transits.rows.map(r => [r.planet, SIGNS.indexOf(r.sign)]));
+    }
+    const names = { D1: "Rashi D1", D9: "Navamsa D9", MOON: "Moon chart", SUN: "Sun chart", CHALIT: "Bhava Chalit" };
+    if (!names[v] && chart.vargas[v]) names[v] = `${v} ${chart.vargas[v].name.split(" (")[0]}`;
+    const svg = window.Charts.render({
+      style: state.style, lagnaSign, bodies, meta, transits, highlight: opts.highlight,
+      centerTitle: (opts.title || names[v]) + (transits ? "\n+ transits " + data.transits.date : ""),
+      ariaLabel: names[v],
+      onPlanet: p => explain("planet", p),
+      onHouse: (house, sg) => (v === "D1" ? explain("house", String(house)) : explain("sign", SIGNS[sg])),
+    });
+    const unreliable = !chart.lagna.reliable && !["MOON", "SUN"].includes(v);
+    return h("div", { class: "chart-box" }, svg,
+      h("div", { class: "legend" },
+        v === "D1" || v === "MOON" || v === "SUN" ? "Degrees within sign · ᴿ retrograde · ᶜ combust" : "",
+        transits ? " · t· = current transit" : "",
+        v === "CHALIT" ? "Cells are bhavas (Chalit houses), not signs" : "",
+        " · tap a planet or house to learn more"),
+      unreliable ? notice("warn", "Birth time unknown — the ascendant and houses of this chart are not valid. Use the Moon chart.") : null);
+  }
+
+  // ---------------------------------------------------------------- drawer --
+  async function explain(kind, key) {
+    drawer.hidden = false;
+    clear(drawerBody).appendChild(loading());
+    try {
+      const d = await api(`/api/explain?kind=${encodeURIComponent(kind)}&key=${encodeURIComponent(key)}`);
+      clear(drawerBody);
+      drawerBody.appendChild(h("h2", null, d.title));
+      const kids = [];
+      if (d.short) kids.push(h("p", null, h("strong", null, d.short)));
+      if (d.summary) kids.push(h("p", null, d.summary));
+      if (d.beginner) kids.push(h("h3", null, "Beginner"), ...paras(d.beginner));
+      const facts = [];
+      if (d.nature) facts.push(["Nature", d.nature]);
+      if (d.lord) facts.push(["Lord", d.lord]);
+      if (d.element) facts.push(["Element", d.element]);
+      if (d.modality) facts.push(["Modality", d.modality]);
+      if (d.deity) facts.push(["Deity", d.deity]);
+      if (d.symbol) facts.push(["Symbol", d.symbol]);
+      if (d.gana) facts.push(["Gana", d.gana]);
+      if (d.span) facts.push(["Span", d.span]);
+      if (d.groups) facts.push(["Groups", d.groups.join(", ")]);
+      if (d.karaka) facts.push(["Karaka", Array.isArray(d.karaka) ? d.karaka.join(", ") : d.karaka]);
+      if (d.karakas) facts.push(["Significations", d.karakas.join(", ")]);
+      if (d.significations) facts.push(["Significations", d.significations.join(", ")]);
+      if (d.keywords) facts.push(["Keywords", d.keywords.join(", ")]);
+      if (d.aliases && d.aliases.length) facts.push(["Also called", d.aliases.join(", ")]);
+      if (facts.length) kids.push(kv(facts));
+      if (d.long) kids.push(...paras(d.long));
+      if (d.advanced) kids.push(h("details", null, h("summary", null, "Advanced notes"), ...paras(d.advanced)));
+      const mine = await inMyChart(kind, key);
+      if (mine) kids.push(h("h3", null, "In your chart (calculated)"), mine);
+      if (d.see_also && d.see_also.length) kids.push(h("p", { class: "small" }, "See also: ", d.see_also.map((t, i) => [i ? ", " : "", termLink(t, t.replace(/-/g, " "))])));
+      kids.push(h("p", { class: "small muted" }, "Source: curated knowledge base (traditional Parashari meanings). Interpretive, not scientific fact."));
+      kids.forEach(k => drawerBody.appendChild(k));
+    } catch (e) {
+      clear(drawerBody).appendChild(errBox(e));
+    }
+  }
+  async function inMyChart(kind, key) {
+    if (!state.pid) return null;
+    const { chart } = await getChart();
+    if (kind === "planet") {
+      const p = chart.planets.find(x => x.name === key);
+      if (!p) return null;
+      return kv([["Position", `${p.deg_fmt} ${p.sign_name}`], ["House", chart.lagna.reliable ? fmtOrd(p.house) : "unknown (birth time)"],
+        ["Nakshatra", `${p.nakshatra} pada ${p.pada} (lord ${p.nak_lord})`], ["Dignity", p.dignity.label + (p.dignity.compound ? ` · ${p.dignity.compound}` : "")],
+        ["Motion", p.name === "Rahu" || p.name === "Ketu" ? "always retrograde (nodes)" : p.retro ? "retrograde" : "direct"],
+        p.combustion && p.combustion.combust ? ["Combust", `${p.combustion.distance}° from Sun (orb ${p.combustion.orb}°)`] : null,
+        ["Rules houses", p.owns_houses.join(", ") || "none"], ["Aspects houses", p.aspects_houses.join(", ") || "none"],
+        ["Navamsa", p.d9_sign_name + (p.vargottama ? " (vargottama)" : "")]]);
+    }
+    if (kind === "house") {
+      const x = chart.houses[+key - 1];
+      if (!x) return null;
+      return h("div", null, chart.lagna.reliable ? null : notice("warn", "Birth time unknown: houses are not valid."),
+        kv([["Sign", x.sign_name], ["Lord", `${x.lord} in the ${fmtOrd(x.lord_house)} (${x.lord_sign})`],
+          ["Occupants", x.occupants.join(", ") || "none"], ["Aspected by", x.aspected_by.join(", ") || "none"]]));
+    }
+    if (kind === "sign") {
+      const inSign = chart.planets.filter(p => p.sign_name === key).map(p => p.name);
+      return kv([["Planets here (D1)", inSign.join(", ") || "none"], chart.lagna.sign_name === key ? ["", "This is your ascendant sign"] : null]);
+    }
+    return null;
+  }
+  document.getElementById("drawer-close").addEventListener("click", () => { drawer.hidden = true; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") drawer.hidden = true; });
+
+  // ------------------------------------------------------------------ nav --
+  // Priority nav: links that don't fit move, from the end, into a "More" menu.
+  const navList = document.getElementById("nav-list"), navMore = document.getElementById("nav-more"), navPop = document.getElementById("nav-more-pop");
+  const navLinks = [...navList.querySelectorAll("a")];
+  function fitNav() {
+    navLinks.forEach(a => navList.appendChild(a));
+    navMore.hidden = true;
+    if (navList.scrollWidth > navList.clientWidth + 1) {
+      navMore.hidden = false;
+      const moved = [];
+      while (navList.children.length > 1 && navList.scrollWidth > navList.clientWidth + 1) moved.unshift(navList.lastElementChild), navList.lastElementChild.remove();
+      navPop.replaceChildren(...moved);
+    }
+    navMore.classList.toggle("has-active", !!navPop.querySelector("a.active"));
+  }
+  if (window.ResizeObserver) new ResizeObserver(() => fitNav()).observe(document.getElementById("nav")); else window.addEventListener("resize", fitNav);
+  navMore.addEventListener("click", e => { if (e.target.closest(".menu-pop a")) navMore.open = false; });
+  document.addEventListener("click", e => { if (navMore.open && !navMore.contains(e.target)) navMore.open = false; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && navMore.open) { navMore.open = false; navMore.querySelector("summary").focus(); } });
+
+  // --------------------------------------------------------------- router --
+  const routes = { dashboard, about, contact, panchang: panchangPage, profiles: profilesPage, charts, predictions, learn, journal, privacy, methods };
+  async function route() {
+    const parts = (location.hash.replace(/^#\//, "") || "dashboard").split("/");
+    const name = routes[parts[0]] ? parts[0] : "dashboard";
+    document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.route === name));
+    navMore.open = false; fitNav();
+    clear(view).appendChild(loading());
+    try {
+      const out = await routes[name](parts.slice(1));
+      if (document.body.classList.contains("locked")) return;
+      clear(view);
+      [].concat(out).forEach(n => n && view.appendChild(n));
+    } catch (e) {
+      if (document.body.classList.contains("locked")) return;  // sign-in screen already shown
+      clear(view).appendChild(errBox(e));
+    }
+    view.focus({ preventScroll: true });
+  }
+  function needProfile() {
+    return card("No profile yet", h("p", null, "Create a birth profile to see charts, predictions and chart-based lessons."),
+      h("a", { class: "btn primary", href: "#/profiles/new" }, "Create profile"));
+  }
+  function timeBanner(chart) {
+    const t = chart.time;
+    const out = [];
+    if (t.accuracy === "unknown") out.push(notice("warn", h("strong", null, "Birth time unknown. "),
+      "Planet signs, nakshatras (mostly) and the Moon chart are usable. The ascendant, houses, house lordships, Bhava Chalit, ",
+      "D9 ascendant and exact dasha dates are not reliable. 12:00 local time is used only as a labelled reference — it is not your birth time."));
+    else if (t.accuracy === "approximate") out.push(notice("info", h("strong", null, "Approximate birth time. "),
+      "Check the birth-time sensitivity panel in Charts to see which results change within your uncertainty window."));
+    (t.warnings || []).forEach(w => out.push(notice("warn", w)));
+    return out;
+  }
+
+  // ------------------------------------------------------------- dashboard --
+  async function dashboard() {
+    if (!state.pid) return [h("h1", null, "Welcome"), needProfile(), panchCard(), learnTeaser()];
+    const data = await getChart();
+    const { chart, transits } = data;
+    const p = profile();
+    const P = Object.fromEntries(chart.planets.map(x => [x.name, x]));
+    const cur = chart.dasha.current;
+    const per = ["md", "ad", "pd"].filter(k => cur[k]).map(k => [{ md: "Mahadasha", ad: "Antardasha", pd: "Pratyantardasha" }[k],
+      h("span", null, h("strong", null, cur[k].lord), ` ${cur[k].start} → ${cur[k].end}`)]);
+    return [
+      h("h1", null, p.name),
+      ...timeBanner(chart),
+      panchCard(),
+      h("div", { class: "grid" },
+        card("Birth chart", chartWidget(data, { view: chart.lagna.reliable ? "D1" : "MOON" })),
+        h("div", null,
+          card("Key placements", kv([
+            ["Lagna", chart.lagna.reliable ? `${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · ${chart.lagna.nakshatra}` : "unknown (birth time)"],
+            ["Moon", `${P.Moon.sign_name} ${P.Moon.deg_fmt} · ${P.Moon.nakshatra} pada ${P.Moon.pada}`],
+            ["Sun", `${P.Sun.sign_name} ${P.Sun.deg_fmt}`],
+            ["Birth tithi", chart.panchanga.tithi.name], ["Yogas found", chart.yogas.filter(y => y.present).map(y => y.name).join(", ") || "none"],
+          ])),
+          card("Current Vimshottari periods", kv(per), h("p", { class: "small muted" }, "As of " + chart.dasha.as_of + ". ", h("a", { href: "#/predictions" }, "See predictions →"))),
+        )),
+      card(`Transits today (${transits.date})`, transitTable(transits),
+        notice(transits.sade_sati.active ? "info" : "", h("strong", null, "Sade Sati / Saturn from Moon: "), transits.sade_sati.status)),
+      learnTeaser(),
+    ];
+  }
+  function learnTeaser() {
+    return card("Keep learning", h("p", null, "Structured lessons use your own chart as the worked example."),
+      h("div", { class: "row" }, h("a", { class: "btn", href: "#/learn" }, "Learning path"), h("a", { class: "btn", href: "#/learn/practice" }, "Practice")));
+  }
+  function transitTable(t) {
+    return h("div", { class: "table-wrap" }, h("table", null,
+      h("thead", null, h("tr", null, ["Planet", "Sign", "°", "From Moon", "From Lagna", "Gochara (classical)", "Over natal"].map(x => h("th", null, x)))),
+      h("tbody", null, t.rows.map(r => h("tr", { class: "click", onclick: () => explain("planet", r.planet) },
+        h("td", null, r.planet + (r.retro ? " ᴿ" : "")), h("td", null, r.sign), h("td", null, r.deg.toFixed(1)),
+        h("td", null, fmtOrd(r.house_from_moon)), h("td", null, r.house_from_lagna ? fmtOrd(r.house_from_lagna) : "—"),
+        h("td", null, badge(r.gochara.includes("favourable") ? "supportive" : "challenging", r.gochara.replace("traditionally ", ""))),
+        h("td", null, r.conjunct_natal.map(c => `${c.planet} (${c.orb}°)`).join(", ")))))),
+      h("p", { class: "small muted" }, "Gochara is counted from the natal Moon using the classical table; vedha (obstruction) is not applied in this version."));
+  }
+
+  // -------------------------------------------------------------- panchang --
+  // Place for the daily panchang: saved in this browser, else the active profile's birthplace.
+  const LOC_KEY = "panchangLoc";
+  function panchLoc() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LOC_KEY) || "null");
+      if (s && typeof s.name === "string" && Number.isFinite(s.lat) && Number.isFinite(s.lon) && typeof s.tz === "string") return s;
+    } catch (_) { /* ignore corrupt value */ }
+    const p = profile();
+    return p ? { name: p.place, lat: p.lat, lon: p.lon, tz: p.tz_name, fromProfile: true } : null;
+  }
+  const panchApi = (loc, date) => api(`/api/panchang?lat=${encodeURIComponent(loc.lat)}&lon=${encodeURIComponent(loc.lon)}&tz=${encodeURIComponent(loc.tz)}${date ? "&date=" + date : ""}`);
+  const QUAL = { auspicious: "supportive", good: "supportive", inauspicious: "challenging", avoid: "challenging", neutral: "mixed", mixed: "mixed" };
+  const hm = (s, day) => !s ? "—" : s.slice(11, 16) + (day && s.slice(0, 10) !== day ? (s.slice(0, 10) > day ? " (next day)" : " (prev day)") : "");
+  const span = (x, day) => day && x.start.slice(0, 10) === x.end.slice(0, 10) && x.start.slice(0, 10) !== day
+    ? `${hm(x.start)} – ${hm(x.end, day)}` : `${hm(x.start, day)} – ${hm(x.end, day)}`;
+
+  function locationControl(loc, onpick) {
+    const q = h("input", { type: "search", placeholder: "Search a city, e.g. Belagavi", "aria-label": "Search location", maxlength: 100 });
+    const results = h("div", { class: "geo-results", hidden: true });
+    const box = h("div", { class: "loc-box", hidden: true }, q, results);
+    const p = profile();
+    if (p) box.appendChild(h("button", { type: "button", class: "dp-link", onclick: () => { localStorage.removeItem(LOC_KEY); onpick(); } }, `Use ${p.name}'s birthplace (${p.place})`));
+    let timer = null;
+    q.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const s = q.value.trim();
+        if (s.length < 2) { results.hidden = true; return; }
+        try {
+          const { results: rs } = await api(`/api/geo?q=${encodeURIComponent(s)}`);
+          clear(results); results.hidden = !rs.length;
+          rs.forEach(r => results.appendChild(h("button", { type: "button", onclick: () => {
+            localStorage.setItem(LOC_KEY, JSON.stringify({ name: `${r.name}${r.admin ? ", " + r.admin : ""}, ${r.country}`, lat: r.lat, lon: r.lon, tz: r.tz }));
+            onpick();
+          } }, `${r.name}${r.admin ? ", " + r.admin : ""}, ${r.country} · ${r.tz}`)));
+        } catch (e) { clear(results).appendChild(errBox(e)); results.hidden = false; }
+      }, 250);
+    });
+    const btn = h("button", { type: "button", class: "chip loc-chip", "aria-expanded": "false", onclick: () => {
+      box.hidden = !box.hidden; btn.setAttribute("aria-expanded", String(!box.hidden)); if (!box.hidden) q.focus();
+    } }, "📍 ", loc ? loc.name : "Choose location", loc && loc.fromProfile ? h("span", { class: "muted" }, " (birthplace)") : null, " · change");
+    return h("div", { class: "loc" }, btn, box);
+  }
+
+  function panchCard() {
+    const loc = panchLoc();
+    const body = h("div", null, loc ? loading() : h("p", { class: "muted" }, "Choose a location to see today's panchang."));
+    const c = card(null, h("div", { class: "spread" }, h("h2", null, "Today's Panchang"), h("a", { class: "small", href: "#/panchang" }, "Full panchang →")),
+      locationControl(loc, route), body);
+    c.classList.add("panch-card");
+    if (loc) panchApi(loc).then(d => {
+      const now = (lst) => lst.find(x => x.current);
+      const ch = now(d.choghadiya), hr = now(d.hora);
+      const L = d.limbs, rk = d.periods[0];
+      clear(body).append(
+        h("p", { class: "panch-date" }, `${fmtDate(d.date)} · ${d.vara.name}`),
+        h("div", { class: "panch-limbs" }, [
+          ["tithi", "Tithi", L.tithi[0]], ["nakshatra", "Nakshatra", L.nakshatra[0]],
+          ["nitya-yoga", "Yoga", L.yoga[0]], ["karana", "Karana", L.karana[0]],
+        ].map(([t, label, x]) => h("div", { class: "limb" }, termLink(t, label), h("strong", null, x.name), h("small", { class: "muted" }, `till ${hm(x.end, d.date)}`)))),
+        kv([
+          ["Sunrise / sunset", `${hm(d.sunrise)} / ${hm(d.sunset)}`],
+          ["Moon sign", `${L.moon_sign[0].name}${L.moon_sign[0].after_next_sunrise ? "" : " till " + hm(L.moon_sign[0].end, d.date)}`],
+          [termLink("rahu-kaal", "Rahu Kaal"), h("span", null, span(rk), rk.current ? [" ", badge("challenging", "now")] : null)],
+          [termLink("abhijit-muhurta", "Abhijit"), span(d.periods[3])],
+          d.is_today && ch ? [termLink("choghadiya", "Choghadiya now"), h("span", null, badge(QUAL[ch.quality], ch.name), ` till ${hm(ch.end)}`)] : null,
+          d.is_today && hr ? [termLink("hora", "Hora now"), `${hr.lord} till ${hm(hr.end)}`] : null,
+        ]));
+    }).catch(e => clear(body).appendChild(errBox(e)));
+    return c;
+  }
+
+  async function panchangPage() {
+    const loc = panchLoc();
+    const date = state.panchDate || null;
+    const setDate = v => { state.panchDate = v; route(); };
+    const head = [h("h1", null, "Panchang"), h("p", { class: "muted" }, "Daily Vedic almanac for a place: the five limbs, sunrise-based muhurta periods, Choghadiya and Hora. Calculated, not interpreted.")];
+    if (!loc) return [...head, card("Location", locationControl(null, route))];
+    const d = await panchApi(loc, date);
+    const shift = k => { const x = new Date(d.date + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + k); setDate(x.toISOString().slice(0, 10)); };
+    const picker = datePicker({ value: d.date, ariaLabel: "Panchang date", onchange: v => v && setDate(v) });
+    const row = (x, cells) => h("tr", { class: x.current ? "hl" : "" }, cells.map(c => h("td", null, c)));
+    const limbRows = [["tithi", "Tithi"], ["nakshatra", "Nakshatra"], ["nitya-yoga", "Yoga", "yoga"], ["karana", "Karana"], ["rashi", "Moon sign", "moon_sign"]]
+      .flatMap(([t, label, key]) => d.limbs[key || t].map((x, i) => h("tr", null,
+        h("td", null, i ? "" : termLink(t, label)), h("td", null, h("strong", null, x.name)),
+        h("td", null, x.after_next_sunrise ? `till ${hm(x.end, d.date)} (beyond next sunrise)` : `till ${hm(x.end, d.date)}`))));
+    const chogTable = night => h("div", { class: "table-wrap" }, h("table", null,
+      h("thead", null, h("tr", null, h("th", null, night ? "Night" : "Day"), h("th", null, "Time"), h("th", null, "Quality"))),
+      h("tbody", null, d.choghadiya.filter(c => c.night === night).map(c => row(c, [c.name, span(c, d.date), badge(QUAL[c.quality], c.quality)])))));
+    const horaTable = night => h("div", { class: "table-wrap" }, h("table", null,
+      h("thead", null, h("tr", null, h("th", null, night ? "Night hora" : "Day hora"), h("th", null, "Time"))),
+      h("tbody", null, d.hora.filter(x => x.night === night).map(x => row(x, [h("span", { class: "term", tabindex: 0, role: "button", onclick: () => explain("planet", x.lord) }, x.lord), span(x, d.date)])))));
+    return [
+      ...head,
+      h("div", { class: "panch-controls" },
+        h("div", { class: "date-steps" },
+          h("button", { type: "button", class: "btn", onclick: () => shift(-1), "aria-label": "Previous day" }, "‹ Prev"), picker,
+          h("button", { type: "button", class: "btn", onclick: () => shift(1), "aria-label": "Next day" }, "Next ›"),
+          d.is_today ? null : h("button", { type: "button", class: "btn", onclick: () => setDate(null) }, "Today")),
+        locationControl(loc, route)),
+      h("p", { class: "small muted" }, `${d.vara.name} · ${loc.name} · ${d.tz_name} · ${d.ayanamsa}` + (d.is_today ? ` · now ${hm(d.now_local)}` : "")),
+      h("div", { class: "grid" },
+        card("Five limbs (sunrise to next sunrise)", h("div", { class: "table-wrap" }, h("table", null, h("tbody", null,
+          h("tr", null, h("td", null, termLink("vara", "Vara")), h("td", null, h("strong", null, d.vara.name)), h("td", null, `lord ${d.vara.lord}`)), ...limbRows)))),
+        card("Sun and Moon", kv([
+          ["Sunrise", hm(d.sunrise)], ["Sunset", hm(d.sunset)], ["Next sunrise", hm(d.next_sunrise, d.date)],
+          ["Moonrise", d.moonrise ? hm(d.moonrise) : "none this civil day"], ["Moonset", d.moonset ? hm(d.moonset) : "none this civil day"],
+          ["Day / night length", `${Math.floor(d.day_length_min / 60)}h ${d.day_length_min % 60}m / ${Math.floor(d.night_length_min / 60)}h ${d.night_length_min % 60}m`],
+          ["Sun sign (sidereal)", d.sun_sign],
+        ]))),
+      card("Muhurta periods", h("div", { class: "table-wrap" }, h("table", null,
+        h("thead", null, h("tr", null, ["Period", "Time", "", "Tradition says"].map(x => h("th", null, x)))),
+        h("tbody", null, d.periods.map(x => row(x, [termLink({ "Rahu Kaal": "rahu-kaal", "Yamaganda": "yamaganda", "Gulika Kaal": "gulika-kaal", "Abhijit muhurta": "abhijit-muhurta", "Brahma muhurta": "brahma-muhurta" }[x.name], x.name),
+          span(x, d.date), badge(QUAL[x.quality], x.quality === "avoid" ? "avoid" : x.quality), h("span", { class: "small" }, x.note)])))))),
+      card(null, h("h2", null, termLink("choghadiya", "Choghadiya")), h("div", { class: "chog" }, chogTable(false), chogTable(true))),
+      card(null, h("h2", null, termLink("hora", "Hora")), h("div", { class: "chog" }, horaTable(false), horaTable(true))),
+      h("details", { class: "card" }, h("summary", null, "Method and limits"), kv(Object.entries(d.method)),
+        h("p", { class: "small" }, "Not included yet: " + d.not_included.join("; ") + "."),
+        h("p", { class: "small muted" }, "Times are rounded to the minute; almanacs that use the Sun's centre or a different refraction can differ by 1–2 minutes. Traditional notes describe customs, not proven effects.")),
+    ];
+  }
+
+  // -------------------------------------------------------------- profiles --
+  async function profilesPage(args) {
+    const editing = args[0] === "new" ? {} : args[0] === "edit" ? state.profiles.find(p => p.id === +args[1]) : null;
+    if (editing) return profileForm(editing);
+    const list = state.profiles.length ? state.profiles.map(p => h("div", { class: "card" },
+      h("div", { class: "spread" },
+        h("div", null, h("strong", null, p.name), " ", p.id === state.pid ? badge("rule", "active") : null,
+          h("div", { class: "small muted" }, `${p.birth_date} · ${p.time_accuracy === "unknown" ? "time unknown" : p.birth_time + (p.time_accuracy === "approximate" ? ` ±${p.uncertainty_minutes} min` : "")} · ${p.place} · ${p.tz_name}`)),
+        h("div", { class: "row" },
+          p.id !== state.pid ? h("button", { onclick: () => selectProfile(p.id) }, "Use") : null,
+          h("a", { class: "btn", href: `#/profiles/edit/${p.id}` }, "Edit"),
+          h("button", { class: "danger", onclick: async () => {
+            if (!confirm(`Delete profile “${p.name}” and its journal entries? This cannot be undone.`)) return;
+            await api(`/api/profiles/${p.id}`, { method: "DELETE" });
+            await loadProfiles(); route();
+          } }, "Delete"))))) : [h("p", { class: "empty" }, "No profiles yet.")];
+    return [h("div", { class: "spread" }, h("h1", null, "Profiles"), h("a", { class: "btn primary", href: "#/profiles/new" }, "+ New profile")), ...list,
+      notice("info", "Profiles are stored only in a local SQLite file on this computer. See ", h("a", { href: "#/privacy" }, "Privacy & data"), ".")];
+  }
+
+  function profileForm(p) {
+    const opts = state.meta.options;
+    const settings = Object.assign({}, state.meta.defaults, p.settings || {});
+    const f = {};
+    const inp = (name, attrs) => (f[name] = h("input", { name, ...attrs }));
+    const field = (label, el, help) => h("label", { class: "field" }, h("span", null, label), el, help ? h("small", { class: "muted" }, help) : null);
+    inp("name", { value: p.name || "", maxlength: 80, required: true });
+    f.birth_date = datePicker({ value: p.birth_date || "", min: "1800-01-01", max: "2399-12-31", placeholder: "Select birth date", ariaLabel: "Birth date" });
+    inp("birth_time", { type: "time", value: p.birth_time || "" });
+    f.time_accuracy = h("select", { name: "time_accuracy" },
+      [["exact", "Exact (from a birth record)"], ["approximate", "Approximate"], ["unknown", "Unknown"]].map(([v, t]) => h("option", { value: v, selected: (p.time_accuracy || "exact") === v }, t)));
+    inp("uncertainty_minutes", { type: "number", min: 1, max: 720, value: p.uncertainty_minutes || 30 });
+    inp("place", { value: p.place || "", maxlength: 160, autocomplete: "off", placeholder: "Start typing a city, e.g. Belgaum" });
+    inp("lat", { type: "number", step: "0.00001", min: -90, max: 90, value: p.lat ?? "" });
+    inp("lon", { type: "number", step: "0.00001", min: -180, max: 180, value: p.lon ?? "" });
+    inp("tz_name", { value: p.tz_name || "", placeholder: "e.g. Asia/Kolkata" });
+    inp("manual_offset", { type: "number", step: "0.01", min: -14, max: 14, value: p.manual_offset ?? "", placeholder: "leave blank to use tz database" });
+    f.notes = h("textarea", { name: "notes", maxlength: 2000 }, p.notes || "");
+    const geoBox = h("div", { class: "geo-results", hidden: true });
+    let timer = null;
+    f.place.addEventListener("input", () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const q = f.place.value.trim();
+        if (q.length < 2) { geoBox.hidden = true; return; }
+        const { results } = await api(`/api/geo?q=${encodeURIComponent(q)}`);
+        clear(geoBox);
+        geoBox.hidden = !results.length;
+        results.forEach(r => geoBox.appendChild(h("button", { type: "button", onclick: () => {
+          f.place.value = `${r.name}${r.admin ? ", " + r.admin : ""}, ${r.country}`;
+          f.lat.value = r.lat; f.lon.value = r.lon; f.tz_name.value = r.tz; geoBox.hidden = true;
+        } }, `${r.name}${r.admin ? ", " + r.admin : ""}, ${r.country} — ${r.lat.toFixed(3)}, ${r.lon.toFixed(3)} · ${r.tz}`)));
+      }, 250);
+    });
+    const tzBtn = h("button", { type: "button", onclick: async () => {
+      try { const r = await api(`/api/tz?lat=${encodeURIComponent(f.lat.value)}&lon=${encodeURIComponent(f.lon.value)}`); if (r.tz) f.tz_name.value = r.tz; } catch (e) { alert(e.message); }
+    } }, "Find time zone from coordinates");
+    const sel = {};
+    const settingsFields = Object.entries(opts).map(([k, choices]) => field(
+      { ayanamsa: "Ayanamsha", node_type: "Lunar nodes", chalit: "Bhava Chalit method", dasha_year_days: "Dasha year length", node_aspects: "Rahu/Ketu aspects", node_dignity: "Rahu/Ketu dignity" }[k] || k,
+      (sel[k] = h("select", null, Object.entries(choices).map(([v, t]) => h("option", { value: v, selected: String(settings[k]) === v }, t))))));
+    const accHelp = h("div");
+    const unc = field("Uncertainty (± minutes)", f.uncertainty_minutes);
+    const timeField = field("Local birth time (24-hour, as on the clock at birth)", f.birth_time);
+    const syncAcc = () => {
+      const a = f.time_accuracy.value;
+      unc.hidden = a !== "approximate";
+      timeField.hidden = a === "unknown";
+      clear(accHelp).appendChild({
+        exact: notice("good", "Exact: all calculations are shown. Even a few minutes' error can shift the D9 ascendant and dasha dates slightly."),
+        approximate: notice("info", "Approximate: the app recomputes the chart across your window and flags anything that changes (ascendant, D9, Moon pada, dasha dates)."),
+        unknown: notice("warn", "Unknown: no birth time is invented. Ascendant, houses, lordships, Chalit and D9 ascendant are marked unreliable; readings use the Moon chart."),
+      }[a]);
+    };
+    f.time_accuracy.addEventListener("change", syncAcc);
+    syncAcc();
+    const err = h("div");
+    const form = h("form", { onsubmit: async e => {
+      e.preventDefault();
+      clear(err);
+      if (!f.birth_date.value) { err.appendChild(notice("warn", "Please choose a birth date.")); f.birth_date.querySelector(".dp-btn").focus(); return; }
+      const body = {
+        name: f.name.value, birth_date: f.birth_date.value, birth_time: f.birth_time.value || null, time_accuracy: f.time_accuracy.value,
+        uncertainty_minutes: +f.uncertainty_minutes.value || 0, place: f.place.value, lat: f.lat.value, lon: f.lon.value,
+        tz_name: f.tz_name.value.trim(), manual_offset: f.manual_offset.value === "" ? null : f.manual_offset.value, notes: f.notes.value,
+        settings: Object.fromEntries(Object.entries(sel).map(([k, s]) => [k, s.value])),
+      };
+      try {
+        const r = p.id ? await api(`/api/profiles/${p.id}`, { method: "PUT", body }) : await api("/api/profiles", { method: "POST", body });
+        invalidate();
+        await loadProfiles();
+        selectProfile(r.id, "#/dashboard");
+      } catch (ex) { err.appendChild(errBox(ex)); }
+    } },
+      card("Person", h("div", { class: "form-grid" }, field("Name", f.name), field("Birth date", f.birth_date))),
+      card("Birth time", h("div", { class: "form-grid" }, field("How sure are you of the time?", f.time_accuracy), timeField, unc), accHelp),
+      card("Birthplace", field("Place", f.place), geoBox,
+        h("div", { class: "form-grid" }, field("Latitude (° N +)", f.lat), field("Longitude (° E +)", f.lon), field("Time zone (IANA)", f.tz_name, "Historical offsets & DST come from the tz database.")),
+        tzBtn,
+        h("details", null, h("summary", null, "Manual UTC offset (advanced)"),
+          notice("info", "Use only if you know the official clock offset at birth differed from the tz database — e.g. pre-1955 Bombay Time (UTC+4:51) in parts of western India, or war time. Value in hours, e.g. 5.5 or 4.85."),
+          field("UTC offset at birth (hours)", f.manual_offset))),
+      card("Calculation settings (saved with this profile)", h("div", { class: "form-grid" }, settingsFields),
+        h("p", { class: "small muted" }, "Fixed: sidereal zodiac, whole-sign Rashi houses, Parashari Navamsa. Lahiri is the default ayanamsha.")),
+      card("Notes", f.notes),
+      err,
+      h("div", { class: "row" }, h("button", { class: "primary", type: "submit" }, p.id ? "Save changes" : "Create profile"), h("a", { class: "btn", href: "#/profiles" }, "Cancel")));
+    return [h("h1", null, p.id ? "Edit profile" : "New profile"), form];
+  }
+
+  // ---------------------------------------------------------------- charts --
+  async function charts() {
+    if (!state.pid) return needProfile();
+    const dateInput = datePicker({ value: state.transitDate || today(), ariaLabel: "Transit date" });
+    const data = await getChart(state.overlay ? state.transitDate : undefined);
+    const { chart } = data;
+    if (!state.chartView) state.chartView = chart.lagna.reliable ? "D1" : "MOON";
+    const hl = state.chartHL || { houses: new Set(), planets: new Set() };
+    const chartSlot = h("div");
+    const draw = () => clear(chartSlot).appendChild(chartWidget(data, { view: state.chartView, highlight: state.chartHL, transits: state.overlay }));
+    draw();
+    const views = [["D1", "Rashi D1"], ["D9", "Navamsa D9"], ["MOON", "Moon"], ["SUN", "Sun"], ["CHALIT", "Chalit"]];
+    const toolbar = h("div", { class: "row" },
+      views.map(([k, t]) => chip(t, state.chartView === k, () => { state.chartView = k; route(); })),
+      h("select", { style: "width:auto", "aria-label": "More divisional charts", onchange: e => { if (e.target.value) { state.chartView = e.target.value; route(); } } },
+        h("option", { value: "" }, "More vargas…"),
+        Object.entries(chart.vargas).filter(([k]) => /^D\d+$/.test(k) && !["D1", "D9"].includes(k)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1))
+          .map(([k, v]) => h("option", { value: k, selected: state.chartView === k }, `${k} ${v.name} — ${v.area}`))),
+      h("span", { class: "muted" }, " | "),
+      chip("North", state.style === "north", () => { state.style = "north"; localStorage.setItem("chartStyle", "north"); route(); }),
+      chip("South", state.style === "south", () => { state.style = "south"; localStorage.setItem("chartStyle", "south"); route(); }),
+      h("label", { class: "row small" }, h("input", { type: "checkbox", checked: state.overlay, style: "width:auto", onchange: e => { state.overlay = e.target.checked; route(); } }), "Transit overlay"),
+      state.overlay ? dateInput : null);
+    dateInput.addEventListener("change", () => { if (dateInput.value) { state.transitDate = dateInput.value; route(); } });
+
+    const setHL = tokens => { state.chartHL = tokensToHighlight(tokens, chart, "lagna"); draw(); };
+    const vinfo = chart.vargas[state.chartView];
+    const planetRows = chart.planets.map(p => h("tr", { class: ["click", hl.planets.has(p.name) ? "hl" : ""], onclick: () => { setHL([`planet:${p.name}`, `aspects:${p.name}`]); explain("planet", p.name); } },
+      h("td", null, p.name), h("td", null, p.sign_name), h("td", null, p.deg_fmt),
+      h("td", null, chart.lagna.reliable ? String(p.house) : "—"), h("td", null, `${p.nakshatra} ${p.pada}`), h("td", null, p.nak_lord),
+      h("td", null, p.dignity.label), h("td", null, ["Rahu", "Ketu"].includes(p.name) ? "(node)" : p.retro ? "R" : ""),
+      h("td", null, p.combustion && p.combustion.combust ? `yes (${p.combustion.distance}°)` : ""),
+      h("td", null, p.d9_sign_name + (p.vargottama ? " ★" : ""))));
+    const houseRows = chart.houses.map(x => h("tr", { class: "click", onclick: () => { setHL([`house:${x.house}`, `lord:${x.house}`]); explain("house", String(x.house)); } },
+      h("td", null, String(x.house)), h("td", null, x.sign_name), h("td", null, x.lord), h("td", null, `${fmtOrd(x.lord_house)} (${x.lord_sign})`),
+      h("td", null, x.occupants.join(", ") || "—"), h("td", null, x.aspected_by.join(", ") || "—")));
+
+    const present = chart.yogas.filter(y => y.present), absent = chart.yogas.filter(y => !y.present);
+    const yogaEl = y => h("div", { class: "factor", onclick: () => y.glossary && explain("term", y.glossary) },
+      h("strong", null, y.name), " ", badge("rule", y.convention), badge("", y.category),
+      y.facts.map(t => h("div", { class: "small" }, "• " + t)), y.notes ? h("div", { class: "basis" }, y.notes) : null);
+
+    const sensSlot = h("div", null, chart.time.accuracy === "exact" ? h("p", { class: "small muted" }, "Birth time marked exact; checking ±2 minutes.") : null);
+    getSens().then(sn => {
+      clear(sensSlot).appendChild(h("div", null,
+        h("p", { class: "small muted" }, `Window ${sn.window_local[0]} → ${sn.window_local[1]} (step ${sn.step_minutes} min). ${sn.method}`),
+        h("table", null, h("tbody", null, sn.items.map(i => h("tr", null, h("td", null, i.item), h("td", null, badge(i.stable ? "supportive" : "challenging", i.stable ? "stable" : "changes")),
+          h("td", { class: "small" }, i.values.join(" / ")))))),
+        sn.notes.map(n => h("p", { class: "small" }, "• " + n))));
+    }).catch(e => clear(sensSlot).appendChild(errBox(e)));
+
+    return [
+      h("h1", null, "Charts"), ...timeBanner(chart), toolbar,
+      h("div", { class: "grid two", style: "margin-top:1rem" },
+        h("div", null, card(null, chartSlot, vinfo ? h("p", { class: "small muted" }, h("strong", null, vinfo.name + ": "), vinfo.method) : null),
+          card("Birth-time sensitivity", sensSlot)),
+        h("div", null,
+          card("Planets", h("div", { class: "table-wrap" }, h("table", null,
+            h("thead", null, h("tr", null, ["Planet", "Sign", "Degree", "House", "Nakshatra·pada", "Nak lord", "Dignity", "R", "Combust", "D9"].map(x => h("th", null, x)))),
+            h("tbody", null, planetRows))),
+            h("p", { class: "small muted" }, "★ vargottama. Tap a row to highlight the planet and its aspects. Lagna: ",
+              `${chart.lagna.sign_name} ${chart.lagna.deg_fmt}, ${chart.lagna.nakshatra} pada ${chart.lagna.pada}; D9 Lagna ${chart.lagna.d9_sign_name}`,
+              chart.lagna.reliable ? "" : " (not reliable)")),
+          card("Houses & lordships", chart.lagna.reliable ? null : notice("warn", "Not valid without a birth time."),
+            h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, ["House", "Sign", "Lord", "Lord placed", "Occupants", "Aspected by"].map(x => h("th", null, x)))),
+              h("tbody", null, houseRows)))),
+          card("Bhava Chalit shifts", chart.chalit.shifted.length ? h("ul", null, chart.chalit.shifted.map(sh => h("li", null, `${sh.planet}: rashi house ${sh.rashi_house} → bhava ${sh.bhava}`)))
+            : h("p", null, "No planet changes house between the Rashi and Chalit charts."),
+            h("details", null, h("summary", { class: "small" }, "Cusps"), h("p", { class: "small" }, chart.chalit.cusps.map(c => `${c.house}: ${c.deg_fmt} ${c.sign_name}`).join(" · ")))),
+          card("Yogas (rule-detected)", present.length ? present.map(yogaEl) : h("p", null, "None of the supported yogas were found."),
+            h("details", null, h("summary", { class: "small" }, `Checked but not present (${absent.length})`), absent.map(y => h("div", { class: "small muted" }, y.name))),
+            h("p", { class: "small muted" }, "Only the listed yogas are checked. Conditions vary by author; see each note.")),
+          card("Vimshottari dasha", dashaTree(chart)),
+          card("Birth panchanga", kv([["Tithi", `${chart.panchanga.tithi.name} (${chart.panchanga.tithi.paksha} paksha)`], ["Vara", chart.panchanga.vara.name],
+            ["Nakshatra", chart.panchanga.nakshatra.name], ["Yoga", chart.panchanga.yoga.name], ["Karana", chart.panchanga.karana.name],
+            ["Sunrise / sunset", `${chart.panchanga.sunrise_local} / ${chart.panchanga.sunset_local}`]]),
+            h("p", { class: "small muted" }, chart.panchanga.method)),
+          card("Calculation details", kv([...Object.entries(chart.settings_described), ["Ayanamsha value", chart.engine.ayanamsa_value.toFixed(6) + "°"],
+            ["Ephemeris", chart.engine.ephemeris], ["Engine", chart.engine.version], ["Time used", `${chart.time.local_used} local · ${chart.time.offset_label} · ${chart.time.utc}`],
+            ["Time basis", chart.time.basis]]), h("a", { class: "small", href: "#/methods" }, "All methods →")))),
+      data.transits && state.overlay ? card(`Transits on ${data.transits.date}`, transitTable(data.transits)) : null,
+    ];
+  }
+
+  function dashaTree(chart) {
+    const cur = chart.dasha.current;
+    const node = (n, depth) => {
+      const isCur = depth === 0 ? cur.md && cur.md.lord === n.lord && cur.md.start === n.start
+        : depth === 1 ? cur.ad && cur.ad.start === n.start && cur.ad.lord === n.lord : cur.pd && cur.pd.start === n.start && cur.pd.lord === n.lord;
+      const label = `${n.lord} · ${n.start} → ${n.end}`;
+      if (!n.sub) return h("div", { class: ["small", isCur ? "cur" : ""], style: "margin-left:1.6rem" }, (isCur ? "▶ " : "") + label);
+      return h("details", { class: isCur ? "cur" : "", open: isCur }, h("summary", null, label), n.sub.map(x => node(x, depth + 1)));
+    };
+    return h("div", { class: "dasha-tree" },
+      h("p", { class: "small muted" }, `Birth nakshatra ${chart.dasha.birth_nakshatra}; first lord ${chart.dasha.first_lord}, balance ${chart.dasha.balance_years.toFixed(2)} years. ${chart.dasha.method}`),
+      chart.time.accuracy !== "exact" ? notice("warn", "Dasha dates depend on the Moon's exact degree and shift with birth time.") : null,
+      chart.dasha.mahadashas.map(m => node(m, 0)),
+      h("p", { class: "small muted" }, "Levels: Mahadasha › Antardasha › Pratyantardasha."));
+  }
+
+  // ------------------------------------------------------------ predictions --
+  async function predictions() {
+    if (!state.pid) return needProfile();
+    state.predDate = state.predDate || today();
+    const base = await getChart(state.predDate);
+    const chart = base.chart;
+    state.theme = state.theme || "career";
+    state.ref = chart.lagna.reliable ? (state.ref || "lagna") : "moon";
+    if (state.tlRelevant === undefined) state.tlRelevant = true;
+    const qs = `theme=${state.theme}&ref=${state.ref}&date=${state.predDate}`;
+    const [r, tl] = await Promise.all([api(`/api/profiles/${state.pid}/interpret?${qs}`),
+      api(`/api/profiles/${state.pid}/timeline?${qs}&months=36${state.tlPD ? "&pd=1" : ""}`)]);
+    const setDate = d => { state.predDate = d; route(); };
+    const shift = months => { const d = new Date(state.predDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + months); setDate(d.toISOString().slice(0, 10)); };
+
+    // Charts: D1/Moon frame with transits for the date + the theme's divisional chart with period lords marked.
+    const lords = ["md", "ad", "pd"].filter(k => r.period[k]).map(k => r.period[k].lord);
+    const d1Slot = h("div"), vSlot = h("div");
+    const cview = state.ref === "moon" ? "MOON" : "D1";
+    const draw = tokens => {
+      const hlx = tokensToHighlight(tokens || [], chart, state.ref);
+      clear(d1Slot).appendChild(chartWidget(base, { view: cview, highlight: hlx, transits: true }));
+      if (r.varga) {
+        const vh = { houses: new Set(), planets: new Set() };
+        (tokens || []).forEach(t => { const [k, v] = t.split(":"); if (k === "vplanet") vh.planets.add(v); if (k === "vhouse") vh.houses.add(+v); });
+        const useDefault = !vh.planets.size && !vh.houses.size;
+        clear(vSlot).appendChild(chartWidget(base, { view: r.varga, highlight: useDefault ? { houses: new Set(), planets: new Set(lords) } : vh }));
+      }
+    };
+    draw([]);
+    const factor = f => h("div", { class: "factor", tabindex: 0, onclick: () => draw(f.highlight), onfocus: () => draw(f.highlight) },
+      badge(f.kind), f.polarity !== "neutral" ? badge(f.polarity) : null, f.convention ? badge("", f.convention) : null,
+      h("div", null, f.text), f.basis ? h("div", { class: "basis" }, f.basis) : null);
+    const dateIn = datePicker({ value: state.predDate, ariaLabel: "Timing date", onchange: v => v && setDate(v) });
+    const save = () => {
+      state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
+        basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n") };
+      location.hash = "#/journal";
+    };
+    const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantardasha" };
+    const periodCard = card(`Period on ${r.as_of}`,
+      kv(["md", "ad", "pd"].filter(k => r.period[k]).map(k => [lvl[k], `${r.period[k].lord} · ${r.period[k].start} → ${r.period[k].end}`])),
+      h("div", { class: "row", style: "margin-top:.5rem" }, h("span", { class: "small muted" }, `Sky (from ${r.frame}):`),
+        r.sky.map(x => badge("", `${x.planet} ${x.sign} · H${x.house}${x.retro ? " ᴿ" : ""}`))));
+
+    const theTitle = state.meta.themes[state.theme];
+    const rows = tl.rows.filter(x => !state.tlRelevant || x.relevant);
+    const inRow = x => x.start <= state.predDate && (!x.end || state.predDate < x.end);
+    const tlTable = h("div", { class: "table-wrap" }, h("table", null,
+      h("thead", null, h("tr", null, ["From", "To", "Change", r.varga ? `In ${r.varga}` : "", "Basis", "Themes", ""].map(x => h("th", null, x)))),
+      h("tbody", null, rows.map(x => h("tr", { class: inRow(x) && x.type !== "transit" ? "hl" : "" },
+        h("td", null, x.start), h("td", null, x.end || "—"),
+        h("td", null, badge(x.type === "transit" ? "fact" : "rule", x.type), x.title),
+        h("td", { class: "small" }, x.varga ? x.varga.replace(/^D\d+: /, "") : ""),
+        h("td", { class: "small" }, x.basis), h("td", { class: "small" }, x.themes.join(", ")),
+        h("td", null, h("button", { onclick: () => { setDate(x.start < today() ? today() : x.start); window.scrollTo({ top: 0, behavior: "smooth" }); } }, "View")))))));
+
+    return [
+      h("h1", null, "Predictions & interpretations"),
+      ...timeBanner(chart),
+      h("div", { class: "row" }, Object.entries(state.meta.themes).map(([k, t]) => chip(t, state.theme === k, () => { state.theme = k; route(); }))),
+      h("div", { class: "row", style: "margin-top:.6rem" }, h("span", { class: "small muted" }, "Count houses from:"),
+        chip("Lagna", state.ref === "lagna", () => { state.ref = "lagna"; route(); }, { disabled: !chart.lagna.reliable }),
+        chip("Moon", state.ref === "moon", () => { state.ref = "moon"; route(); })),
+      h("div", { class: "date-bar" }, h("label", { class: "date-pick" }, h("span", { class: "small muted" }, "Timing date"), dateIn),
+        h("div", { class: "date-steps", role: "group", "aria-label": "Move timing date" },
+          h("button", { onclick: () => shift(-6) }, "−6 mo"), h("button", { onclick: () => shift(-1) }, "−1 mo"),
+          h("button", { class: "primary", onclick: () => setDate(today()) }, "Today"),
+          h("button", { onclick: () => shift(1) }, "+1 mo"), h("button", { onclick: () => shift(6) }, "+6 mo"), h("button", { onclick: () => shift(12) }, "+1 yr"))),
+      notice("info", "Legend: ", badge("fact"), "calculated by the engine · ", badge("rule"), "traditional interpretive rule · ", badge("synthesis"),
+        "rule-based summary (no AI). Tap a factor to see it on the charts. Period lords are highlighted in the divisional chart."),
+      periodCard,
+      h("div", { class: "grid two" },
+        card(`${cview === "MOON" ? "Moon chart" : "Rashi D1"} + transits on ${r.as_of}`, d1Slot),
+        r.varga ? card(`${r.varga} · ${r.varga_info.name} — chart for ${theTitle.toLowerCase()}`, vSlot,
+          h("p", { class: "small muted" }, `Shows ${r.varga_info.area}. Highlighted: current period lords (${lords.join(" › ")}). ${r.varga_info.method}`)) : null),
+      h("div", { class: "grid two" },
+        h("div", null, card("Combined reading", h("div", null, r.combined.text.map(t => h("p", null, t))),
+          r.warnings.map(w => notice("warn", w)), h("p", { class: "small muted" }, r.disclaimer),
+          h("button", { onclick: save }, "Record in journal"))),
+        h("div", { class: "layers" },
+          card(`1 · Natal tendencies (D1, from ${r.frame})`, r.natal.map(factor)),
+          r.varga ? card(`2 · Divisional chart: ${r.varga} ${r.varga_info.name}`, r.varga_factors.map(factor)) : null,
+          card(`3 · Dasha themes on ${r.as_of}`, r.dasha.map(factor)),
+          card(`4 · Transit timing (${r.as_of})`, r.transit.length ? r.transit.map(factor) : h("p", { class: "muted" }, "No slow transit touches these houses on this date.")))),
+      card("Timeline — next 36 months: when periods and planets change",
+        h("div", { class: "row" },
+          h("label", { class: "row small" }, h("input", { type: "checkbox", checked: state.tlRelevant, style: "width:auto", onchange: e => { state.tlRelevant = e.target.checked; route(); } }), `Only changes relevant to ${theTitle}`),
+          h("label", { class: "row small" }, h("input", { type: "checkbox", checked: !!state.tlPD, style: "width:auto", onchange: e => { state.tlPD = e.target.checked; route(); } }), "Include pratyantardashas")),
+        h("p", { class: "small muted" }, `${tl.note} The 36-month window starts at the timing date. Press “View” to load that period above.`),
+        rows.length ? tlTable : h("p", { class: "muted" }, "No relevant changes in this window.")),
+    ];
+  }
+
+  // ------------------------------------------------------------------ learn --
+  async function learn(args) {
+    const sub = args[0] || "path";
+    const tabs = h("div", { class: "row", style: "margin-bottom:1rem" },
+      [["path", "Learning path"], ["cards", "Flashcards"], ["glossary", "Glossary"], ["practice", "Practice"]].map(([k, t]) =>
+        chip(t, sub === k || (sub === "lesson" && k === "path"), () => { location.hash = `#/learn/${k}`; })));
+    if (sub === "lesson") return [tabs, await lessonPage(args[1])];
+    if (sub === "cards") return [h("h1", null, "Flashcards"), tabs, await flashcards()];
+    if (sub === "glossary") return [h("h1", null, "Glossary"), tabs, glossaryPage()];
+    if (sub === "practice") return [h("h1", null, "Practice: interpret before you peek"), tabs, await practicePage()];
+    const { lessons } = await api("/api/lessons");
+    const done = lessons.filter(l => l.progress && l.progress.completed_at).length;
+    const groups = {};
+    lessons.forEach(l => { (groups[l.level] = groups[l.level] || []).push(l); });
+    return [h("h1", null, "Learn Vedic astrology"), tabs,
+      card("Your progress", h("div", { class: "progress-bar" }, h("div", { style: `width:${Math.round(100 * done / lessons.length)}%` })),
+        h("p", { class: "small muted" }, `${done} of ${lessons.length} lessons completed`),
+        state.pid ? null : notice("info", "Create a profile to turn on “Teach me using my chart” steps.")),
+      ...["Beginner", "Intermediate", "Advanced"].filter(lv => groups[lv]).map(lv => card(lv, groups[lv].map((l, i) => h("div", { class: "factor", onclick: () => { location.hash = `#/learn/lesson/${l.id}`; } },
+        h("div", { class: "spread" }, h("span", null, `${i + 1}. ${l.title}`),
+          h("span", null, badge("", l.module), badge("", `${l.minutes} min`), l.progress && l.progress.completed_at ? badge("supportive", l.progress.quiz_total ? `✓ ${l.progress.quiz_score}/${l.progress.quiz_total}` : "✓ done") : null))))))];
+  }
+
+  async function lessonPage(id) {
+    const l = await api(`/api/lessons/${encodeURIComponent(id)}${state.pid ? "?profile=" + state.pid : ""}`);
+    let score = 0, answered = 0;
+    const total = l.quiz.length + l.chart_quiz.length;
+    const scoreEl = h("p", { class: "small muted" });
+    const updScore = () => { scoreEl.textContent = `Quiz: ${score} correct of ${answered} answered (${total} total)`; };
+    updScore();
+    const quizQ = (q, idx) => {
+      const exp = h("div");
+      let locked = false;
+      const btns = q.options.map((o, i) => h("button", { class: "quiz-opt", onclick: () => {
+        if (locked) return;
+        locked = true; answered++;
+        if (i === q.answer) score++;
+        btns.forEach((b, j) => b.classList.add(j === q.answer ? "right" : j === i ? "wrong" : "x"));
+        exp.appendChild(notice(i === q.answer ? "good" : "warn", (i === q.answer ? "Correct. " : "Not quite. ") + q.explain));
+        updScore();
+      } }, o));
+      return h("div", { class: "card" }, h("p", null, h("strong", null, `${idx}. `), q.q), btns, exp);
+    };
+    let blocks = [];
+    if (state.pid && l.chart_steps.length) {
+      const data = await getChart();
+      const slot = h("div");
+      let at = 0;
+      const stepEls = l.chart_steps.map((st, i) => h("div", { class: "step", onclick: () => go(i) }, h("strong", null, `Step ${i + 1}. `), st.text,
+        st.uncertain ? h("div", { class: "small" }, badge("mixed", "uncertain"), "Depends on the ascendant, which is not reliable for this profile.") : null));
+      const go = i => {
+        at = Math.max(0, Math.min(l.chart_steps.length - 1, i));
+        stepEls.forEach((e, j) => e.classList.toggle("on", j === at));
+        const hx = tokensToHighlight(l.chart_steps[at].highlight, data.chart, "lagna");
+        clear(slot).appendChild(chartWidget(data, { view: hx.chartView || (data.chart.lagna.reliable ? "D1" : "MOON"), highlight: hx, transits: hx.transit }));
+      };
+      go(0);
+      blocks.push(card("Teach me using my chart", h("div", { class: "grid two" }, slot,
+        h("div", { class: "steps" }, stepEls, h("div", { class: "row" }, h("button", { onclick: () => go(at - 1) }, "← Previous"), h("button", { class: "primary", onclick: () => go(at + 1) }, "Next →"))))));
+    }
+    return h("div", null,
+      h("p", { class: "small muted" }, `${l.level} · ${l.module} · ${l.minutes} min`), h("h1", null, l.title),
+      card(null, h("div", { class: "lesson-text" }, l.sections.map(s => [h("h3", null, s.heading), ...paras(s.text)]))),
+      card("Worked example: " + l.worked_example.title, h("div", { class: "lesson-text" }, paras(l.worked_example.text))),
+      ...blocks,
+      l.quiz.length ? h("h2", null, "Quiz") : null, l.quiz.map((q, i) => quizQ(q, i + 1)),
+      l.chart_quiz.length ? h("h2", null, "Questions about your chart") : null, l.chart_quiz.map((q, i) => quizQ(q, l.quiz.length + i + 1)),
+      scoreEl,
+      card("Key terms", h("div", { class: "row" }, l.glossary.map(g => h("button", { class: "chip", onclick: () => explain("term", g.id) }, g.term)))),
+      l.references_full.length ? card("Further reading (book-level references)", h("ul", null, l.references_full.map(r => h("li", null, h("strong", null, r.title), ` — ${r.author}. `, h("span", { class: "small muted" }, r.edition_note || ""))))) : null,
+      h("div", { class: "row" }, h("button", { class: "primary", onclick: async () => {
+        await api("/api/progress", { method: "POST", body: { lesson_id: l.id, score: answered ? score : null, total: answered ? total : null } });
+        location.hash = "#/learn";
+      } }, "Mark lesson complete"), h("a", { class: "btn", href: "#/learn" }, "Back to path")));
+  }
+
+  async function flashcards() {
+    const deck = state.deck || "";
+    const d = await api(`/api/flashcards${deck ? "?deck=" + encodeURIComponent(deck) : ""}`);
+    let due = d.cards.filter(c => c.due <= d.today);
+    if (!due.length) due = d.cards;
+    let i = 0, flipped = false;
+    const face = h("div", { class: "card flash", tabindex: 0 });
+    const meta = h("p", { class: "small muted" });
+    const show = () => {
+      const c = due[i % due.length];
+      clear(face).appendChild(h("div", null, flipped ? c.back : c.front, h("div", { class: "small muted", style: "margin-top:.6rem" }, flipped ? "" : "tap to reveal")));
+      meta.textContent = `Card ${(i % due.length) + 1} of ${due.length} · ${c.deck} · box ${c.box} (Leitner spaced repetition)`;
+    };
+    face.addEventListener("click", () => { flipped = !flipped; show(); });
+    const grade = async ok => { await api("/api/flashcards/review", { method: "POST", body: { card_id: due[i % due.length].id, correct: ok } }); i++; flipped = false; show(); };
+    show();
+    return h("div", null, h("div", { class: "row" }, chip("All", !deck, () => { state.deck = ""; route(); }), d.decks.map(k => chip(k, deck === k, () => { state.deck = k; route(); }))),
+      h("div", { style: "max-width:560px;margin:1rem auto" }, face, meta,
+        h("div", { class: "row" }, h("button", { onclick: () => grade(false) }, "Again"), h("button", { class: "primary", onclick: () => grade(true) }, "Got it"))));
+  }
+
+  function glossaryPage() {
+    const input = h("input", { type: "search", placeholder: "Search terms, e.g. dasha, kendra, vargottama", value: state.gq || "" });
+    const out = h("div");
+    const run = async () => {
+      state.gq = input.value;
+      const { results } = await api(`/api/glossary?q=${encodeURIComponent(input.value)}`);
+      clear(out);
+      if (!results.length) out.appendChild(h("p", { class: "empty" }, "No matching terms."));
+      results.forEach(g => out.appendChild(h("div", { class: "card" }, h("strong", null, g.term), g.aliases && g.aliases.length ? h("span", { class: "muted" }, ` (${g.aliases.join(", ")})`) : null,
+        " ", badge("", g.category), h("p", null, g.short), h("details", null, h("summary", { class: "small" }, "More"), ...paras(g.long),
+          g.see_also && g.see_also.length ? h("p", { class: "small" }, "See also: ", g.see_also.map((t, i) => [i ? ", " : "", termLink(t, t.replace(/-/g, " "))])) : null))));
+    };
+    let t;
+    input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(run, 200); });
+    run();
+    return h("div", null, input, out);
+  }
+
+  async function practicePage() {
+    if (!state.pid) return needProfile();
+    const data = await getChart();
+    const seed = state.practiceSeed ?? Math.floor(Math.random() * 1e6);
+    const pr = await api(`/api/profiles/${state.pid}/practice?seed=${seed}`);
+    const hx = tokensToHighlight(pr.highlight, data.chart, data.chart.lagna.reliable ? "lagna" : "moon");
+    const ta = h("textarea", { placeholder: "Write your interpretation first: which house does the lord occupy, what is its dignity, which planets aspect it, and what might that mean?" });
+    const fb = h("div");
+    const submit = async () => {
+      clear(fb);
+      try {
+        const r = await api(`/api/profiles/${state.pid}/practice`, { method: "POST", body: { house: pr.house, answer: ta.value } });
+        fb.appendChild(card("Guided feedback",
+          r.uncertainty ? notice("warn", r.uncertainty) : null,
+          h("p", null, h("strong", null, "You considered: "), r.covered.join("; ") || "—"),
+          h("p", null, h("strong", null, "Also worth considering: "), r.missed.join("; ") || "nothing obvious — nice work"),
+          h("h3", null, "What the rule engine lists for this house"),
+          r.factors.map(f => h("div", { class: "factor" }, badge(f.kind), f.polarity !== "neutral" ? badge(f.polarity) : null, h("div", null, f.text), f.basis ? h("div", { class: "basis" }, f.basis) : null)),
+          h("h3", null, "Alternative readings & uncertainty"), h("ul", null, r.alternatives.map(a => h("li", null, a))),
+          h("p", { class: "small muted" }, r.note)));
+      } catch (e) { fb.appendChild(errBox(e)); }
+    };
+    return h("div", null, h("div", { class: "grid two" }, card(null, chartWidget(data, { view: data.chart.lagna.reliable ? "D1" : "MOON", highlight: hx })),
+      card("Your task", h("p", null, pr.prompt), ta, h("div", { class: "row", style: "margin-top:.6rem" },
+        h("button", { class: "primary", onclick: submit }, "Check my reading"),
+        h("button", { onclick: () => { state.practiceSeed = Math.floor(Math.random() * 1e6); route(); } }, "Another placement")))), fb);
+  }
+
+  // ---------------------------------------------------------------- journal --
+  async function journal() {
+    if (!state.pid) return needProfile();
+    const { entries } = await api(`/api/profiles/${state.pid}/journal`);
+    const dr = state.journalDraft || {};
+    state.journalDraft = null;
+    const f = { title: h("input", { maxlength: 160, value: dr.title || "" }), prediction: h("textarea", { maxlength: 8000 }, dr.prediction || ""),
+      basis: h("textarea", { maxlength: 4000, style: "min-height:3rem" }, dr.basis || ""), ws: datePicker({ clearable: true, placeholder: "Optional", ariaLabel: "Expected from" }), we: datePicker({ clearable: true, placeholder: "Optional", ariaLabel: "Expected until" }) };
+    const err = h("div");
+    const latest = e => e.outcomes.length ? e.outcomes[e.outcomes.length - 1].verdict : "open";
+    const counts = {};
+    entries.forEach(e => { counts[latest(e)] = (counts[latest(e)] || 0) + 1; });
+    const entryEl = e => {
+      const note = h("input", { placeholder: "What actually happened? (optional)", maxlength: 4000 });
+      const add = async v => { await api(`/api/journal/${e.id}/outcomes`, { method: "POST", body: { verdict: v, note: note.value } }); route(); };
+      return h("div", { class: "card entry" },
+        h("div", { class: "spread" }, h("strong", null, e.title), h("span", null, badge(e.source === "me" ? "" : e.source === "ai" ? "ai" : "rule", e.source === "me" ? "my reading" : e.source), badge(latest(e)))),
+        h("p", { class: "small muted" }, `Recorded ${e.created_at}` + (e.window_start ? ` · window ${e.window_start} → ${e.window_end || "?"}` : "") +
+          (e.chart_snapshot.dasha_current && e.chart_snapshot.dasha_current.md ? ` · dasha then: ${e.chart_snapshot.dasha_current.md.lord}/${(e.chart_snapshot.dasha_current.ad || {}).lord || ""}` : "")),
+        h("div", { class: "prediction" }, e.prediction), e.basis ? h("p", { class: "small" }, h("strong", null, "Basis: "), e.basis) : null,
+        h("p", { class: "small muted" }, "🔒 The original prediction can't be edited. Record outcomes below — they are appended, never overwritten."),
+        e.outcomes.map(o => h("div", { class: "small" }, badge(o.verdict), `${o.created_at} — ${o.note || ""}`)),
+        h("div", { class: "row verdicts", style: "margin-top:.5rem" }, note,
+          [["match", "Seemed to match"], ["partial", "Partly"], ["miss", "Missed"], ["ambiguous", "Ambiguous"], ["too-early", "Too early to tell"]].map(([v, t]) => h("button", { onclick: () => add(v) }, t)),
+          h("button", { class: "danger", onclick: async () => { if (confirm("Delete this entry and its outcomes?")) { await api(`/api/journal/${e.id}`, { method: "DELETE" }); route(); } } }, "Delete")));
+    };
+    return [h("h1", null, "Journal"),
+      notice("info", "Write down readings before events happen, then record what occurred — misses and ambiguous outcomes are as valuable as matches for honest learning."),
+      card("New entry", h("label", { class: "field" }, h("span", null, "Title"), f.title), h("label", { class: "field" }, h("span", null, "Prediction / reading (cannot be edited after saving)"), f.prediction),
+        h("label", { class: "field" }, h("span", null, "Astrological basis (optional)"), f.basis),
+        h("div", { class: "form-grid" }, h("label", { class: "field" }, h("span", null, "Expected from"), f.ws), h("label", { class: "field" }, h("span", null, "Expected until"), f.we)), err,
+        h("button", { class: "primary", onclick: async () => {
+          clear(err);
+          try { await api(`/api/profiles/${state.pid}/journal`, { method: "POST", body: { title: f.title.value, prediction: f.prediction.value, basis: f.basis.value, source: dr.source || "me", window_start: f.ws.value || null, window_end: f.we.value || null } }); route(); }
+          catch (ex) { err.appendChild(errBox(ex)); }
+        } }, "Save entry")),
+      entries.length ? card("Tally (latest outcome per entry)", h("div", { class: "row" }, ["open", "match", "partial", "miss", "ambiguous", "too-early"].map(k => badge(k, `${k}: ${counts[k] || 0}`))),
+        h("p", { class: "small muted" }, "A small personal sample can't validate astrology; treat this as a learning record.")) : null,
+      ...entries.map(entryEl)];
+  }
+
+  // ---------------------------------------------------------------- privacy --
+  async function privacy() {
+    const confirmIn = h("input", { placeholder: "Type DELETE to confirm", style: "max-width:240px" });
+    const msg = h("div");
+    return [h("h1", null, "Privacy & data"),
+      card("What is stored, and where", h("ul", null,
+        h("li", null, "Profiles (birth details), journal entries, lesson progress and flashcard state are kept in a local SQLite file (data/jyotish.sqlite3), readable only by your user account (mode 0600)."),
+        h("li", null, "The app server listens only on 127.0.0.1 — other devices can't reach it. A password is required to see any data; it is stored only as a salted scrypt hash and never included in exports."),
+        h("li", null, "Place search is offline (bundled GeoNames data). Chart calculations run locally with the Swiss Ephemeris."),
+        h("li", null, "The browser stores only your chart-style preference, the selected profile number and the Panchang location you picked (not part of export; cleared by delete-all)."),
+        h("li", null, "The file is not encrypted at rest; rely on your disk encryption (FileVault). App-level encryption is on the roadmap."))),
+      card("AI provider disclosure", h("p", null, "This app does not send anything to an AI provider. Charts, predictions and lessons are all computed locally by rules.")),
+      card("Export", h("p", null, "Download everything (profiles, journal, progress, settings) as JSON."), h("button", { onclick: async () => {
+        const data = await api("/api/export");
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        const a = h("a", { href: url, download: `jyotish-export-${today()}.json` });
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } }, "Export my data")),
+      passwordCard(),
+      card("Delete everything", h("p", null, "Permanently removes all profiles, journal entries, progress and settings from this computer. Your login password is kept."),
+        h("div", { class: "row" }, confirmIn, h("button", { class: "danger", onclick: async () => {
+          clear(msg);
+          try { await api("/api/delete-all", { method: "POST", body: { confirm: confirmIn.value } }); invalidate(); state.pid = null; localStorage.removeItem("pid"); localStorage.removeItem("panchangLoc"); await loadProfiles(); msg.appendChild(notice("good", "All data deleted.")); }
+          catch (e) { msg.appendChild(errBox(e)); }
+        } }, "Delete all data")), msg),
+      card("Licences & credits", h("ul", { class: "small" },
+        h("li", null, "Swiss Ephemeris © Astrodienst AG, via pyswisseph — AGPL-3.0 (personal, non-distributed use)."),
+        h("li", null, "Place data © GeoNames (CC BY 4.0) via geonamescache; time-zone polygons via timezonefinder (MIT); IANA tz database."),
+        h("li", null, "Knowledge-base text is original summary writing; references are to books, not quoted verses."))),
+    ];
+  }
+
+  function passwordCard() {
+    const cur = h("input", { type: "password", autocomplete: "current-password", maxlength: 256 });
+    const nw = h("input", { type: "password", autocomplete: "new-password", maxlength: 256, minlength: 10 });
+    const nw2 = h("input", { type: "password", autocomplete: "new-password", maxlength: 256 });
+    const msg = h("div");
+    const form = h("form", { onsubmit: async e => {
+      e.preventDefault(); clear(msg);
+      if (nw.value !== nw2.value) return msg.appendChild(notice("bad", "The new passwords do not match."));
+      try {
+        await api("/api/auth/password", { method: "POST", body: { current: cur.value, new: nw.value } });
+        form.reset(); msg.appendChild(notice("good", "Password changed. Other signed-in devices have been signed out."));
+      } catch (err) { msg.appendChild(errBox(err)); }
+    } },
+      h("div", { class: "form-grid" },
+        h("label", { class: "field" }, h("span", null, "Current password"), cur),
+        h("label", { class: "field" }, h("span", null, "New password (10+ characters)"), nw),
+        h("label", { class: "field" }, h("span", null, "Repeat new password"), nw2)),
+      h("button", { class: "primary", type: "submit" }, "Change password"), msg);
+    return card("Login password", form);
+  }
+
+  // ------------------------------------------------------------------ auth --
+  function lockChrome(locked) {
+    document.body.classList.toggle("locked", locked);
+  }
+  async function showAuth(setup) {
+    lockChrome(true);
+    invalidate(); state.profiles = []; clear(select);
+    const pw = h("input", { type: "password", required: true, maxlength: 256, autocomplete: setup ? "new-password" : "current-password", "aria-label": "Password" });
+    const pw2 = setup ? h("input", { type: "password", required: true, maxlength: 256, autocomplete: "new-password", "aria-label": "Repeat password" }) : null;
+    const remember = h("input", { type: "checkbox", style: "width:auto" });
+    const msg = h("div");
+    const btn = h("button", { class: "primary", type: "submit" }, setup ? "Set password & continue" : "Sign in");
+    const form = h("form", { class: "card auth-card", onsubmit: async e => {
+      e.preventDefault(); clear(msg);
+      if (setup && pw.value !== pw2.value) return msg.appendChild(notice("bad", "The passwords do not match."));
+      btn.disabled = true;
+      try {
+        await api(setup ? "/api/auth/setup" : "/api/auth/login", { method: "POST", body: { password: pw.value, remember: remember.checked } });
+        pw.value = ""; if (pw2) pw2.value = "";
+        await enterApp();
+      } catch (err) { msg.appendChild(errBox(err)); pw.select(); }
+      finally { btn.disabled = false; }
+    } },
+      h("h1", null, setup ? "Create your password" : "Sign in"),
+      h("p", { class: "muted small" }, setup
+        ? "Your birth details and journal are private. Choose a password of at least 10 characters — a short phrase works well. It is stored only as a salted hash on this computer."
+        : "Enter your password to open your charts and journal."),
+      h("label", { class: "field" }, h("span", null, "Password"), pw),
+      pw2 ? h("label", { class: "field" }, h("span", null, "Repeat password"), pw2) : null,
+      h("label", { class: "row small" }, remember, "Keep me signed in on this device (14 days)"),
+      h("div", { class: "row", style: "margin-top:.6rem" }, btn), msg,
+      setup ? null : h("p", { class: "small muted" }, "Forgot it? On the computer running the app, run ./run.sh set-password."));
+    clear(view).appendChild(form);
+    setTimeout(() => pw.focus(), 0);
+  }
+  async function enterApp() {
+    lockChrome(false);
+    state.pid = +localStorage.getItem("pid") || null;
+    await loadProfiles();
+    route();
+  }
+
+  function about() {
+    const person = (name, initials) => h("div", { class: "card astrologer" }, h("span", { class: "avatar", "aria-hidden": "true" }, initials),
+      h("div", null, h("strong", null, name), h("span", { class: "small muted" }, "Vedic astrologer")));
+    return h("div", { class: "about" },
+      h("h1", null, "About us"),
+      h("div", { class: "card about-hero" },
+        h("img", { src: "/static/img/logo.svg", alt: "Spark" }),
+        h("p", { class: "mantra" }, "Om Ganeshaya Namaha"),
+        h("p", null, "Spark Vedic Astrology brings the timeless wisdom of Jyotish together with precise modern calculation. "
+          + "Our aim is simple: to help you read your own chart with clarity, understand the planetary periods and transits shaping your life, "
+          + "and learn the tradition step by step, with every insight explained rather than simply announced."),
+        h("p", null, "Guided by experienced astrologers, we treat astrology as a lens for self-reflection and growth. "
+          + "We honour the classical tradition, respect your privacy and present every reading with care.")),
+      h("h2", null, "Our astrologers"),
+      h("div", { class: "astrologers" }, person("Shiwangi Vedashree", "SV"), person("Acharya Vayu Vedant", "AV")),
+      h("p", { class: "small muted about-note" }, "Readings are traditional interpretations for learning and reflection, not certainties or professional advice. ",
+        h("a", { href: "#/contact" }, "Contact us"), " · ", h("a", { href: "#/methods" }, "Methods"), " · ", h("a", { href: "#/privacy" }, "Privacy & data")));
+  }
+
+  function contact() {
+    const email = "rohit.sharma.azxcd@gmail.com";
+    return h("div", { class: "about" },
+      h("h1", null, "Contact us"),
+      h("div", { class: "card about-hero" },
+        h("p", { class: "mantra" }, "Om Ganeshaya Namaha"),
+        h("p", null, "Have a question about your chart, a suggestion for the app, or want to reach our astrologers, Shiwangi Vedashree and Acharya Vayu Vedant? Write to us and we'll get back to you."),
+        h("a", { class: "btn primary contact-mail", href: `mailto:${email}` }, "✉ ", email),
+        h("p", { class: "small muted" }, "Please don't email sensitive personal details you aren't comfortable sharing.")));
+  }
+
+  async function methods() {
+    const kids = [h("h1", null, "Methods & conventions"),
+      notice("info", "Every number is computed deterministically by the engine. Nothing here is generated by an AI model.")];
+    kids.push(card("Engine", kv([["Ephemeris", state.meta.engine.ephemeris], ["Engine version", state.meta.engine.version],
+      ["Zodiac", "Sidereal; ayanamsha selectable per profile (default Lahiri)"], ["Rashi houses", "Whole-sign from the ascendant"],
+      ["Ascendant", "Swiss Ephemeris houses_ex, sidereal"], ["Retrograde", "Negative daily longitude speed; mean nodes are always retrograde"],
+      ["Combustion orbs", "Moon 12°, Mars 17°, Mercury 14° (12° retro), Jupiter 11°, Venus 10° (8° retro), Saturn 15°"],
+      ["Dignity order", "Moolatrikona → exaltation → own sign → debilitation → compound (panchadha) relationship"],
+      ["Aspects", "All planets 7th; Mars 4/8, Jupiter 5/9, Saturn 3/10; nodes per setting"],
+      ["Time zones", "IANA tz database with DST checks; manual offset for pre-standard local times"]])));
+    if (state.pid) {
+      const { chart } = await getChart();
+      kids.push(card("Charts", Object.entries(chart.vargas).map(([k, v]) => h("p", null, h("strong", null, `${k} · ${v.name}: `), v.method))),
+        card("Dasha", h("p", null, chart.dasha.method)), card("Panchanga", h("p", null, chart.panchanga.method)),
+        card("This profile's saved settings", kv(Object.entries(chart.settings_described))));
+      kids.push(card("Roadmap (not yet implemented)", chart.roadmap_vargas.length ? h("p", null, "Divisional charts: " + chart.roadmap_vargas.join(", ") + ".") : null,
+        h("p", null, "Alternative varga schemes (Jagannatha drekkana, cyclic/Kashinath hora, Somanatha navamsa), varga-specific dignity tables and Vimshopaka bala."),
+        h("p", null, "Ashtakavarga, Shadbala, gochara vedha, functional benefic tables, Yogini/Chara dashas, KP and Jaimini techniques, encryption at rest.")));
+    }
+    return kids;
+  }
+
+  // ------------------------------------------------------------------- boot --
+  const select = document.getElementById("profile-select");
+  async function loadProfiles() {
+    const { profiles } = await api("/api/profiles");
+    state.profiles = profiles;
+    if (!profiles.find(p => p.id === state.pid)) state.pid = profiles.length ? profiles[0].id : null;
+    clear(select);
+    if (!profiles.length) select.appendChild(h("option", { value: "" }, "No profiles"));
+    profiles.forEach(p => select.appendChild(h("option", { value: p.id, selected: p.id === state.pid }, p.name)));
+    const rb = document.getElementById("profile-remove");
+    if (rb) rb.disabled = !profiles.length;
+  }
+  function selectProfile(id, hash) {
+    state.pid = id;
+    localStorage.setItem("pid", String(id));
+    state.chartView = null; state.chartHL = null; state.practiceSeed = undefined;
+    select.value = String(id);
+    if (hash && location.hash !== hash) location.hash = hash; else route();
+  }
+  select.addEventListener("change", () => selectProfile(+select.value));
+  const removeBtn = document.getElementById("profile-remove");
+  removeBtn.addEventListener("click", async () => {
+    const p = state.profiles.find(x => x.id === state.pid);
+    if (!p || !confirm(`Delete profile “${p.name}” and its journal entries? This cannot be undone.`)) return;
+    try {
+      await api(`/api/profiles/${p.id}`, { method: "DELETE" });
+      invalidate(); state.pid = null; localStorage.removeItem("pid");
+      await loadProfiles();
+      if (state.pid) selectProfile(state.pid); else route();
+    } catch (e) { alert("Could not delete the profile."); }
+  });
+  const topMenu = document.getElementById("top-menu");
+  topMenu.addEventListener("click", e => { if (e.target.closest(".menu-pop a, .menu-pop button")) topMenu.open = false; });
+  document.addEventListener("click", e => { if (topMenu.open && !topMenu.contains(e.target)) topMenu.open = false; });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && topMenu.open) { topMenu.open = false; topMenu.querySelector("summary").focus(); } });
+  window.addEventListener("hashchange", () => { if (!document.body.classList.contains("locked")) route(); });
+  document.getElementById("sign-out").addEventListener("click", async () => {
+    try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* signed out locally regardless */ }
+    showAuth(false);
+  });
+
+  (async function boot() {
+    try {
+      state.meta = await api("/api/meta");
+      const st = await api("/api/auth/status");
+      if (st.authenticated) return enterApp();
+      if (st.setup_needed && !st.setup_allowed) {
+        lockChrome(true);
+        return clear(view).appendChild(card("Set a password first", h("p", null, "This server has no login password yet. On the server, run ./run.sh set-password, then reload.")));
+      }
+      showAuth(st.setup_needed);
+    } catch (e) { clear(view).appendChild(errBox(e)); }
+  })();
+})();

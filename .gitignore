@@ -1,0 +1,14 @@
+# local data (birth details, journal) and secrets — never commit
+data/
+*.sqlite3
+*.db
+.dev.vars
+.env*
+# tooling
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.wrangler/
+.DS_Store
+tests-js/golden/*.local.json

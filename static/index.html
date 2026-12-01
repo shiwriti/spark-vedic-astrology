@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Spark Vedic Astrology</title>
+<link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/dashboard" aria-label="Spark Vedic Astrology, home"><img class="brand-logo" src="/static/img/logo.svg" alt="" width="63" height="44"></a>
+  <a class="brand-name" href="#/dashboard" tabindex="-1" aria-hidden="true"><span class="brand-title">Vedic Astrology</span><span class="brand-tag">Om Ganeshaya Namaha</span></a>
+  <div class="profile-bar">
+    <details class="menu" id="top-menu">
+      <summary class="menu-btn" aria-label="Menu" title="Menu">⋯</summary>
+      <div class="menu-pop" role="menu">
+        <a id="profile-add" href="#/profiles/new" role="menuitem">＋ Add profile</a>
+        <button id="profile-remove" type="button" role="menuitem" class="danger-text">− Remove this profile</button>
+        <a href="#/about" role="menuitem">About us</a>
+        <a href="#/contact" role="menuitem">Contact us</a>
+        <a href="#/methods" role="menuitem">Methods</a>
+        <a href="#/privacy" role="menuitem">Privacy &amp; password</a>
+        <button id="sign-out" type="button" role="menuitem">⏻ Sign out</button>
+      </div>
+    </details>
+  </div>
+</header>
+<nav class="tabs" id="nav" aria-label="Main">
+  <div class="tabs-list" id="nav-list">
+    <a href="#/dashboard" data-route="dashboard">Dashboard</a>
+    <a href="#/charts" data-route="charts">Charts</a>
+    <a href="#/predictions" data-route="predictions">Predictions</a>
+    <a href="#/panchang" data-route="panchang">Panchang</a>
+    <a href="#/profiles" data-route="profiles">Profiles</a>
+    <a href="#/learn" data-route="learn">Learn</a>
+    <a href="#/journal" data-route="journal">Journal</a>
+  </div>
+  <details class="menu nav-more" id="nav-more" hidden>
+    <summary class="more-btn">More <span aria-hidden="true">▾</span></summary>
+    <div class="menu-pop" id="nav-more-pop"></div>
+  </details>
+  <label class="profile-pick"><span class="sr">Active profile</span><select id="profile-select"></select></label>
+</nav>
+<main id="view" tabindex="-1"></main>
+<aside id="drawer" class="drawer" aria-live="polite" hidden>
+  <button class="drawer-close" id="drawer-close" aria-label="Close">×</button>
+  <div id="drawer-body"></div>
+</aside>
+<script src="/static/js/dom.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
