@@ -1164,33 +1164,56 @@
   }
 
   function about() {
-    const person = (name, initials) => h("div", { class: "card astrologer" }, h("span", { class: "avatar", "aria-hidden": "true" }, initials),
-      h("div", null, h("strong", null, name), h("span", { class: "small muted" }, "Vedic astrologer")));
+    const tile = (icon, title, text) => h("div", { class: "card about-tile" },
+      h("span", { class: "about-icon", "aria-hidden": "true" }, icon), h("h3", null, title), h("p", { class: "small" }, text));
+    const person = (name, initials, role, text) => h("div", { class: "card astrologer" },
+      h("span", { class: "avatar", "aria-hidden": "true" }, initials),
+      h("div", null, h("strong", null, name), h("span", { class: "small muted role" }, role), h("p", { class: "small" }, text)));
     return h("div", { class: "about" },
-      h("h1", null, "About us"),
       h("div", { class: "card about-hero" },
         h("img", { src: "/static/img/logo.svg", alt: "Spark" }),
         h("p", { class: "mantra" }, "Om Ganeshaya Namaha"),
-        h("p", null, "Spark Vedic Astrology brings the timeless wisdom of Jyotish together with precise modern calculation. "
-          + "Our aim is simple: to help you read your own chart with clarity, understand the planetary periods and transits shaping your life, "
-          + "and learn the tradition step by step, with every insight explained rather than simply announced."),
-        h("p", null, "Guided by experienced astrologers, we treat astrology as a lens for self-reflection and growth. "
-          + "We honour the classical tradition, respect your privacy and present every reading with care.")),
+        h("h1", null, "About Spark Vedic Astrology"),
+        h("p", { class: "tagline" }, "Timeless Jyotish, precisely calculated and clearly explained."),
+        h("p", null, "Spark Vedic Astrology brings the classical wisdom of Jyotish together with careful modern calculation. "
+          + "We help you read your own chart with clarity, understand the planetary periods and transits unfolding in your life, "
+          + "and learn the tradition step by step, with every insight explained rather than simply announced.")),
+      h("h2", null, "What we offer"),
+      h("div", { class: "about-grid" },
+        tile("☉", "Accurate charts", "Birth charts, Navamsa and divisional charts computed with the Swiss Ephemeris and the Lahiri ayanamsha, in North or South Indian style."),
+        tile("☾", "Readings with reasons", "Every interpretation shows the placements, lordships, dashas and transits behind it, including the factors that point the other way."),
+        tile("✦", "Learn through your chart", "Lessons, quizzes and flashcards that use your own planets and houses as the worked examples."),
+        tile("◷", "Daily Panchang", "Tithi, nakshatra, yoga, karana and the auspicious and inauspicious periods of the day for any place.")),
+      h("h2", null, "Our approach"),
+      h("div", { class: "about-grid" },
+        tile("📜", "Rooted in tradition", "We follow classical Parashari principles and name the convention whenever schools differ."),
+        tile("🪷", "Reflection, not fear", "Astrology here is a lens for self-understanding and timing. We avoid alarming claims and guaranteed outcomes."),
+        tile("🔒", "Your data stays yours", "Charts are calculated in your browser. Birth details are kept private and can be exported or deleted at any time.")),
       h("h2", null, "Our astrologers"),
-      h("div", { class: "astrologers" }, person("Shiwangi Vedashree", "SV"), person("Acharya Vayu Vedant", "AV")),
+      h("div", { class: "astrologers" },
+        person("Shiwangi Vedashree", "SV", "Vedic astrologer",
+          "Guides readings with warmth and clarity, helping you connect chart patterns to everyday choices."),
+        person("Acharya Vayu Vedant", "AV", "Acharya · Vedic astrologer",
+          "Brings a teacher's eye to the classical texts, explaining dashas, yogas and divisional charts step by step.")),
+      h("div", { class: "card about-cta" },
+        h("p", null, "Have a question about your chart or the app?"),
+        h("a", { class: "btn primary", href: "#/contact" }, "Contact us")),
       h("p", { class: "small muted about-note" }, "Readings are traditional interpretations for learning and reflection, not certainties or professional advice. ",
-        h("a", { href: "#/contact" }, "Contact us"), " · ", h("a", { href: "#/methods" }, "Methods"), " · ", h("a", { href: "#/privacy" }, "Privacy & data")));
+        h("a", { href: "#/methods" }, "Methods"), " · ", h("a", { href: "#/privacy" }, "Privacy & data")));
   }
 
   function contact() {
-    const email = "rohit.sharma.azxcd@gmail.com";
+    // Assembled only on click so the address is never rendered on the page or stored as one string.
+    const mailParts = ["rohit.sharma.azxcd", "gmail.com"];
+    const btn = h("button", { type: "button", class: "btn primary contact-mail" }, "✉ Email us");
+    btn.addEventListener("click", () => { window.location.href = "mailto:" + mailParts.join("@"); });
     return h("div", { class: "about" },
       h("h1", null, "Contact us"),
       h("div", { class: "card about-hero" },
         h("p", { class: "mantra" }, "Om Ganeshaya Namaha"),
         h("p", null, "Have a question about your chart, a suggestion for the app, or want to reach our astrologers, Shiwangi Vedashree and Acharya Vayu Vedant? Write to us and we'll get back to you."),
-        h("a", { class: "btn primary contact-mail", href: `mailto:${email}` }, "✉ ", email),
-        h("p", { class: "small muted" }, "Please don't email sensitive personal details you aren't comfortable sharing.")));
+        btn,
+        h("p", { class: "small muted" }, "Opens your email app. Please don't email sensitive personal details you aren't comfortable sharing.")));
   }
 
   async function methods() {

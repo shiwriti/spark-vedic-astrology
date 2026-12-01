@@ -295,3 +295,16 @@ label.field .dp { display: block; }
 .about-note { margin-top: 1rem; text-align: center; }
 .astrologers .card { margin: 0; }
 .contact-mail { display: inline-block; margin: .6rem 0; font-size: 1.02rem; overflow-wrap: anywhere; }
+.about-hero h1 { margin: .2rem 0 .3rem; }
+.about-hero .tagline { font-family: Georgia, "Times New Roman", serif; font-style: italic; color: var(--accent); font-size: 1.05rem; margin-top: 0; }
+.about h2 { margin-top: 1.6rem; text-align: center; }
+.about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; }
+.about-grid .card { margin: 0; }
+.about-tile h3 { margin: .35rem 0 .3rem; font-size: 1rem; }
+.about-tile p { margin: 0; line-height: 1.55; }
+.about-icon { font-size: 1.4rem; color: var(--accent); }
+.astrologer { align-items: flex-start; }
+.astrologer .role { display: block; }
+.astrologer p { margin: .35rem 0 0; line-height: 1.5; }
+.about-cta { text-align: center; margin-top: 1.4rem; }
+.about-cta p { margin: 0 0 .6rem; }
