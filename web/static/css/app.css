@@ -300,6 +300,7 @@ label.field .dp { display: block; }
 .about h2 { margin-top: 1.6rem; text-align: center; }
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; }
 .about-grid .card { margin: 0; }
+.about-grid.two { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
 .about-tile h3 { margin: .35rem 0 .3rem; font-size: 1rem; }
 .about-tile p { margin: 0; line-height: 1.55; }
 .about-icon { font-size: 1.4rem; color: var(--accent); }

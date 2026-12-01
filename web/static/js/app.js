@@ -1179,7 +1179,7 @@
           + "We help you read your own chart with clarity, understand the planetary periods and transits unfolding in your life, "
           + "and learn the tradition step by step, with every insight explained rather than simply announced.")),
       h("h2", null, "What we offer"),
-      h("div", { class: "about-grid" },
+      h("div", { class: "about-grid two" },
         tile("☉", "Accurate charts", "Birth charts, Navamsa and divisional charts computed with the Swiss Ephemeris and the Lahiri ayanamsha, in North or South Indian style."),
         tile("☾", "Readings with reasons", "Every interpretation shows the placements, lordships, dashas and transits behind it, including the factors that point the other way."),
         tile("✦", "Learn through your chart", "Lessons, quizzes and flashcards that use your own planets and houses as the worked examples."),
