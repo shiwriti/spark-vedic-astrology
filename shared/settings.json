@@ -1,0 +1,45 @@
+{
+ "options": {
+  "ayanamsa": {
+   "lahiri": "Lahiri (Chitrapaksha)",
+   "true_chitra": "True Chitrapaksha (Spica at 180°)",
+   "raman": "B. V. Raman",
+   "krishnamurti": "Krishnamurti (KP)",
+   "yukteshwar": "Sri Yukteshwar",
+   "fagan_bradley": "Fagan/Bradley (Western sidereal)"
+  },
+  "node_type": {
+   "mean": "Mean node",
+   "true": "True (osculating) node"
+  },
+  "chalit": {
+   "sripati": "Sripati (Porphyry trisection, cusps at sandhi)",
+   "equal": "Equal bhavas with the ascendant as mid-point of the 1st bhava"
+  },
+  "dasha_year_days": {
+   "365.25": "365.25 days (Julian year)",
+   "365.2422": "365.2422 days (tropical year)",
+   "360": "360 days (savana year)"
+  },
+  "node_aspects": {
+   "7th": "Rahu/Ketu aspect the 7th only",
+   "5-7-9": "Rahu/Ketu aspect 5th, 7th, 9th",
+   "none": "Rahu/Ketu cast no aspects"
+  },
+  "node_dignity": {
+   "none": "No dignity assigned to Rahu/Ketu",
+   "taurus-scorpio": "Rahu exalted in Taurus, Ketu in Scorpio (one common convention)"
+  }
+ },
+ "defaults": {
+  "ayanamsa": "lahiri",
+  "node_type": "mean",
+  "chalit": "sripati",
+  "dasha_year_days": "365.25",
+  "node_aspects": "7th",
+  "node_dignity": "none",
+  "zodiac": "sidereal",
+  "rashi_houses": "whole-sign",
+  "varga_convention": "parashari"
+ }
+}

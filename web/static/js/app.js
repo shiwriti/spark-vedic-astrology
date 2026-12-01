@@ -14,7 +14,40 @@
   };
 
   // ------------------------------------------------------------------ API --
+  // Calculations (charts, dashas, transits, lessons…) run in the browser via window.LocalAPI;
+  // only storage + auth requests go to the server.
+  const localReady = new Promise(resolve => {
+    if (window.LocalAPIReady) return resolve();
+    window.addEventListener("localapi-ready", () => resolve(), { once: true });
+    document.addEventListener("localapi-ready", () => resolve(), { once: true });
+  });
+  const localCtx = {
+    async getProfile(pid) {
+      const hit = state.profiles.find(p => p.id === +pid);
+      if (hit) return hit;
+      try { return await remote(`/api/profiles/${+pid}`); } catch (e) { return null; }
+    },
+    async getProgress() { return (await remote("/api/progress")).progress; },
+    async getCards() { return (await remote("/api/cards")).cards; },
+  };
   async function api(path, opts = {}) {
+    const method = opts.method || "GET";
+    if (path.startsWith("/api/") && !path.startsWith("/api/auth/")) {
+      await localReady;
+      const res = await window.LocalAPI.handle(method, path, opts.body, localCtx);
+      if (res !== undefined) return res;
+    }
+    return remote(path, opts);
+  }
+  // Browser-side scrypt (the server's free tier only allows ~10 ms CPU per request); see functions/api.
+  async function scryptB64(password, saltB64, kdf) {
+    const { scrypt } = await import("/static/vendor/noble-hashes/scrypt.js");
+    const salt = Uint8Array.from(atob(saltB64), c => c.charCodeAt(0));
+    const dk = scrypt(new TextEncoder().encode(password.normalize("NFC")), salt, { N: kdf.N, r: kdf.r, p: kdf.p, dkLen: 32 });
+    return btoa(String.fromCharCode(...dk));
+  }
+  const KDF = { N: 2 ** 15, r: 8, p: 1 };
+  async function remote(path, opts = {}) {
     const init = { method: opts.method || "GET", headers: { "Accept": "application/json" }, credentials: "same-origin" };
     if (opts.body !== undefined) {
       init.headers["Content-Type"] = "application/json";
@@ -997,7 +1030,9 @@
         h("div", { class: "form-grid" }, h("label", { class: "field" }, h("span", null, "Expected from"), f.ws), h("label", { class: "field" }, h("span", null, "Expected until"), f.we)), err,
         h("button", { class: "primary", onclick: async () => {
           clear(err);
-          try { await api(`/api/profiles/${state.pid}/journal`, { method: "POST", body: { title: f.title.value, prediction: f.prediction.value, basis: f.basis.value, source: dr.source || "me", window_start: f.ws.value || null, window_end: f.we.value || null } }); route(); }
+          try { await localReady; const prof = await localCtx.getProfile(state.pid);
+            const chart_snapshot = prof ? await window.LocalAPI.chartSnapshot(prof) : null;
+            await api(`/api/profiles/${state.pid}/journal`, { method: "POST", body: { chart_snapshot, title: f.title.value, prediction: f.prediction.value, basis: f.basis.value, source: dr.source || "me", window_start: f.ws.value || null, window_end: f.we.value || null } }); route(); }
           catch (ex) { err.appendChild(errBox(ex)); }
         } }, "Save entry")),
       entries.length ? card("Tally (latest outcome per entry)", h("div", { class: "row" }, ["open", "match", "partial", "miss", "ambiguous", "too-early"].map(k => badge(k, `${k}: ${counts[k] || 0}`))),
@@ -1011,30 +1046,51 @@
     const msg = h("div");
     return [h("h1", null, "Privacy & data"),
       card("What is stored, and where", h("ul", null,
-        h("li", null, "Profiles (birth details), journal entries, lesson progress and flashcard state are kept in a local SQLite file (data/jyotish.sqlite3), readable only by your user account (mode 0600)."),
-        h("li", null, "The app server listens only on 127.0.0.1 — other devices can't reach it. A password is required to see any data; it is stored only as a salted scrypt hash and never included in exports."),
-        h("li", null, "Place search is offline (bundled GeoNames data). Chart calculations run locally with the Swiss Ephemeris."),
+        h("li", null, "Chart calculations run entirely in your browser (Swiss Ephemeris compiled to WebAssembly). Birth details are not sent anywhere for calculation."),
+        h("li", null, "Profiles (birth details), journal entries, lesson progress and flashcard state are saved in a private Cloudflare D1 (SQLite) database that only this site can read, and only after you sign in."),
+        h("li", null, "Your password never leaves the browser: it is stretched with scrypt locally and the server keeps only a SHA-256 of that result. Sessions use a secure, HttpOnly cookie. The password is never included in exports."),
+        h("li", null, "Place search is offline (bundled GeoNames data); no third-party map or analytics services are used."),
         h("li", null, "The browser stores only your chart-style preference, the selected profile number and the Panchang location you picked (not part of export; cleared by delete-all)."),
-        h("li", null, "The file is not encrypted at rest; rely on your disk encryption (FileVault). App-level encryption is on the roadmap."))),
-      card("AI provider disclosure", h("p", null, "This app does not send anything to an AI provider. Charts, predictions and lessons are all computed locally by rules.")),
-      card("Export", h("p", null, "Download everything (profiles, journal, progress, settings) as JSON."), h("button", { onclick: async () => {
+        h("li", null, "Cloudflare encrypts D1 data at rest. Cloudflare, as the host, can technically access stored data — export and delete are available below."))),
+      card("AI provider disclosure", h("p", null, "This app does not send anything to an AI provider. Charts, predictions and lessons are all computed by rules in your browser.")),
+      card("Export", h("p", null, "Download everything (profiles, journal, progress, flashcards) as JSON."), h("button", { onclick: async () => {
         const data = await api("/api/export");
         const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-        const a = h("a", { href: url, download: `jyotish-export-${today()}.json` });
+        const a = h("a", { href: url, download: `spark-vedic-export-${today()}.json` });
         document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
       } }, "Export my data")),
+      importCard(),
       passwordCard(),
-      card("Delete everything", h("p", null, "Permanently removes all profiles, journal entries, progress and settings from this computer. Your login password is kept."),
+      card("Delete everything", h("p", null, "Permanently removes all profiles, journal entries, progress and flashcard state from the database. Your login password is kept."),
         h("div", { class: "row" }, confirmIn, h("button", { class: "danger", onclick: async () => {
           clear(msg);
           try { await api("/api/delete-all", { method: "POST", body: { confirm: confirmIn.value } }); invalidate(); state.pid = null; localStorage.removeItem("pid"); localStorage.removeItem("panchangLoc"); await loadProfiles(); msg.appendChild(notice("good", "All data deleted.")); }
           catch (e) { msg.appendChild(errBox(e)); }
         } }, "Delete all data")), msg),
       card("Licences & credits", h("ul", { class: "small" },
-        h("li", null, "Swiss Ephemeris © Astrodienst AG, via pyswisseph — AGPL-3.0 (personal, non-distributed use)."),
-        h("li", null, "Place data © GeoNames (CC BY 4.0) via geonamescache; time-zone polygons via timezonefinder (MIT); IANA tz database."),
+        h("li", null, "Swiss Ephemeris © Astrodienst AG, via swisseph-wasm — AGPL-3.0. This app's full source code is public under AGPL-3.0."),
+        h("li", null, "Place data © GeoNames (CC BY 4.0); time-zone lookup via tz-lookup (CC0); IANA tz database. Password hashing via @noble/hashes (MIT)."),
         h("li", null, "Knowledge-base text is original summary writing; references are to books, not quoted verses."))),
     ];
+  }
+
+  function importCard() {
+    const file = h("input", { type: "file", accept: "application/json,.json" });
+    const msg = h("div");
+    return card("Import", h("p", null, "Add profiles, journal entries, progress and flashcards from a previous export (including the old desktop version). Imported items are added alongside existing ones."),
+      h("div", { class: "row" }, file, h("button", { onclick: async () => {
+        clear(msg);
+        const f = file.files && file.files[0];
+        if (!f) return msg.appendChild(notice("bad", "Choose an export file first."));
+        if (f.size > 4 * 1024 * 1024) return msg.appendChild(notice("bad", "That file is too large (4 MB max)."));
+        try {
+          let data;
+          try { data = JSON.parse(await f.text()); } catch (e) { throw new Error("That file is not valid JSON."); }
+          const r = await api("/api/import", { method: "POST", body: data });
+          invalidate(); await loadProfiles();
+          msg.appendChild(notice("good", `Imported ${r.profiles} profile(s) and ${r.journal_entries} journal entr${r.journal_entries === 1 ? "y" : "ies"}.`));
+        } catch (e) { msg.appendChild(errBox(e)); }
+      } }, "Import file")), msg);
   }
 
   function passwordCard() {
@@ -1046,7 +1102,12 @@
       e.preventDefault(); clear(msg);
       if (nw.value !== nw2.value) return msg.appendChild(notice("bad", "The new passwords do not match."));
       try {
-        await api("/api/auth/password", { method: "POST", body: { current: cur.value, new: nw.value } });
+        if (nw.value.length < 10 || nw.value.length > 256) throw new Error("Use 10–256 characters for the new password.");
+        const prm = await api("/api/auth/params");
+        const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+        const salt = btoa(String.fromCharCode(...saltBytes));
+        const [current_proof, proof] = await Promise.all([scryptB64(cur.value, prm.salt, prm), scryptB64(nw.value, salt, KDF)]);
+        await api("/api/auth/password", { method: "POST", body: { current_proof, new: { ...KDF, salt, proof } } });
         form.reset(); msg.appendChild(notice("good", "Password changed. Other signed-in devices have been signed out."));
       } catch (err) { msg.appendChild(errBox(err)); }
     } },
@@ -1075,7 +1136,9 @@
       if (setup && pw.value !== pw2.value) return msg.appendChild(notice("bad", "The passwords do not match."));
       btn.disabled = true;
       try {
-        await api(setup ? "/api/auth/setup" : "/api/auth/login", { method: "POST", body: { password: pw.value, remember: remember.checked } });
+        const prm = await api("/api/auth/params");
+        const proof = await scryptB64(pw.value, prm.salt, prm);
+        await api("/api/auth/login", { method: "POST", body: { proof, remember: remember.checked } });
         pw.value = ""; if (pw2) pw2.value = "";
         await enterApp();
       } catch (err) { msg.appendChild(errBox(err)); pw.select(); }
@@ -1089,7 +1152,7 @@
       pw2 ? h("label", { class: "field" }, h("span", null, "Repeat password"), pw2) : null,
       h("label", { class: "row small" }, remember, "Keep me signed in on this device (14 days)"),
       h("div", { class: "row", style: "margin-top:.6rem" }, btn), msg,
-      setup ? null : h("p", { class: "small muted" }, "Forgot it? On the computer running the app, run ./run.sh set-password."));
+      setup ? null : h("p", { class: "small muted" }, "Forgot it? From the project folder run: npm run set-password:remote"));
     clear(view).appendChild(form);
     setTimeout(() => pw.focus(), 0);
   }
@@ -1198,9 +1261,9 @@
       state.meta = await api("/api/meta");
       const st = await api("/api/auth/status");
       if (st.authenticated) return enterApp();
-      if (st.setup_needed && !st.setup_allowed) {
+      if (st.setup_needed) {
         lockChrome(true);
-        return clear(view).appendChild(card("Set a password first", h("p", null, "This server has no login password yet. On the server, run ./run.sh set-password, then reload.")));
+        return clear(view).appendChild(card("Set a password first", h("p", null, "No login password has been set yet. From the project folder run: npm run set-password:remote (or :local for development), then reload.")));
       }
       showAuth(st.setup_needed);
     } catch (e) { clear(view).appendChild(errBox(e)); }

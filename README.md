@@ -1,23 +1,53 @@
 # Spark Vedic Astrology — a personal Vedic astrology learning app
 
-A local web app that calculates Vedic charts deterministically (Swiss Ephemeris, Lahiri by default),
+A web app that calculates Vedic charts deterministically (Swiss Ephemeris, Lahiri by default),
 explains every result, and teaches Jyotish using your own chart.
 
-## Run
-```sh
-./run.sh            # then open http://127.0.0.1:5057
-.venv/bin/python -m pytest -q   # validation + engine + API tests
-```
-Everything runs offline; the app does not send data to any AI provider.
+## How it's built
+- **`web/`** — static site. All calculations run **in the browser**: Swiss Ephemeris compiled to WebAssembly
+  (`web/static/vendor/swisseph`) plus a JS port of the engine (`web/static/js/local`). Birth data is never sent anywhere for calculation.
+- **`functions/api/`** — Cloudflare Pages Functions: single-user password login + storage of profiles, journal,
+  lesson progress and flashcards in **Cloudflare D1** (SQLite). Schema in `migrations/`.
+- **`app/`** — the original Python/Flask engine. It is the reference implementation: `tests-js/` checks the browser
+  engine against golden outputs generated from it (`.venv/bin/python scripts/make_golden.py`).
 
-### Login
-The first visit asks you to create a password (10+ characters). Change it under **Privacy & data**.
-Forgot it? Run `./run.sh set-password` on the machine running the app. This also signs out every session.
-- Passwords are hashed with scrypt. Sign-in locks for 15 minutes after 5 failed attempts.
-- Sessions use an HttpOnly, SameSite=Strict cookie. "Keep me signed in" lasts 14 days; otherwise the session ends when the browser closes.
-- `JYOTISH_SECRET_KEY` (optional) sets the session-signing key. If you don't set it, a random key is generated and kept in the local DB.
-- `JYOTISH_PUBLIC=1` (for hosting) sets Secure cookies and turns off password creation in the browser. Set the password with the CLI instead.
-- Export and delete-all never include or remove the password.
+Hosting on Cloudflare's free plan is enough for personal use.
+
+## Run locally
+Requires Node 20+.
+```sh
+npm install
+npm run db:migrate:local
+npm run set-password:local      # prompts for a password (10+ chars)
+npm run dev                     # http://localhost:8788
+npm test                        # browser-engine parity tests
+.venv/bin/python -m pytest -q   # reference engine tests
+```
+
+## Deploy (GitHub → Cloudflare Pages, auto-deploy on push)
+One-time setup:
+1. Push this folder to a GitHub repo (`gh repo create spark-vedic-astrology --public --source . --push`).
+2. Create a free Cloudflare account, then from this folder:
+   ```sh
+   npx wrangler login
+   npx wrangler d1 create spark-vedic-db      # copy the database_id into wrangler.toml, commit & push
+   npm run db:migrate:remote
+   npm run set-password:remote
+   ```
+3. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → choose the repo.
+   Framework preset *None*, build command *(empty)*, output directory `web`. Save and deploy.
+   (The D1 binding `DB` comes from `wrangler.toml`; if it is missing, add it under Settings → Bindings.)
+
+After that, **every `git push` to `main` redeploys automatically**; other branches get preview URLs.
+If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushing.
+
+### Login & security
+- Your password never leaves the browser: it is stretched with scrypt (N=2^15) locally and the server stores only
+  SHA-256 of the result (the free plan allows ~10 ms CPU per request, too little for server-side scrypt).
+- Sign-in locks for 15 minutes after 5 failures per IP. Sessions: random token in a `__Host-` HttpOnly, Secure,
+  SameSite=Strict cookie ("keep me signed in" = 14 days, otherwise 12 hours). Writes need a CSRF token and same-origin `Origin`.
+- Forgot the password? `npm run set-password:remote` (also signs out every session). Change it under **Privacy & password**.
+- Export / import (JSON, including exports from the old desktop version) and delete-all are under **Privacy & password**.
 
 ## What's in the MVP
 - **Profiles** — multiple people; offline place search; historical time zones (IANA) with DST/nonexistent-time
@@ -35,7 +65,7 @@ Forgot it? Run `./run.sh set-password` on the machine running the app. This also
 - **Learn** — 17 lessons (beginner → advanced), worked examples, quizzes, chart-specific quizzes,
   "Teach me using my chart" step-throughs, Leitner flashcards (153 cards), glossary (100 terms), practice mode with guided feedback.
 - **Journal** — predictions are immutable (DB triggers); outcomes are appended: match / partial / miss / ambiguous / too early.
-- **Privacy** — password login, local SQLite (mode 0600), server bound to 127.0.0.1, CSRF + Host checks, strict CSP, JSON export, delete-all.
+- **Privacy** — password login, browser-side calculation, D1 storage, CSRF + Origin checks, strict CSP, JSON export/import, delete-all.
 
 See [docs/METHODS.md](docs/METHODS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -44,6 +74,6 @@ Astrology is a traditional interpretive system, not an established science. The 
 probability scores, or predictions about death or serious illness, and is not a substitute for medical, legal or financial advice.
 
 ## Licences
-- Swiss Ephemeris © Astrodienst AG and pyswisseph — **AGPL-3.0** (fine for personal use; distributing a networked
-  version requires releasing source or buying a Swiss Ephemeris professional licence).
-- GeoNames data (via geonamescache, MIT) — CC BY 4.0. timezonefinder — MIT. Flask — BSD-3-Clause.
+- This project: **AGPL-3.0-or-later** (required by Swiss Ephemeris; the public repo satisfies the source-availability terms).
+- Swiss Ephemeris © Astrodienst AG, via swisseph-wasm / pyswisseph — AGPL-3.0.
+- GeoNames data — CC BY 4.0. tz-lookup — CC0. @noble/hashes — MIT. Flask (reference engine) — BSD-3-Clause.

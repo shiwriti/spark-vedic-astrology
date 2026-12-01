@@ -1,5 +1,5 @@
 # local data (birth details, journal) and secrets — never commit
-data/
+/data/
 *.sqlite3
 *.db
 .dev.vars
