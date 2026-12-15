@@ -1086,6 +1086,19 @@
   const LR_THEME = { career: "career", love: "relationships", money: "finances", home: "education", wellbeing: "personality", spirit: "growth" };
   // One vocabulary for life areas on this page: the focus-chip names.
   const LR_NAME = { career: ["💼", "Career"], love: ["💞", "Love"], money: ["🪙", "Money"], home: ["🏡", "Home"], wellbeing: ["🌿", "Wellbeing"], spirit: ["🕉", "Spirit"] };
+  // Optional, low-cost traditional practices per planet (popular Parashari/folk custom; no purchase, no promised outcome).
+  const UPAYA = {
+    Sun: ["Offer water to the rising Sun, or read the Aditya Hridayam", "Sundays: eat simply or keep a light fast", "Donate wheat or jaggery; help your father or an elder"],
+    Moon: ["Pray to Shiva or the Divine Mother on Mondays", "Mondays: a light fast or simple meal", "Give milk, rice or water to people in need; spend time with your mother"],
+    Mars: ["Read the Hanuman Chalisa on Tuesdays", "Tuesdays: a light fast", "Donate red lentils; help a sibling; put the energy into exercise"],
+    Mercury: ["Pray to Vishnu or Ganesha on Wednesdays", "Wednesdays: a light fast", "Feed green fodder to cows or donate green moong; pay for a student's books"],
+    Jupiter: ["Honour your teachers; pray to Vishnu or Dakshinamurthy on Thursdays", "Thursdays: a light fast", "Donate books, turmeric or chana dal; teach someone what you know"],
+    Venus: ["Pray to Lakshmi on Fridays", "Fridays: a light fast", "Give white sweets, rice or clothes; be generous with the women in your life"],
+    Saturn: ["Read the Hanuman Chalisa or light a sesame-oil lamp on Saturdays", "Saturdays: a light fast", "Feed the poor; help elderly people and labourers; donate blankets or black sesame"],
+    Rahu: ["Pray to Goddess Durga", "Saturdays: a light fast", "Feed birds or stray animals; avoid shortcuts and intoxicants"],
+    Ketu: ["Pray to Ganesha; sit in quiet meditation", "Tuesdays: a light fast", "Feed stray dogs; give to a spiritual or charitable cause"] };
+  const UPAYA_LEAD = { challenging: "To ease this period", "lean-challenging": "To ease this period", supportive: "To make the most of it", "lean-supportive": "To make the most of it" };
+  const UPAYA_NOTE = "Optional traditional practices for this planet, low cost and nothing to buy. They are for reflection and devotion and do not guarantee any outcome. Skip fasting if you are pregnant, unwell, diabetic or on medication.";
   const areaOfTheme = t => Object.keys(LR_THEME).find(a => LR_THEME[a] === t || (state.meta.themes || {})[LR_THEME[a]] === t);
   const areaName = (t, icon) => { const a = areaOfTheme(t); return a ? (icon ? LR_NAME[a].join(" ") : LR_NAME[a][1]) : t; };
   const LR_THEME_NOTE = { home: "There is no separate home theme yet, so this uses the closest one, Education & learning (4th and 5th houses).",
@@ -1536,7 +1549,11 @@
                 x.insight ? h("p", { class: "lr-ev-head" }, h("span", { class: ["lr-ev-tone", `t-${x.insight.tone}`] }, TONE[x.insight.tone]), x.insight.headline) : "",
                 h("p", { class: "lr-ev-basis" }, x.basis, x.varga ? h("span", { class: "lr-ev-varga" }, ` · ${x.varga}`) : ""),
                 h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "", title: t }, areaName(t, true)))),
-                x.insight ? whyBox(x) : ""));
+                x.insight ? whyBox(x) : ""),
+              UPAYA[x.lord] ? h("div", { class: "lr-ev-do" },
+                h("span", { class: "lr-ev-kind" }, "What you can do", tip(UPAYA_NOTE)),
+                h("p", { class: "lr-ev-do-lead" }, (x.insight && UPAYA_LEAD[x.insight.tone]) || "Optional practices", ` · ${x.lord}`),
+                h("ul", null, UPAYA[x.lord].map((t, k) => h("li", null, h("i", { "aria-hidden": "true" }, ["🙏", "🍃", "🤲"][k]), t)))) : "");
           };
           const nD = rows.filter(x => x.type !== "transit").length;
           return h("section", { class: "lr-sh" },
