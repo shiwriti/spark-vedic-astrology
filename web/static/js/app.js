@@ -475,7 +475,6 @@
   }
   function invocation() {
     return h("section", { class: "invocation inv-strip" },
-      h("div", { class: "om-seal small-seal", "aria-hidden": "true" }, h("span", null, "ॐ")),
       h("div", { class: "inv-text" },
         h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
         h("p", { class: "deva", lang: "sa" }, M.GANESHA.deva.split("\n").map((l, i) => [i ? " " : null, l])),

@@ -663,7 +663,7 @@ html[data-theme="sandalwood"] .om-seal span { color: #fff6ea; }
 main.wide { max-width: 1400px; }
 .home { display: grid; gap: 1rem; }
 .home > * { margin: 0; }
-.inv-strip { display: flex; align-items: center; justify-content: center; gap: 1.1rem; padding: .5rem 1rem 0; text-align: left; }
+.inv-strip { display: flex; align-items: center; justify-content: center; gap: 1.1rem; padding: .5rem 1rem 0; text-align: center; }
 .inv-strip .om-seal { margin: 0; flex: none; }
 .inv-strip .invoke-title { margin: 0 0 .1rem; font-size: 1.05rem; }
 .inv-strip .deva { font-family: var(--deva); color: var(--deva-ink); font-size: 1.02rem; margin: 0; line-height: 1.5; }
