@@ -366,7 +366,6 @@
   // --------------------------------------------------------------- router --
   const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods };
   const SCENES = {
-    dashboard: ["home", "Saptarishi over a riverside ashram at twilight"],
     charts: ["charts", "A jyotishi's desk with a hand-drawn kundali"],
     panchang: ["panchang", "Temple gopuram beneath an arc of moon phases"],
     graha: ["navagraha", "The nine grahas above a navagraha shrine"],
@@ -445,9 +444,7 @@
         h("div", { class: "hd-dates" }, h("span", null, dmy(per.start)), h("span", null, dmy(per.end)))));
   }
   function homeHero(p, chart, transits) {
-    const band = (...kids) => h("section", { class: "home-hero" },
-      h("div", { class: "hero-nebula", "aria-hidden": "true" }), h("div", { class: "hero-stars", "aria-hidden": "true" }),
-      h("img", { class: "hero-watermark", src: "/static/img/hero-wheel.svg", alt: "", "aria-hidden": "true" }), ...kids);
+    const band = (...kids) => h("section", { class: "home-hero", role: "region", "aria-label": "Saptarishi over a riverside ashram at twilight" }, ...kids);
     if (!chart) return band(h("div", { class: "hero-id" },
       h("p", { class: "hero-eyebrow", lang: "sa" }, "॥ ज्योतिषं नेत्रम् ॥"),
       h("h1", { class: "hero-title" }, "Your sky, read the Vedic way"),
