@@ -368,7 +368,6 @@
   const SCENES = {
     dashboard: ["home", "Saptarishi over a riverside ashram at twilight"],
     charts: ["charts", "A jyotishi's desk with a hand-drawn kundali"],
-    life: ["life", "A river flowing from dawn mountains to a moonlit sea"],
     panchang: ["panchang", "Temple gopuram beneath an arc of moon phases"],
     graha: ["navagraha", "The nine grahas above a navagraha shrine"],
     journal: ["journal", "A journal open on a desk beside a moonlit window"],
@@ -1412,7 +1411,6 @@
 
     return h("div", { class: "life" },
       h("section", { class: "lr-band" },
-        h("div", { class: "lr-stars", "aria-hidden": "true" }),
         h("div", { class: "lr-top" },
           h("div", null, h("p", { class: "lr-eyebrow" }, "जीवन धारा · River of Life"),
             h("h1", { class: "lr-title" }, "Your river of time")),

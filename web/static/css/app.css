@@ -777,11 +777,10 @@ main.wide { max-width: 1400px; }
 .topbar > * { grid-row: 1; }
 /* ---- Life River: whole-life timeline (dark river band, any theme) ---- */
 .lr-band { position: relative; overflow: hidden; isolation: isolate; border-radius: 22px; margin: .4rem 0 1.2rem; padding: 1.4rem 1.4rem 1rem;
-  background: radial-gradient(ellipse 40% 60% at 15% 0%, rgba(255, 150, 40, .22), transparent 70%),
-    radial-gradient(ellipse 40% 60% at 90% 100%, rgba(40, 110, 160, .25), transparent 70%), #0b0812;
+  /* Illustrated river scene (dawn → moonlit sea) under a scrim that keeps the timeline readable */
+  background: linear-gradient(180deg, rgba(8, 6, 22, .38) 0%, rgba(8, 6, 22, .62) 22%, rgba(8, 6, 22, .7) 60%, rgba(8, 6, 22, .5) 100%),
+    #0b0812 url("/static/img/scenes/life.svg") 50% 32% / cover no-repeat;
   color: #fff4e0; box-shadow: 0 24px 60px rgba(60, 14, 0, .3), inset 0 0 0 1px rgba(255, 200, 120, .18); }
-.lr-stars { position: absolute; inset: 0; z-index: -1; opacity: .55; background-image: url("/static/img/stars-a.svg"), url("/static/img/stars-b.svg");
-  background-size: 360px, 560px; animation: twinkle 6s ease-in-out infinite alternate; }
 .lr-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
 .lr-eyebrow { font-family: var(--deva); color: #ffcf7a; letter-spacing: .04em; margin: 0 0 .2rem; }
 .lr-title { font-family: var(--serif); font-size: clamp(1.6rem, 3.2vw, 2.4rem); margin: 0; color: #fff8ec; background: none;
@@ -880,7 +879,6 @@ main.wide { max-width: 1400px; }
 .lr-disclaimer { text-align: center; margin: 1rem auto 2rem; max-width: 52rem; }
 @media (max-width: 1000px) { .lr-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .lr-areas { grid-template-columns: 1fr; } .lr-band { padding: 1rem .8rem .8rem; } .lr-top { align-items: flex-start; } }
-@media (prefers-reduced-motion: reduce) { .lr-stars { animation: none; } }
 /* Life River: previous / next change stepper */
 .lr-steps { display: flex; justify-content: space-between; gap: .75rem; margin: -.25rem 0 1rem; padding-bottom: .9rem; border-bottom: 1px dashed var(--line, rgba(120, 70, 30, .25)); }
 .lr-step { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; max-width: 48%; padding: .5rem .9rem; border-radius: 14px;
@@ -1041,7 +1039,6 @@ main.wide { max-width: 1400px; }
   border: 1px solid rgba(255,255,255,.08); }
 .scene-home { background-image: url("/static/img/scenes/home.svg"); }
 .scene-charts { background-image: url("/static/img/scenes/charts.svg"); }
-.scene-life { background-image: url("/static/img/scenes/life.svg"); }
 .scene-panchang { background-image: url("/static/img/scenes/panchang.svg"); }
 .scene-navagraha { background-image: url("/static/img/scenes/navagraha.svg"); }
 .scene-journal { background-image: url("/static/img/scenes/journal.svg"); }
