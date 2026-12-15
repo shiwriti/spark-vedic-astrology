@@ -4,14 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07061a">
+<meta name="color-scheme" content="dark">
 <title>Spark Vedic Astrology</title>
 <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
+<div class="cosmos" aria-hidden="true"><div class="nebula"></div><div class="stars"></div><div class="mandala-bg"></div><span class="shoot s1"></span><span class="shoot s2"></span></div>
 <header class="topbar">
   <a class="brand" href="#/dashboard" aria-label="Spark Vedic Astrology, home"><img class="brand-logo" src="/static/img/logo.svg" alt="" width="63" height="44"></a>
-  <a class="brand-name" href="#/dashboard" tabindex="-1" aria-hidden="true"><span class="brand-title">Vedic Astrology</span><span class="brand-tag">Om Ganeshaya Namaha</span></a>
+  <a class="brand-name" href="#/dashboard" tabindex="-1" aria-hidden="true"><span class="brand-title">Vedic Astrology</span><span class="brand-tag" lang="sa">॥ श्री गणेशाय नमः ॥</span></a>
   <div class="profile-bar">
     <details class="menu" id="top-menu">
       <summary class="menu-btn" aria-label="Menu" title="Menu">⋯</summary>
@@ -33,6 +36,7 @@
     <a href="#/charts" data-route="charts">Charts</a>
     <a href="#/predictions" data-route="predictions">Predictions</a>
     <a href="#/panchang" data-route="panchang">Panchang</a>
+    <a href="#/graha" data-route="graha">Navagraha</a>
     <a href="#/profiles" data-route="profiles">Profiles</a>
     <a href="#/learn" data-route="learn">Learn</a>
     <a href="#/journal" data-route="journal">Journal</a>
@@ -51,6 +55,7 @@
 <script type="module" src="/static/js/local/index.js"></script>
 <script src="/static/js/dom.js"></script>
 <script src="/static/js/charts.js"></script>
+<script src="/static/js/myth.js"></script>
 <script src="/static/js/app.js"></script>
 </body>
 </html>

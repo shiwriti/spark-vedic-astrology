@@ -348,7 +348,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && navMore.open) { navMore.open = false; navMore.querySelector("summary").focus(); } });
 
   // --------------------------------------------------------------- router --
-  const routes = { dashboard, about, contact, panchang: panchangPage, profiles: profilesPage, charts, predictions, learn, journal, privacy, methods };
+  const routes = { dashboard, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, predictions, learn, journal, privacy, methods };
   async function route() {
     const parts = (location.hash.replace(/^#\//, "") || "dashboard").split("/");
     const name = routes[parts[0]] ? parts[0] : "dashboard";
@@ -384,7 +384,8 @@
 
   // ------------------------------------------------------------- dashboard --
   async function dashboard() {
-    if (!state.pid) return [h("h1", null, "Welcome"), needProfile(), panchCard(), learnTeaser()];
+    const skyCard = await skySection();
+    if (!state.pid) return [invocation(), skyCard, needProfile(), panchCard(), learnTeaser()];
     const data = await getChart();
     const { chart, transits } = data;
     const p = profile();
@@ -393,8 +394,10 @@
     const per = ["md", "ad", "pd"].filter(k => cur[k]).map(k => [{ md: "Mahadasha", ad: "Antardasha", pd: "Pratyantardasha" }[k],
       h("span", null, h("strong", null, cur[k].lord), ` ${cur[k].start} → ${cur[k].end}`)]);
     return [
+      invocation(),
       h("h1", null, p.name),
       ...timeBanner(chart),
+      skyCard,
       panchCard(),
       h("div", { class: "grid" },
         card("Birth chart", chartWidget(data, { view: chart.lagna.reliable ? "D1" : "MOON" })),
@@ -412,6 +415,94 @@
       learnTeaser(),
     ];
   }
+  // ------------------------------------------------------- mythic layer --
+  const M = window.Myth;
+  function verse(v, cls) {
+    return h("figure", { class: ["verse", cls] },
+      h("p", { class: "deva", lang: "sa" }, v.deva.split("\n").map((l, i) => [i ? h("br") : null, l])),
+      h("p", { class: "iast", lang: "sa-Latn" }, v.iast.split("\n").map((l, i) => [i ? h("br") : null, l])),
+      h("figcaption", null, v.gist));
+  }
+  function invocation() {
+    return h("section", { class: "invocation" },
+      h("div", { class: "om-seal", "aria-hidden": "true" }, h("span", null, "ॐ")),
+      h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
+      verse(M.GANESHA, "center"),
+      h("p", { class: "small muted" }, M.GANESHA.source));
+  }
+  async function getSky() {
+    if (state.sky && Date.now() - state.skyAt < 5 * 60e3) return state.sky;
+    state.sky = await api("/api/sky"); state.skyAt = Date.now();
+    return state.sky;
+  }
+  async function skySection() {
+    let sky;
+    try { sky = await getSky(); } catch (e) { return card("Today's sky", errBox(e)); }
+    const when = new Date(sky.utc);
+    const list = h("ul", { class: "sky-list" }, sky.planets.map(p => {
+      const g = M.byName[p.name];
+      return h("li", null, h("button", { class: "sky-row", onclick: () => grahaDrawer(p.name) },
+        M.orb(p.name), h("span", { class: "sky-name" }, h("strong", null, g.iast), h("span", { class: "muted small" }, " " + p.name)),
+        h("span", { class: "sky-pos" }, `${p.sign_name} ${M.dms(p.deg)}`, p.retro ? badge("mixed", "retro") : null),
+        h("span", { class: "sky-nak muted small" }, `${p.nakshatra} · pada ${p.pada}`)));
+    }));
+    return h("section", { class: "card sky-card" },
+      h("div", { class: "sky-head" }, h("h2", null, "Today's sky"),
+        h("span", { class: "small muted" }, when.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))),
+      h("div", { class: "sky-grid" },
+        M.skyWheel(sky, { onPlanet: grahaDrawer, onSign: n => explain("sign", n) }),
+        h("div", null, list,
+          h("p", { class: "small muted" }, "Real sidereal positions right now (", sky.settings, "). The wheel drifts slowly for beauty — hover or tap to pause; tap a graha for its story."))));
+  }
+  function grahaDrawer(name) {
+    const g = M.byName[name];
+    const now = state.sky && state.sky.planets.find(p => p.name === name);
+    drawer.hidden = false;
+    clear(drawerBody).append(...[
+      h("div", { class: "graha-head" }, M.orb(name, true),
+        h("div", null, h("h2", null, g.iast, " ", h("span", { class: "deva-inline", lang: "sa" }, g.sa)), h("p", { class: "muted small" }, `${name} · ${g.title}`))),
+      now ? notice("info", h("strong", null, "Now: "), `${now.sign_name} ${M.dms(now.deg)} · ${now.nakshatra} pada ${now.pada}${now.retro ? " · retrograde" : ""}`) : null,
+      h("h3", null, "The story"), ...g.story.map(t => h("p", null, t)),
+      h("p", { class: "small muted" }, M.STORY_NOTE),
+      h("h3", null, "Navagraha Stotram"), verse(g.stotra),
+      h("p", { class: "small muted" }, M.STOTRA_SOURCE),
+      kv([["Signifies (karaka)", g.karaka], ["Day", g.day]]),
+      h("div", { class: "row" }, h("button", { class: "primary", onclick: () => explain("planet", name) }, "Astrological meaning →")),
+      h("p", { class: "small muted" }, "Mythology is shared as cultural context, not as a claim about astronomical or scientific fact.")].filter(Boolean));
+  }
+  async function grahaPage() {
+    let sky = null;
+    try { sky = await getSky(); } catch (e) { /* page still works without live positions */ }
+    const pos = n => sky && sky.planets.find(p => p.name === n);
+    return [
+      h("section", { class: "graha-hero" },
+        h("div", { class: "om-seal small-seal", "aria-hidden": "true" }, h("span", null, "ॐ")),
+        h("h1", null, "The Navagraha"),
+        h("p", { class: "tagline" }, "Nine celestial powers who shape time — their stories, their verses, and where they stand today."),
+        h("p", { class: "muted small" }, "In Jyotisha the grahas are “seizers”: forces that grasp the mind and the moment. Tap any graha to read its tale and its verse from the Navagraha Stotram.")),
+      h("div", { class: "graha-grid" }, M.GRAHAS.map((g, i) => {
+        const p = pos(g.name);
+        const el = h("button", { class: "graha-card", onclick: () => grahaDrawer(g.name) },
+          M.orb(g.name, true),
+          h("span", { class: "graha-sa", lang: "sa" }, g.sa),
+          h("strong", { class: "graha-name" }, g.iast), h("span", { class: "muted small" }, `${g.name} · ${g.title}`),
+          p ? h("span", { class: "graha-now small" }, `Now in ${p.sign_name} ${M.dms(p.deg)}${p.retro ? " ᴿ" : ""}`) : null);
+        el.style.setProperty("--c", g.color); el.style.setProperty("--i", i);
+        return el;
+      })),
+      h("h2", { class: "section-title" }, "The Rashi Chakra"),
+      h("div", { class: "rashi-grid" }, M.RASHIS.map((r, i) => {
+        const el = h("button", { class: ["rashi-card", r.element], onclick: () => explain("sign", r.name) },
+          h("span", { class: "rashi-big", "aria-hidden": "true" }, r.glyph),
+          h("span", { class: "graha-sa", lang: "sa" }, r.sa), h("strong", null, r.iast),
+          h("span", { class: "muted small" }, `${r.name} · ${r.symbol} · lord ${r.lord}`));
+        el.style.setProperty("--i", i);
+        return el;
+      })),
+      h("p", { class: "small muted center-note" }, "Stories are brief retellings of Puranic narratives that vary between sources; verses are traditional public-domain texts with our own English gist."),
+    ];
+  }
+
   function learnTeaser() {
     return card("Keep learning", h("p", null, "Structured lessons use your own chart as the worked example."),
       h("div", { class: "row" }, h("a", { class: "btn", href: "#/learn" }, "Learning path"), h("a", { class: "btn", href: "#/learn/practice" }, "Practice")));
@@ -1144,7 +1235,9 @@
       } catch (err) { msg.appendChild(errBox(err)); pw.select(); }
       finally { btn.disabled = false; }
     } },
-      h("h1", null, setup ? "Create your password" : "Sign in"),
+      h("div", { class: "auth-emblem", "aria-hidden": "true" }, h("div", { class: "om-seal" }, h("span", null, "ॐ"))),
+      h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
+      h("h1", null, setup ? "Create your password" : "Enter the observatory"),
       h("p", { class: "muted small" }, setup
         ? "Your birth details and journal are private. Choose a password of at least 10 characters — a short phrase works well. It is stored only as a salted hash on this computer."
         : "Enter your password to open your charts and journal."),

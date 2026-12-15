@@ -251,6 +251,14 @@ async function route(method, pathname, args, body, ctx) {
     if (!(iso >= "1800-01-02" && iso <= "2399-12-30")) throw badInput("date out of range");
     return daily_panchang(day, lat, lon, tz, null, nowUtcMs());
   }
+  if (pathname === "/api/sky") {
+    // Current sidereal positions (default settings: Lahiri, mean node) for the dashboard sky wheel.
+    const utc = nowUtcMs();
+    const tp = T.transit_positions(utc, new E.Settings());
+    return { utc: new Date(utc).toISOString(), settings: "Lahiri ayanamsha · mean nodes · Swiss Ephemeris",
+      planets: PLANETS.map((p) => ({ name: p, lon: tp[p].lon, sign: tp[p].sign, sign_name: tp[p].sign_name, deg: tp[p].deg,
+        nakshatra: tp[p].nakshatra, pada: tp[p].pada, retro: tp[p].retro })) };
+  }
   if (pathname === "/api/lessons") {
     const prog = (await ctx.getProgress()) || {};
     return { lessons: (await LE.lessons()).map((l) => ({ id: l.id, level: l.level, module: l.module, title: l.title,
