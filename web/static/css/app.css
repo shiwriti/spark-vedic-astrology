@@ -564,7 +564,8 @@ html:is([data-theme="ivory"],[data-theme="sandalwood"]) .sky .rashi-sa { fill: #
 html:is([data-theme="ivory"],[data-theme="sandalwood"]) .menu-pop a, html:is([data-theme="ivory"],[data-theme="sandalwood"]) .menu-pop button { color: var(--ink); }
 html:is([data-theme="ivory"],[data-theme="sandalwood"]) .topbar, html:is([data-theme="ivory"],[data-theme="sandalwood"]) .tabs {
   --gold-grad: linear-gradient(100deg, #f7e1ad 0%, #f0c97c 40%, #ff9a3c 100%); --deva-ink: #f3d9a0; --head: #f5dca4;
-  --on-accent: #3a0f08; --ink: #fbefdc; --g: 240 201 124; --accent: #f0c97c; --line: rgba(240, 201, 124, .3); }
+  --on-accent: #3a0f08; --ink: #fbefdc; --g: 240 201 124; --accent: #f0c97c; --line: rgba(240, 201, 124, .3);
+  --pop-bg: rgba(64, 16, 9, .97); --accent-soft: rgba(240, 201, 124, .16); --bad: #ffab9a; --muted: #e6c9a4; }
 html:is([data-theme="ivory"],[data-theme="sandalwood"]) .orb { color: #2d1d13; }
 /* Sandalwood Saffron — warm light palette with a saffron zodiac wheel (default). */
 html[data-theme="sandalwood"] {
