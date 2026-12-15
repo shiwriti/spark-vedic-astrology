@@ -1401,16 +1401,12 @@
       });
     }
 
-    const curA = MD[curMd], curD = curA.ads[curAd];
     return h("div", { class: "life" },
       h("section", { class: "lr-band" },
         h("div", { class: "lr-stars", "aria-hidden": "true" }),
         h("div", { class: "lr-top" },
           h("div", null, h("p", { class: "lr-eyebrow" }, "जीवन धारा · River of Life"),
-            h("h1", { class: "lr-title" }, "Your river of time"),
-            h("p", { class: "lr-meta" }, `${p.name} · age ${Math.floor(ageAt(NOW))}`,
-              h("span", { class: "lr-meta-now" }, `${curA.lord}–${curD.lord} period`),
-              tip(`Born ${dmy(L.birth)} · Moon in ${L.moon_sign} · ${ageAt(NOW).toFixed(1)} years old today.`))),
+            h("h1", { class: "lr-title" }, "Your river of time")),
           zoomSlot),
         riverSlot,
         h("div", { class: "lr-legend" },
