@@ -406,24 +406,13 @@
     const data = await getChart();
     const { chart, transits } = data;
     const p = profile();
-    const P = Object.fromEntries(chart.planets.map(x => [x.name, x]));
-    const yogas = chart.yogas.filter(y => y.present);
     const area = (name, el) => { el.classList.add("ha-" + name); return el; };
     return h("div", { class: "home" },
       invocation(),
       homeHero(p, chart, transits),
       ...timeBanner(chart),
       h("div", { class: "home-grid" },
-        area("chart", card("Birth chart · D1", chartWidget(data, { view: chart.lagna.reliable ? "D1" : "MOON" }))),
         area("panch", panchCard()),
-        area("place", card("Key placements", kv([
-          ["Lagna", chart.lagna.reliable ? `${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · ${chart.lagna.nakshatra}` : "unknown (birth time)"],
-          ["Moon", `${P.Moon.sign_name} ${P.Moon.deg_fmt} · ${P.Moon.nakshatra} pada ${P.Moon.pada}`],
-          ["Sun", `${P.Sun.sign_name} ${P.Sun.deg_fmt}`],
-          ["Birth tithi", chart.panchanga.tithi.name],
-        ]), h("h3", null, `Yogas found (${yogas.length})`),
-          yogas.length ? h("div", { class: "yoga-chips" }, yogas.map(y => h("span", { class: "chip" }, y.name))) : h("p", { class: "muted small" }, "none"),
-          h("p", { class: "small" }, h("a", { href: "#/charts" }, "Full chart details →")))),
         area("sky", skyCard),
         area("trans", card(`Transits today (${transits.date})`, transitTable(transits),
           notice(transits.sade_sati.active ? "info" : "", h("strong", null, "Sade Sati / Saturn from Moon: "), transits.sade_sati.status))),

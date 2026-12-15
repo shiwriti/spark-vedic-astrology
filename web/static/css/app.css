@@ -701,23 +701,23 @@ main.wide { max-width: 1400px; }
 .hero-sade span { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .12em; color: #d9b98c; }
 .hero-link { margin-top: auto; color: #ffcf7a; font-weight: 600; text-decoration: none; padding-top: .4rem; }
 .hero-link:hover { text-decoration: underline; }
-.home-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .9fr);
-  grid-template-areas: "chart panch place" "sky sky sky" "trans trans learn"; align-items: start; }
+.home-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-areas: "sky sky" "trans panch" "learn panch"; align-items: start; }
 .home-grid > * { margin: 0; min-width: 0; }
-.ha-chart { grid-area: chart; } .ha-panch { grid-area: panch; } .ha-place { grid-area: place; }
+.ha-panch { grid-area: panch; }
 .ha-sky { grid-area: sky; } .ha-trans { grid-area: trans; } .ha-learn { grid-area: learn; }
 .ha-trans { overflow-x: auto; }
 .yoga-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .yoga-chips .chip { padding: .22rem .6rem; border-radius: 999px; font-size: .8rem; background: var(--accent-soft); border: 1px solid var(--line); color: var(--ink); }
 .ha-panch .panch-limbs { grid-template-columns: 1fr 1fr; }
 @media (max-width: 1100px) {
-  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "chart place" "panch panch" "sky sky" "trans trans" "learn learn"; }
+  .home-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "sky sky" "trans trans" "panch learn"; }
 }
 @media (max-width: 860px) {
   .home .home-hero { grid-template-columns: 1fr; }
   .hero-dasha { border-left: 0; border-top: 1px solid rgba(255, 200, 120, .18); }
   .hero-stats { grid-template-columns: 1fr 1fr; }
-  .home-grid { grid-template-columns: 1fr; grid-template-areas: "chart" "place" "panch" "sky" "trans" "learn"; }
+  .home-grid { grid-template-columns: 1fr; grid-template-areas: "sky" "panch" "trans" "learn"; }
 }
 @media (max-width: 640px) {
   .hero-id, .hero-dasha { padding: 1.2rem 1.1rem; }
