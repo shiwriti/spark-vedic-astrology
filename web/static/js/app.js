@@ -824,9 +824,10 @@
   // ---------------------------------------------------------------- charts --
   async function charts() {
     if (!state.pid) return needProfile();
-    const dateInput = datePicker({ value: state.transitDate || today(), ariaLabel: "Transit date" });
     const data = await getChart(state.overlay ? state.transitDate : undefined);
     const { chart } = data;
+    const [spanLo, spanHi] = lifeSpan(chart);
+    const dateInput = datePicker({ value: state.transitDate || today(), min: spanLo, max: spanHi, ariaLabel: "Transit date" });
     if (!state.chartView) state.chartView = chart.lagna.reliable ? "D1" : "MOON";
     const hl = state.chartHL || { houses: new Set(), planets: new Set() };
     let live = data;
@@ -971,13 +972,22 @@
       h("p", { class: "small muted" }, "These are traditional readings, not certainties. Faster planets (Sun to Mars) move within weeks. See the transit table below and Planet details for the birth chart."));
   }
 
+  // Transit range: the birth date to the same day 100 years later.
+  function lifeSpan(natal) {
+    const born = ((natal.time && natal.time.local_used) || "").slice(0, 10);
+    if (!parseISO(born)) return ["1900-01-01", "2100-12-31"];
+    const y = +born.slice(0, 4) + 100, leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const md = born.slice(5) === "02-29" && !leap ? "02-28" : born.slice(5);
+    return [born, `${y}-${md}`];
+  }
+
   function transitScrubber(natal, getLive, onData) {
     const DAY = 864e5, SLOW = ["Saturn", "Jupiter", "Rahu", "Ketu"];
     const toDay = iso => Math.round(Date.parse(iso + "T00:00:00Z") / DAY);
     const toIso = n => new Date(n * DAY).toISOString().slice(0, 10);
     const t0 = toDay(today());
-    let cur = toDay(state.transitDate || today());
-    const lo = Math.min(t0 - 3 * 365, cur), hi = Math.max(t0 + 12 * 365, cur);
+    const [lo, hi] = lifeSpan(natal).map(toDay);
+    let cur = Math.max(lo, Math.min(hi, toDay(state.transitDate || today())));
     const ref = natal.lagna.reliable ? "house_from_lagna" : "house_from_moon", refName = natal.lagna.reliable ? "" : " from the Moon";
     const range = h("input", { type: "range", class: "ts-range", min: lo, max: hi, step: 1, "aria-label": "Transit date" });
     range.value = cur;
