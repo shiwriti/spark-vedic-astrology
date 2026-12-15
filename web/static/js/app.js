@@ -900,6 +900,10 @@
   // ------------------------------------------------------------ life river --
   // Whole-life map of Vimshottari periods and slow-planet cycles (all dates calculated in engine/life.js).
   let lifeKeyStep = null, lifeKeyBound = false;
+  // Life River area -> Predictions theme (rules.THEMES).
+  const LR_THEME = { career: "career", love: "relationships", money: "finances", home: "education", wellbeing: "personality", spirit: "growth" };
+  const LR_THEME_NOTE = { home: "Predictions has no separate home theme yet; this uses its closest one, Education & learning (4th and 5th houses).",
+    wellbeing: "Uses the Personality & temperament theme (1st house), which covers vitality and outlook — not health." };
   async function lifePage() {
     if (!state.pid) return needProfile();
     const L = await api(`/api/profiles/${state.pid}/life`);
@@ -1171,6 +1175,9 @@
           onclick: () => select({ k: "ad", i: curMd, j: curAd }) }, h("span", { class: "lr-now-dot", "aria-hidden": "true" }), nowIn ? "Today" : "Back to today"));
 
       const D = describe(st.sel);
+      const isoD = t => new Date(t).toISOString().slice(0, 10);
+      const rd = isoD(D.a <= NOW && NOW < Math.max(D.b, D.a + 1) ? NOW : Math.max(B, D.a) + 86400000);
+      const goPred = th => { state.predDate = rd; state.theme = th; location.hash = "#/predictions"; };
       const md = D.mdI >= 0 ? MD[D.mdI] : null, ad = md && D.adJ !== null && D.adJ >= 0 ? md.ads[D.adJ] : null;
       const ov = overlaps(D.a, D.b);
       const syn = md ? synthesis(md.lord, ad ? ad.lord : null) : "";
@@ -1203,7 +1210,38 @@
         h("div", { class: "row lr-d-act" },
           h("button", { class: "primary", onclick: journal }, "✍︎ Record in journal"),
           h("a", { class: "btn", href: `#/learn/lesson/${D.teach}` }, "Teach me this"),
-          h("a", { class: "btn", href: "#/predictions" }, "Detailed predictions →"))));
+          h("button", { onclick: () => goPred(LR_THEME[st.area] || state.theme || "career") }, `Predictions for ${dmy(rd)} →`))));
+
+      // Detailed reading: the Predictions engine (rules.interpret) for the matching theme, dated inside this change.
+      st.deep = st.deep || {}; st.open = st.open || new Set();
+      const factorRow = f => h("li", { class: "lr-f" }, badge(f.kind), f.polarity && f.polarity !== "neutral" ? badge(f.polarity) : "",
+        " ", f.text, f.basis ? h("span", { class: "lr-f-basis" }, f.basis) : "");
+      const layer = (title, list) => list && list.length ? h("div", { class: "lr-layer" }, h("h4", null, title), h("ul", null, list.map(factorRow))) : "";
+      const deepBody = (x, box) => {
+        const th = LR_THEME[x.id], key = `${th}|${rd}`;
+        const fill = r => clear(box).append(
+          h("p", { class: "lr-deep-src" }, badge("synthesis"), ` ${r.title} · as of ${dmy(r.as_of)}`,
+            r.period && r.period.pd ? ` · ${r.period.md.lord} › ${r.period.ad.lord} › ${r.period.pd.lord}` : ""),
+          LR_THEME_NOTE[x.id] ? h("p", { class: "small muted" }, LR_THEME_NOTE[x.id]) : "",
+          ...r.combined.text.map(t => h("p", null, t)),
+          layer("Dasha themes", r.dasha), layer("Transit timing", r.transit), r.natal && r.natal.length ? h("details", { class: "lr-layer" }, h("summary", null, `Natal tendencies (${r.natal.length})`), h("ul", null, r.natal.map(factorRow))) : "",
+          ...(r.warnings || []).map(w => notice("warn", w)),
+          h("button", { class: "btn", onclick: () => goPred(th) }, "Open with charts in Predictions →"));
+        if (st.deep[key]) fill(st.deep[key]);
+        else {
+          box.append(h("p", { class: "muted small" }, "Reading the chart…"));
+          api(`/api/profiles/${state.pid}/interpret?theme=${th}&date=${rd}`)
+            .then(r => { st.deep[key] = r; if (box.isConnected) fill(r); })
+            .catch(() => clear(box).append(notice("warn", "Could not load the detailed reading for this date.")));
+        }
+      };
+      const deep = x => {
+        const box = h("div", { class: "lr-deep-body" });
+        if (st.open.has(x.id)) deepBody(x, box);
+        return h("details", { class: "lr-deep", open: st.open.has(x.id), ontoggle: e => {
+          if (e.target.open) { st.open.add(x.id); if (!box.firstChild) deepBody(x, box); } else st.open.delete(x.id);
+        } }, h("summary", null, "Detailed reading ", h("span", { class: "small muted" }, `· ${dmy(rd)}`)), box);
+      };
 
       const show = L.areas.filter(x => st.area === "all" || st.area === x.id);
       clear(areaSlot).append(
@@ -1220,6 +1258,7 @@
             h("details", { class: "lr-facts" }, h("summary", null, "Chart factors ", badge("fact", "calculated"), " ", badge("rule", "traditional rule")),
               h("ul", null, rm.facts.map(f => h("li", null, f)), ra ? ra.facts.map(f => h("li", null, `${ad.lord}: ${f}`)) : null),
               h("p", { class: "small muted" }, rm.rule)),
+            deep(x),
             x.note ? h("p", { class: "lr-note" }, x.note) : null);
         })) : h("p", { class: "muted" }, "No dasha period at this date."));
     }

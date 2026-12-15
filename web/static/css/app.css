@@ -943,3 +943,20 @@ main.wide { max-width: 1400px; }
   .lr-step-txt b { font-size: .9rem; }
   .lr-step-txt em { font-size: .72rem; }
 }
+
+/* Life River: detailed reading inside each area card */
+.lr-deep { margin-top: .7rem; border-top: 1px dashed var(--line, rgba(120, 70, 30, .25)); padding-top: .5rem; }
+.lr-deep > summary { cursor: pointer; font-weight: 600; color: var(--accent, #c2410c); list-style: none; display: flex; align-items: center; gap: .35rem; }
+.lr-deep > summary::-webkit-details-marker { display: none; }
+.lr-deep > summary::before { content: "▸"; transition: transform .15s; }
+.lr-deep[open] > summary::before { transform: rotate(90deg); }
+.lr-deep-body { margin-top: .5rem; font-size: .92rem; }
+.lr-deep-body > p { margin: .4rem 0; }
+.lr-deep-src { font-size: .8rem; opacity: .85; }
+.lr-layer { margin: .6rem 0; }
+.lr-layer h4 { margin: 0 0 .3rem; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.lr-layer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; }
+.lr-f { padding: .4rem .55rem; border-radius: 10px; background: var(--card2, rgba(255, 255, 255, .45)); font-size: .86rem; line-height: 1.4; }
+.lr-f-basis { display: block; font-size: .76rem; opacity: .7; margin-top: .15rem; }
+.lr-areas { align-items: start; }
+.lr-layer > summary { cursor: pointer; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-bottom: .3rem; }
