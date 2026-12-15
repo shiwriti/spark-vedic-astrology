@@ -1201,8 +1201,8 @@
       return [a, a + w];
     };
     const W = 1200, X0 = 118, X1 = 1186;
-    const LANE = { axis: 26, md: [44, 108], ad: [118, 138], sat: [156, 182], jup: [198, 218], rah: [232, 252] };
-    const H = 270;
+    const LANE = { axis: 26, md: [48, 124], ad: [138, 162], sat: [184, 214], jup: [234, 258], rah: [278, 302] };
+    const BOT = LANE.rah[1] + 14, H = BOT + 28;
 
     const selRange = sel => {
       if (sel.k === "md") return [ms(MD[sel.i].start), ms(MD[sel.i].end)];
@@ -1272,7 +1272,7 @@
         ticks.push([t, m === 0 || k === 1 ? `${mon} ${new Date(t).getUTCFullYear()}` : mon, ""]); } }
       const g = s("g", { "clip-path": `url(#${uid}-c)` });
       ticks.forEach(([t, l1, l2]) => {
-        g.appendChild(s("line", { x1: x(t), x2: x(t), y1: LANE.axis + 6, y2: H - 6, class: "lr-grid" }));
+        g.appendChild(s("line", { x1: x(t), x2: x(t), y1: LANE.axis + 6, y2: BOT, class: "lr-grid" }));
         g.appendChild(s("line", { x1: x(t), x2: x(t), y1: LANE.axis - 20, y2: LANE.axis + 6, class: "lr-grid-tick" }));
         if (st.zoom === "life") {
           g.appendChild(s("text", { x: x(t) + 5, y: LANE.axis - 7, class: "lr-tick yr" }, l2));
@@ -1282,8 +1282,8 @@
 
       // selected band
       const [sa, sb] = selRange(st.sel);
-      if (sb > sa) g.appendChild(s("rect", { x: x(sa), y: LANE.md[0] - 6, width: Math.max(2, x(sb) - x(sa)), height: H - LANE.md[0], class: "lr-selband", rx: 6 }));
-      else g.appendChild(s("line", { x1: x(sa), x2: x(sa), y1: LANE.md[0] - 6, y2: H - 6, class: "lr-selline" }));
+      if (sb > sa) g.appendChild(s("rect", { x: x(sa), y: LANE.md[0] - 6, width: Math.max(2, x(sb) - x(sa)), height: BOT - LANE.md[0] + 6, class: "lr-selband", rx: 6 }));
+      else g.appendChild(s("line", { x1: x(sa), x2: x(sa), y1: LANE.md[0] - 6, y2: BOT, class: "lr-selline" }));
 
       // the river: wavy band coloured by mahadasha
       const [y1, y2] = LANE.md, amp = 3.5, wl = 70, N = 120;
@@ -1346,10 +1346,10 @@
       // you are here
       if (NOW >= a && NOW <= b) {
         const nx = x(NOW), half = 66;
-        g.appendChild(s("line", { x1: nx, x2: nx, y1: LANE.md[0] - 10, y2: H - 18, class: "lr-now" }));
+        g.appendChild(s("line", { x1: nx, x2: nx, y1: LANE.md[0] - 10, y2: BOT + 6, class: "lr-now" }));
         const anchor = nx - half < X0 ? "start" : nx + half > X1 ? "end" : "middle";
         const lx = anchor === "start" ? Math.max(X0, nx - 8) : anchor === "end" ? Math.min(X1, nx + 8) : nx;
-        g.appendChild(s("text", { x: lx, y: H - 4, class: "lr-now-l", "text-anchor": anchor }, `You are here · ${ageAt(NOW).toFixed(1)}`));
+        g.appendChild(s("text", { x: lx, y: H - 6, class: "lr-now-l", "text-anchor": anchor }, `You are here · ${ageAt(NOW).toFixed(1)}`));
       }
       kids.push(g);
       return s("svg", { viewBox: `0 0 ${W} ${H}`, class: "lr-svg", role: "img", "aria-label": "River of Life timeline of dashas and slow-planet cycles" }, ...kids);
