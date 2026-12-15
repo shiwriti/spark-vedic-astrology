@@ -794,7 +794,8 @@ main.wide { max-width: 1400px; }
 .lr-title { font-family: var(--serif); font-size: clamp(1.6rem, 3.2vw, 2.4rem); margin: 0; color: #fff8ec; background: none;
   -webkit-text-fill-color: currentColor; padding: 0; border: 0; text-transform: none; letter-spacing: .01em; }
 .lr-title::before, .lr-title::after { display: none; }
-.lr-meta { margin: .35rem 0 0; color: #e8cfa8; font-size: .92rem; }
+.lr-meta { margin: .4rem 0 0; color: #e8cfa8; font-size: .92rem; display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.lr-meta-now { padding: .12rem .6rem; border-radius: 999px; border: 1px solid rgba(255, 207, 122, .35); color: #ffcf7a; font-size: .85rem; }
 .lr-zoom { display: flex; gap: .6rem; flex-wrap: wrap; align-items: stretch; justify-content: flex-end; }
 .lr-seg, .lr-panbox { display: inline-flex; align-items: stretch; padding: 3px; border-radius: 14px;
   background: rgba(255, 200, 120, .06); border: 1px solid rgba(255, 200, 120, .28); }
