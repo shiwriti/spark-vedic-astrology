@@ -665,8 +665,8 @@ main.wide { max-width: 1400px; }
 .home > * { margin: 0; }
 .inv-strip { display: flex; align-items: center; justify-content: center; gap: 1.1rem; padding: .5rem 1rem 0; text-align: center; }
 .inv-strip .om-seal { margin: 0; flex: none; }
-.inv-strip .invoke-title { margin: 0 0 .1rem; font-size: 1.05rem; }
-.inv-strip .deva { font-family: var(--deva); color: var(--deva-ink); font-size: 1.02rem; margin: 0; line-height: 1.5; }
+.inv-strip .invoke-title { margin: 0 0 .2rem; font-size: clamp(1.3rem, 2.4vw, 1.6rem); }
+.inv-strip .deva { font-family: var(--deva); color: var(--deva-ink); font-size: clamp(1.15rem, 2vw, 1.35rem); margin: 0; line-height: 1.6; }
 .inv-strip .inv-gist { margin: .1rem 0 0; font-size: .85rem; color: var(--muted); }
 .home .home-hero { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 0; align-items: stretch; margin: 0; }
 .hero-watermark { position: absolute; z-index: -1; width: 620px; right: -170px; top: 50%; translate: 0 -50%; opacity: .16; pointer-events: none;
