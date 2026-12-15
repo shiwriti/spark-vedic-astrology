@@ -829,9 +829,17 @@
     const { chart } = data;
     if (!state.chartView) state.chartView = chart.lagna.reliable ? "D1" : "MOON";
     const hl = state.chartHL || { houses: new Set(), planets: new Set() };
-    const chartSlot = h("div");
-    const draw = () => clear(chartSlot).appendChild(chartWidget(data, { view: state.chartView, highlight: state.chartHL, transits: state.overlay }));
-    draw();
+    let live = data;
+    const chartSlot = h("div"), dashaSlot = h("div"), trSlot = h("div");
+    const draw = () => clear(chartSlot).appendChild(chartWidget(live, { view: state.chartView, highlight: state.chartHL, transits: state.overlay }));
+    const paintLive = () => {
+      draw();
+      clear(dashaSlot).appendChild(dashaTree(live.chart));
+      clear(trSlot);
+      if (live.transits && state.overlay) trSlot.appendChild(card(`Transits on ${live.transits.date}`, transitTable(live.transits)));
+    };
+    paintLive();
+    const scrubber = state.overlay ? transitScrubber(chart, () => live, d => { live = d; paintLive(); }) : null;
     const views = [["D1", "Rashi D1"], ["D9", "Navamsa D9"], ["MOON", "Moon"], ["SUN", "Sun"], ["CHALIT", "Chalit"]];
     const toolbar = h("div", { class: "row" },
       views.map(([k, t]) => chip(t, state.chartView === k, () => { state.chartView = k; route(); })),
@@ -844,7 +852,12 @@
       chip("South", state.style === "south", () => { state.style = "south"; localStorage.setItem("chartStyle", "south"); route(); }),
       h("label", { class: "row small" }, h("input", { type: "checkbox", checked: state.overlay, style: "width:auto", onchange: e => { state.overlay = e.target.checked; route(); } }), "Transit overlay"),
       state.overlay ? dateInput : null);
-    dateInput.addEventListener("change", () => { if (dateInput.value) { state.transitDate = dateInput.value; route(); } });
+    dateInput.addEventListener("change", () => {
+      if (!dateInput.value) return;
+      if (scrubber && scrubber.jump(dateInput.value)) return;
+      state.transitDate = dateInput.value; route();
+    });
+    if (scrubber) scrubber.onDate = iso => { dateInput.value = iso; };
 
     const setHL = tokens => { state.chartHL = tokensToHighlight(tokens, chart, "lagna"); draw(); };
     const vinfo = chart.vargas[state.chartView];
@@ -878,8 +891,8 @@
     return [
       h("h1", null, "Charts"), ...timeBanner(chart), toolbar,
       h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
-        h("div", null, card(null, chartSlot, vinfo ? h("p", { class: "small muted" }, h("strong", null, vinfo.name + ": "), vinfo.method) : ""),
-          card("Vimshottari dasha", dashaTree(chart)),
+        h("div", null, card(null, chartSlot, scrubber ? scrubber.el : null, vinfo ? h("p", { class: "small muted" }, h("strong", null, vinfo.name + ": "), vinfo.method) : ""),
+          card("Vimshottari dasha", dashaSlot),
           card("Birth panchanga", kv([["Tithi", `${chart.panchanga.tithi.name} (${chart.panchanga.tithi.paksha})`], ["Vara", chart.panchanga.vara.name],
             ["Nakshatra", chart.panchanga.nakshatra.name], ["Yoga", chart.panchanga.yoga.name], ["Karana", chart.panchanga.karana.name],
             ["Sunrise / sunset", `${chart.panchanga.sunrise_local.slice(-5)} / ${chart.panchanga.sunset_local.slice(-5)}`]]))),
@@ -902,8 +915,96 @@
         more("Calculation details", kv([...Object.entries(chart.settings_described), ["Ayanamsha value", chart.engine.ayanamsa_value.toFixed(6) + "°"],
             ["Ephemeris", chart.engine.ephemeris], ["Engine", chart.engine.version], ["Time used", `${chart.time.local_used} local · ${chart.time.offset_label} · ${chart.time.utc}`],
             ["Time basis", chart.time.basis]]), state.me?.is_admin ? h("a", { class: "small", href: "#/methods" }, "All methods →") : null)),
-      data.transits && state.overlay ? card(`Transits on ${data.transits.date}`, transitTable(data.transits)) : null,
+      trSlot,
     ];
+  }
+
+  // Drag through dates and watch transits move over the natal chart. Charts are computed locally (~4 ms each).
+  function transitScrubber(natal, getLive, onData) {
+    const DAY = 864e5, SLOW = ["Saturn", "Jupiter", "Rahu", "Ketu"];
+    const toDay = iso => Math.round(Date.parse(iso + "T00:00:00Z") / DAY);
+    const toIso = n => new Date(n * DAY).toISOString().slice(0, 10);
+    const t0 = toDay(today());
+    let cur = toDay(state.transitDate || today());
+    const lo = Math.min(t0 - 3 * 365, cur), hi = Math.max(t0 + 12 * 365, cur);
+    const ref = natal.lagna.reliable ? "house_from_lagna" : "house_from_moon", refName = natal.lagna.reliable ? "" : " from the Moon";
+    const range = h("input", { type: "range", class: "ts-range", min: lo, max: hi, step: 1, "aria-label": "Transit date" });
+    range.value = cur;
+    const dateLbl = h("strong", { class: "ts-date" }), info = h("div", { class: "ts-info" }), news = h("ul", { class: "ts-news small", "aria-live": "polite" });
+    const yr = n => toIso(n).slice(0, 4);
+    let timer = null, tok = 0, shown = cur;
+    const playBtn = h("button", { type: "button", class: "ts-play", onclick: () => (timer ? stop() : play()) }, "▶ Play");
+    const stepBtn = (n, t) => h("button", { type: "button", class: "ts-step", title: `${n < 0 ? "Back" : "Forward"} ${t}`, "aria-label": `${n < 0 ? "Back" : "Forward"} ${t}`,
+      onclick: () => { stop(); go(cur + n); } }, `${n < 0 ? "−" : "+"}${Math.abs(n)}d`);
+    const api_ = { el: null, onDate: null, jump: iso => { const d = toDay(iso); if (d < lo || d > hi) return false; stop(); go(d); return true; } };
+
+    function paintInfo(prev) {
+      const d = getLive(), rows = d.transits.rows, c = d.chart.dasha.current, by = p => rows.find(r => r.planet === p);
+      clear(info).append(
+        h("span", { class: "ts-chip" }, "Dasha ", h("strong", null, [c.md && c.md.lord, c.ad && c.ad.lord].filter(Boolean).join(" / ") || "-")),
+        ...SLOW.map(p => { const r = by(p); return h("span", { class: "ts-chip" }, `${p} `, h("strong", null, r[ref] ? fmtOrd(r[ref]) : r.sign), r.retro ? " ᴿ" : ""); }),
+        h("span", { class: ["ts-chip", d.transits.sade_sati.active ? "warn" : ""] }, d.transits.sade_sati.active ? d.transits.sade_sati.status.split(" (")[0] : "No Sade Sati"));
+      // Log events only when moving forward, dated to the actual day (not the day the slider landed on).
+      if (!prev || prev.to <= prev.from || prev.to - prev.from > 800) return;
+      if (c.md && prev.md !== c.md.lord && parseISO(c.md.start)) addNews(toDay(c.md.start), `${c.md.lord} mahadasha begins`);
+      SLOW.forEach(async p => {
+        const was = prev.rows.find(r => r.planet === p).sign;
+        if (by(p).sign === was) return;
+        let a = prev.from, b = prev.to;
+        try {
+          while (b - a > 1) {
+            const m = Math.floor((a + b) / 2);
+            const t = await api(`/api/profiles/${state.pid}/transits?date=${toIso(m)}`);
+            if (t.rows.find(r => r.planet === p).sign === was) a = m; else b = m;
+          }
+          const t = b === prev.to ? by(p) : (await api(`/api/profiles/${state.pid}/transits?date=${toIso(b)}`)).rows.find(r => r.planet === p);
+          addNews(b, `${p} enters ${t.sign}${t[ref] ? `, your ${fmtOrd(t[ref])} house${refName}` : ""}`);
+        } catch (_) { /* best-effort note */ }
+      });
+    }
+    function addNews(day, text) {
+      const key = day + text;
+      if ([...news.children].some(li => li.dataset.key === key)) return;
+      const li = h("li", { "data-key": key, "data-day": day }, h("span", { class: "ts-when" }, fmtDate(toIso(day)).slice(5)), " ", text);
+      const after = [...news.children].find(x => +x.dataset.day < day);
+      news.insertBefore(li, after || null);
+      while (news.children.length > 4) news.lastChild.remove();
+    }
+    async function go(day) {
+      cur = Math.max(lo, Math.min(hi, day));
+      range.value = cur;
+      const iso = toIso(cur);
+      dateLbl.textContent = fmtDate(iso) + (cur === t0 ? " (today)" : "");
+      state.transitDate = iso;
+      if (api_.onDate) api_.onDate(iso);
+      const my = ++tok, prevD = getLive(), from = shown, to = cur;
+      try {
+        const d = await api(`/api/profiles/${state.pid}/chart?date=${iso}`);
+        if (my !== tok || !range.isConnected) return;
+        onData(d); shown = to;
+        const pc = prevD.chart.dasha.current;
+        paintInfo({ rows: prevD.transits.rows, md: pc.md && pc.md.lord, from, to });
+      } catch (e) { if (my === tok) { stop(); clear(info).appendChild(errBox(e)); } }
+    }
+    function play() {
+      if (cur >= hi) go(t0);
+      playBtn.textContent = "❚❚ Pause"; playBtn.classList.add("on");
+      timer = setInterval(() => { if (!range.isConnected || cur >= hi) return stop(); go(cur + 7); }, 140);
+    }
+    function stop() { if (timer) clearInterval(timer); timer = null; playBtn.textContent = "▶ Play"; playBtn.classList.remove("on"); }
+    range.addEventListener("input", () => { stop(); go(+range.value); });
+
+    api_.el = h("div", { class: "ts" },
+      h("div", { class: "ts-head" }, h("span", { class: "ts-lbl" }, "Transits on"), dateLbl,
+        h("button", { type: "button", class: "linkish", onclick: () => { stop(); go(t0); } }, "Today")),
+      h("div", { class: "ts-track" }, h("span", { class: "small muted" }, yr(lo)), range, h("span", { class: "small muted" }, yr(hi))),
+      h("div", { class: "ts-ctrl" }, stepBtn(-30, "30 days"), stepBtn(-7, "7 days"), stepBtn(-1, "1 day"), playBtn, stepBtn(1, "1 day"), stepBtn(7, "7 days"), stepBtn(30, "30 days")),
+      info, news,
+      h("p", { class: "small muted" }, "Drag the slider or press Play. The t· markers show where the planets are on that date. Play moves a week per step. Houses are counted from ",
+        natal.lagna.reliable ? "your ascendant." : "your Moon (birth time not exact enough for the ascendant)."));
+    dateLbl.textContent = fmtDate(toIso(cur)) + (cur === t0 ? " (today)" : "");
+    paintInfo(null);
+    return api_;
   }
 
   function dashaTree(chart) {
