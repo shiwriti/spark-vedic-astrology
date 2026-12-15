@@ -1345,9 +1345,11 @@
 
       // you are here
       if (NOW >= a && NOW <= b) {
-        g.appendChild(s("line", { x1: x(NOW), x2: x(NOW), y1: LANE.md[0] - 10, y2: H - 4, class: "lr-now" }));
-        const right = x(NOW) > X1 - 120;
-        g.appendChild(s("text", { x: x(NOW) + (right ? -6 : 6), y: H - 4, class: "lr-now-l", "text-anchor": right ? "end" : "start" }, `You are here · ${ageAt(NOW).toFixed(1)}`));
+        const nx = x(NOW), half = 66;
+        g.appendChild(s("line", { x1: nx, x2: nx, y1: LANE.md[0] - 10, y2: H - 18, class: "lr-now" }));
+        const anchor = nx - half < X0 ? "start" : nx + half > X1 ? "end" : "middle";
+        const lx = anchor === "start" ? Math.max(X0, nx - 8) : anchor === "end" ? Math.min(X1, nx + 8) : nx;
+        g.appendChild(s("text", { x: lx, y: H - 4, class: "lr-now-l", "text-anchor": anchor }, `You are here · ${ageAt(NOW).toFixed(1)}`));
       }
       kids.push(g);
       return s("svg", { viewBox: `0 0 ${W} ${H}`, class: "lr-svg", role: "img", "aria-label": "River of Life timeline of dashas and slow-planet cycles" }, ...kids);
