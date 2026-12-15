@@ -1309,9 +1309,9 @@
         const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantar" };
         const inRow = x => live && x.start <= rd && (!x.end || rd < x.end);
         const inWin = tl.rows.filter(x => x.start <= rB && (!x.end || x.end > rA));
-        // With a focus area chosen, show only events the engine marks relevant to that theme (row.relevant).
+        // With a focus area chosen, show only events tagged with that area, so the filter and the tags always agree.
         const focused = st.area !== "all";
-        const rows = focused && !st.allEv ? inWin.filter(x => x.relevant) : inWin;
+        const rows = focused && !st.allEv ? inWin.filter(x => (x.themes || []).includes(r.title)) : inWin;
         const save = () => {
           state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
@@ -1373,7 +1373,7 @@
                   months >= 240 && D.b - D.a > 240 * 30.44 * 864e5 ? " · first 20 years shown" : ""))),
             focused ? h("div", { class: "lr-ev-filter" },
               h("span", { class: "small muted" }, st.allEv ? `All ${inWin.length} events` : `${rows.length} of ${inWin.length} events relevant to ${areaName(r.title)}`,
-                tip(`An event is relevant when its planet rules, sits in or aspects the ${areaName(r.title)} houses, is a significator of that area, or (for transits) moves through or aspects those houses.`)),
+                tip(`Shows events tagged ${areaName(r.title)}: a dasha whose lord rules or sits in the ${areaName(r.title)} houses or is its significator, or a transit that moves through or aspects those houses.`)),
               chip(st.allEv ? "Only relevant" : "Show all", false, () => { st.allEv = !st.allEv; render(); })) : "",
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
