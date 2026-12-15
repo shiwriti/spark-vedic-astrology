@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-250 -250 500 500">
+<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g fill="none" stroke="#ffd98a" stroke-linejoin="round" stroke-linecap="round">
+<polyline points="59.0,-56.9 84.1,-80.4 54.8,-125.1 26.2,-116.4 59.0,-56.9" stroke-width="3.5" opacity=".55"/><polyline points="26.2,-116.4 -4.9,-135.9 -31.6,-148.7 -52.6,-187.0" stroke-width="3.5" opacity=".55"/>
+<line x1="59.0" y1="-56.9" x2="0" y2="0" stroke-width="2.5" stroke-dasharray="3 11" opacity=".55"/>
+<path d="M-31.6 -148.7 Q-28.7 -130.6 -44.6 -121.7" stroke="#ffb8a0" stroke-width="2.5" opacity=".8"/>
+</g>
+<circle cx="-44.6" cy="-121.7" r="24" fill="#ff9a7a" opacity=".22"/>
+<g fill="#fff3d0" filter="url(#gl)"><circle cx="59.0" cy="-56.9" r="15.2"><title>Kratu (Dubhe)</title></circle><circle cx="84.1" cy="-80.4" r="13.1"><title>Pulaha (Merak)</title></circle><circle cx="54.8" cy="-125.1" r="13.1"><title>Pulastya (Phecda)</title></circle><circle cx="26.2" cy="-116.4" r="10.1"><title>Atri (Megrez)</title></circle><circle cx="-4.9" cy="-135.9" r="15.2"><title>Angiras (Alioth)</title></circle><circle cx="-52.6" cy="-187.0" r="14.8"><title>Marichi (Alkaid)</title></circle>
+<circle cx="-31.6" cy="-148.7" r="15.3" fill="#fff8e6"><title>Vasishtha (Mizar)</title></circle>
+<circle cx="-44.6" cy="-121.7" r="11" fill="#ffb8a0"><title>Arundhati (Alcor)</title><animate attributeName="opacity" values="1;.45;1" dur="3.2s" repeatCount="indefinite"/></circle>
+</g>
+</svg>

@@ -620,15 +620,15 @@ html[data-theme="sandalwood"] .om-seal span { color: #fff6ea; }
 .hero-btn.primary { color: #2a1200; border-color: transparent; background: linear-gradient(180deg, #ffd34a, #f08a10);
   box-shadow: 0 6px 22px rgba(255, 150, 20, .4); }
 @media (max-width: 760px) { .hero-copy { padding: 1.8rem 1.2rem; } }
-@media (prefers-reduced-motion: reduce) { .hero-nebula, .hero-stars, .bw-spin, .bw-core { animation: none; } }
-/* ---- Header medallion: spinning zodiac wheel with glowing Om (replaces the text title) ---- */
+@media (prefers-reduced-motion: reduce) { .hero-nebula, .hero-stars, .bw-spin, .bw-sky { animation: none; } }
+/* ---- Header medallion: spinning zodiac wheel around the pole-star sky ---- */
 .brand-wheel { position: relative; width: 88px; height: 88px; display: block; filter: drop-shadow(0 0 14px rgba(255, 170, 40, .45)); }
 .bw-spin { position: absolute; inset: 0; animation: spin 90s linear infinite; }
 .bw-spin img { width: 100%; height: 100%; display: block; }
-.bw-core { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 30%; aspect-ratio: 1; border-radius: 50%;
-  display: grid; place-items: center; font-family: var(--deva); font-size: 1.15rem; line-height: 1; color: #8b1a08;
-  background: radial-gradient(circle at 45% 40%, #fff5c8 0%, #ffd24a 32%, #f29a14 64%, #b2430a 100%);
-  box-shadow: 0 0 14px 4px rgba(255, 170, 40, .6), 0 0 34px 10px rgba(255, 110, 10, .3); animation: glowpulse 5s ease-in-out infinite; }
+/* centre: Dhruva (pole star) with the Saptarishi circling it, Vasishtha beside Arundhati */
+.bw-hub, .bw-sky { position: absolute; inset: 25%; }
+.bw-hub img, .bw-sky img { width: 100%; height: 100%; display: block; }
+.bw-sky { animation: spin 150s linear infinite reverse; }
 .brand-wheel:hover .bw-spin { animation-duration: 12s; }
 /* ---- Nav: graha-glyph pills with a gold shine ---- */
 .tabs-list { gap: .45rem; padding: .1rem 0; }
@@ -653,7 +653,6 @@ html[data-theme="sandalwood"] .om-seal span { color: #fff6ea; }
 .kundali-head::after { content: "❖"; display: block; color: var(--saffron); opacity: .7; margin-top: .3rem; letter-spacing: 1rem; }
 @media (max-width: 640px) {
   .brand-wheel { width: 64px; height: 64px; }
-  .bw-core { font-size: .85rem; }
   .brand-logo { height: 42px; }
   .tabs-list a { padding: .3rem .6rem .3rem .3rem; gap: .35rem; }
   .tabs-list .ni { width: 1.5rem; height: 1.5rem; font-size: .9rem; }
@@ -774,14 +773,6 @@ main.wide { max-width: 1400px; }
   .brand-mark { display: none; }
 }
 .topbar > * { grid-row: 1; }
-/* centre of header wheel: the Spark sparkle instead of Om */
-.bw-spark { width: 46%; background: none; box-shadow: none; animation: none; }
-.bw-spark img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 0 6px rgba(255, 210, 120, .9)) drop-shadow(0 0 14px rgba(255, 150, 30, .55));
-  animation: glowpulse 5s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .bw-spark img { animation: none; } }
-@keyframes sparkpulse { 0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 210, 120, .8)) drop-shadow(0 0 10px rgba(255, 150, 30, .4)); }
-  50% { filter: drop-shadow(0 0 8px rgba(255, 225, 150, 1)) drop-shadow(0 0 20px rgba(255, 150, 30, .7)); } }
-.bw-spark img { animation: sparkpulse 4s ease-in-out infinite; }
 /* ---- Life River: whole-life timeline (dark river band, any theme) ---- */
 .lr-band { position: relative; overflow: hidden; isolation: isolate; border-radius: 22px; margin: .4rem 0 1.2rem; padding: 1.4rem 1.4rem 1rem;
   background: radial-gradient(ellipse 40% 60% at 15% 0%, rgba(255, 150, 40, .22), transparent 70%),
