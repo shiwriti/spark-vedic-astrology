@@ -1095,3 +1095,4 @@ h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 .lr-sh-lanes { --ln: 112px; }
 .lr-sh-seg.on { box-shadow: 0 0 0 2px #fff7ed, 0 0 0 4px #7c2d12; }
 @media (max-width: 760px) { .lr-sh-lanes { --ln: 80px; } .lr-sh-ln { font-size: .58rem; letter-spacing: .02em; } }
+.lr-d-act { justify-content: center; flex-wrap: wrap; }
