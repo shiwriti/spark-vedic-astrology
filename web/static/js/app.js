@@ -934,8 +934,60 @@
     const yr = n => toIso(n).slice(0, 4);
     let timer = null, tok = 0, shown = cur;
     const playBtn = h("button", { type: "button", class: "ts-play", onclick: () => (timer ? stop() : play()) }, "▶ Play");
-    const stepBtn = (n, t) => h("button", { type: "button", class: "ts-step", title: `${n < 0 ? "Back" : "Forward"} ${t}`, "aria-label": `${n < 0 ? "Back" : "Forward"} ${t}`,
-      onclick: () => { stop(); go(cur + n); } }, `${n < 0 ? "−" : "+"}${Math.abs(n)}d`);
+    // Dasha and antardasha start days, for Previous/Next jumps.
+    const dashaMarks = [];
+    (natal.dasha.mahadashas || []).forEach(m => (m.sub && m.sub.length ? m.sub : [m]).forEach((ad, i) => {
+      const d = parseISO(ad.start) && toDay(ad.start);
+      if (d) dashaMarks.push([d, i === 0 ? `${m.lord} mahadasha begins` : `${m.lord} / ${ad.lord} antardasha begins`]);
+    }));
+    dashaMarks.sort((x, y) => x[0] - y[0]);
+    const rowsAt = async day => (await api(`/api/profiles/${state.pid}/transits?date=${toIso(day)}`)).rows;
+    const sigOf = rows => SLOW.map(p => rows.find(r => r.planet === p).sign).join("|");
+    // Nearest slow-planet sign change strictly after (dir 1) or before (dir -1) cur, searched up to `limit`.
+    async function findIngress(dir, limit) {
+      const STEP = 4, base = sigOf(await rowsAt(dir > 0 ? cur : cur - 1));
+      let same = dir > 0 ? cur : cur - 1, diff = null;
+      for (let d = same + dir * STEP; dir > 0 ? d < limit + STEP : d > limit - STEP; d += dir * STEP) {
+        const x = Math.max(lo, Math.min(hi, d));
+        if (sigOf(await rowsAt(x)) !== base) { diff = x; break; }
+        same = x;
+        if (x === lo || x === hi) break;
+      }
+      if (diff === null) return null;
+      while (Math.abs(diff - same) > 1) {
+        const m = Math.floor((diff + same) / 2);
+        if (sigOf(await rowsAt(m)) === base) same = m; else diff = m;
+      }
+      const day = dir > 0 ? diff : same;
+      const [now, before] = [await rowsAt(day), await rowsAt(day - 1)];
+      const texts = SLOW.filter(p => now.find(r => r.planet === p).sign !== before.find(r => r.planet === p).sign).map(p => {
+        const t = now.find(r => r.planet === p);
+        return `${p} enters ${t.sign}${t[ref] ? `, your ${fmtOrd(t[ref])} house${refName}` : ""}`;
+      });
+      return { day, texts };
+    }
+    let seeking = false;
+    async function jumpChange(dir) {
+      if (seeking) return;
+      stop(); seeking = true; prevBtn.disabled = nextBtn.disabled = true;
+      try {
+        const dm = dir > 0 ? dashaMarks.find(([d]) => d > cur) : [...dashaMarks].reverse().find(([d]) => d < cur);
+        const limit = dm ? dm[0] : dir > 0 ? hi : lo;
+        const ing = await findIngress(dir, limit);
+        let day, texts;
+        if (ing && (!dm || (dir > 0 ? ing.day <= dm[0] : ing.day >= dm[0]))) {
+          day = ing.day; texts = ing.texts;
+          if (dm && dm[0] === day) texts.push(dm[1]);
+        } else if (dm && dm[0] >= lo && dm[0] <= hi) { day = dm[0]; texts = [dm[1]]; }
+        if (day === undefined) return;
+        await go(day);
+        if (dir < 0) clear(news);
+        texts.forEach(t => addNews(day, t));
+      } catch (_) { /* leave the slider where it is */ }
+      finally { seeking = false; prevBtn.disabled = nextBtn.disabled = false; }
+    }
+    const prevBtn = h("button", { type: "button", class: "ts-step", title: "Jump to the previous transit or dasha change", onclick: () => jumpChange(-1) }, "‹ Previous");
+    const nextBtn = h("button", { type: "button", class: "ts-step", title: "Jump to the next transit or dasha change", onclick: () => jumpChange(1) }, "Next ›");
     const api_ = { el: null, onDate: null, jump: iso => { const d = toDay(iso); if (d < lo || d > hi) return false; stop(); go(d); return true; } };
 
     function paintInfo(prev) {
@@ -998,9 +1050,9 @@
       h("div", { class: "ts-head" }, h("span", { class: "ts-lbl" }, "Transits on"), dateLbl,
         h("button", { type: "button", class: "linkish", onclick: () => { stop(); go(t0); } }, "Today")),
       h("div", { class: "ts-track" }, h("span", { class: "small muted" }, yr(lo)), range, h("span", { class: "small muted" }, yr(hi))),
-      h("div", { class: "ts-ctrl" }, stepBtn(-30, "30 days"), stepBtn(-7, "7 days"), stepBtn(-1, "1 day"), playBtn, stepBtn(1, "1 day"), stepBtn(7, "7 days"), stepBtn(30, "30 days")),
+      h("div", { class: "ts-ctrl" }, prevBtn, playBtn, nextBtn),
       info, news,
-      h("p", { class: "small muted" }, "Drag the slider or press Play. The t· markers show where the planets are on that date. Play moves a week per step. Houses are counted from ",
+      h("p", { class: "small muted" }, "Drag the slider or press Play. Previous and Next jump to the nearest change: Saturn, Jupiter, Rahu or Ketu moving sign, or a new dasha period. The t· markers show where the planets are on that date. Play moves a week per step. Houses are counted from ",
         natal.lagna.reliable ? "your ascendant." : "your Moon (birth time not exact enough for the ascendant)."));
     dateLbl.textContent = fmtDate(toIso(cur)) + (cur === t0 ? " (today)" : "");
     paintInfo(null);
