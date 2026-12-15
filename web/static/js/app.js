@@ -899,6 +899,7 @@
 
   // ------------------------------------------------------------ life river --
   // Whole-life map of Vimshottari periods and slow-planet cycles (all dates calculated in engine/life.js).
+  let lifeKeyStep = null, lifeKeyBound = false;
   async function lifePage() {
     if (!state.pid) return needProfile();
     const L = await api(`/api/profiles/${state.pid}/life`);
@@ -1154,14 +1155,20 @@
         riverSlot.scrollLeft = r.left - box.left - riverSlot.clientWidth / 2;
       });
       const [a, b] = win();
+      const life = st.zoom === "life", yA = new Date(a).getUTCFullYear(), yB = new Date(b).getUTCFullYear();
+      const nowIn = st.sel.k === "ad" && st.sel.i === curMd && st.sel.j === curAd;
+      const pan = d => { st.center += d * ZOOM[st.zoom] / 2; render(); };
       clear(zoomSlot).append(
-        ...[["life", "Whole life"], ["decade", "Decade"], ["year", "Year"]].map(([k, t]) =>
-          h("button", { class: ["lr-zb", st.zoom === k ? "on" : ""], "aria-pressed": st.zoom === k ? "true" : "false", onclick: () => { st.zoom = k; render(); } }, t)),
-        st.zoom !== "life" ? h("span", { class: "lr-pan" },
-          h("button", { class: "lr-zb", "aria-label": "Earlier", disabled: a <= B, onclick: () => { st.center -= ZOOM[st.zoom] / 2; render(); } }, "◀"),
-          h("span", { class: "lr-win" }, `${new Date(a).getUTCFullYear()}–${new Date(b).getUTCFullYear()}`),
-          h("button", { class: "lr-zb", "aria-label": "Later", disabled: b >= END, onclick: () => { st.center += ZOOM[st.zoom] / 2; render(); } }, "▶")) : "",
-        h("button", { class: "lr-zb", onclick: () => select({ k: "ad", i: curMd, j: curAd }) }, "⌖ Now"));
+        h("div", { class: "lr-seg", role: "group", "aria-label": "Zoom" },
+          ...[["life", "Whole life", "100 yrs"], ["decade", "Decade", "12 yrs"], ["year", "Year", "2 yrs"]].map(([k, t, sub]) =>
+            h("button", { class: ["lr-seg-b", st.zoom === k ? "on" : ""], "aria-pressed": st.zoom === k ? "true" : "false",
+              onclick: () => { st.zoom = k; render(); } }, h("b", null, t), h("small", null, sub)))),
+        h("div", { class: ["lr-panbox", life ? "off" : ""], role: "group", "aria-label": "Move along the timeline" },
+          h("button", { class: "lr-pb", "aria-label": "Earlier", title: "Earlier", disabled: life || a <= B, onclick: () => pan(-1) }, "‹"),
+          h("span", { class: "lr-win" }, h("b", null, `${yA} – ${yB}`), h("small", null, `age ${Math.max(0, ageAt(a)).toFixed(0)} – ${ageAt(b).toFixed(0)}`)),
+          h("button", { class: "lr-pb", "aria-label": "Later", title: "Later", disabled: life || b >= END, onclick: () => pan(1) }, "›")),
+        h("button", { class: ["lr-now-b", nowIn ? "here" : ""], title: "Jump to the period running today",
+          onclick: () => select({ k: "ad", i: curMd, j: curAd }) }, h("span", { class: "lr-now-dot", "aria-hidden": "true" }), nowIn ? "Today" : "Back to today"));
 
       const D = describe(st.sel);
       const md = D.mdI >= 0 ? MD[D.mdI] : null, ad = md && D.adJ !== null && D.adJ >= 0 ? md.ads[D.adJ] : null;
@@ -1217,6 +1224,15 @@
         })) : h("p", { class: "muted" }, "No dasha period at this date."));
     }
     render();
+    lifeKeyStep = dir => { const e = neighbours(st.sel)[dir > 0 ? 1 : 0]; if (e) select(e.sel); };
+    if (!lifeKeyBound) {
+      lifeKeyBound = true;
+      document.addEventListener("keydown", e => {
+        if (!location.hash.startsWith("#/life") || e.altKey || e.ctrlKey || e.metaKey || !lifeKeyStep) return;
+        if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); lifeKeyStep(e.key === "ArrowRight" ? 1 : -1); }
+      });
+    }
 
     const curA = MD[curMd], curD = curA.ads[curAd];
     return h("div", { class: "life" },
@@ -1234,7 +1250,7 @@
           h("span", null, h("i", { class: "lg kant" }), "Kantaka Shani"), h("span", null, h("i", { class: "lg tri" }), "Saturn return"),
           h("span", null, h("i", { class: "lg dia" }), "Jupiter return"), h("span", null, h("i", { class: "lg dot" }), "Rahu return"),
           h("span", null, h("i", { class: "lg now" }), "Today")),
-        h("p", { class: "lr-hint" }, "Tap any band, ring or marker to read what changes.")),
+        h("p", { class: "lr-hint" }, "Tap any band, ring or marker to read what changes · use ← → keys to step between changes.")),
       L.lagna_reliable ? null : notice("warn", "Birth time is unknown: life-area readings count houses from the Moon. Dasha dates depend on the Moon's exact position and may shift by months."),
       detailSlot,
       areaSlot,
