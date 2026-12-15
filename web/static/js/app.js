@@ -1488,10 +1488,33 @@
       const ov = [...(back ? [back] : []), ...ovRaw]
         .filter((o, i, arr) => selKey(o.sel) !== curKey && arr.findIndex(x => selKey(x.sel) === selKey(o.sel)) === i);
       const swapTo = o => { st.ovBack = { sel: { ...st.sel, scroll: false }, label: D.title }; select({ ...o.sel, scroll: false }, true); };
-      const syn = md ? synthesis(md.lord, ad ? ad.lord : null) : "";
+      // Resolved per-area signals from the engine (chart state -> natal promise -> dasha AND transit timing).
+      st.deep = st.deep || {};
+      const sk = md ? `s|${md.lord}|${ad ? ad.lord : ""}|${rd}` : null;
+      const synOf = () => (sk && st.deep && st.deep[sk]) || null;
+      const syn = md ? (synOf() ? synOf().summary : synthesis(md.lord, ad ? ad.lord : null)) : "";
+      const synP = h("p", null, syn), synList = h("div", { class: "lr-syn" });
+      const fillSyn = S => {
+        if (!S) return;
+        synP.textContent = S.summary;
+        const order = { "in focus": 0, building: 1, stirring: 2, quiet: 3 };
+        const li = (xs, cls) => xs.map(x => h("li", { class: cls }, x.text, h("span", { class: "lr-w" }, x.w >= 1.5 ? "strong" : x.w >= 1 ? "moderate" : "minor")));
+        clear(synList).append(...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
+          h("summary", null, h("b", null, a.title), h("span", { class: "lr-st" }, a.state), a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, { supported: "well supported", mixed: "mixed", effort: "asks effort" }[a.tone]) : "",
+            h("span", { class: "lr-pr" }, "Natal: ", a.promise.signal)),
+          h("p", null, a.text),
+          h("div", { class: "lr-sa-cols" },
+            h("div", null, h("h4", null, "Supports"), a.promise.plus.length ? h("ul", null, li(a.promise.plus, "plus")) : h("p", { class: "muted small" }, "None found.")),
+            h("div", null, h("h4", null, "Holds back"), a.promise.minus.length ? h("ul", null, li(a.promise.minus, "minus")) : h("p", { class: "muted small" }, "None found."))),
+          h("p", { class: "small muted" }, a.dasha.map(d => `${d.level === "md" ? "Mahadasha" : "Antardasha"} ${d.lord} (${d.role}, ${d.strength}): ${d.via.length ? d.via.join(", ") : "no link"}`).join(" · ")),
+          a.note ? h("p", { class: "small muted" }, a.note) : "")),
+          h("details", { class: "lr-sa method" }, h("summary", null, h("b", null, "How this is worked out")), h("ol", null, S.method.map(m => h("li", null, m.replace(/^\d\. /, ""))))));
+      };
+      if (sk) (st.deep[sk] ? Promise.resolve(st.deep[sk]) : api(`/api/profiles/${state.pid}/synthesis?md=${md.lord}&ad=${ad ? ad.lord : md.lord}&date=${rd}`).then(r => (st.deep[sk] = r)))
+        .then(S => { if (selKey(st.sel) === curKey) fillSyn(S); }).catch(() => {});
       const journal = () => {
         state.journalDraft = { title: `River of Life: ${D.title}`,
-          prediction: [D.lead, syn, ...ov.map(o => o.label)].join("\n"), source: "app-rules",
+          prediction: [D.lead, synOf() ? synOf().summary : syn, ...(synOf() ? synOf().areas.filter(a => a.state === "in focus" || a.state === "building").map(a => `${a.title}: ${a.text}`) : []), ...ov.map(o => o.label)].join("\n"), source: "app-rules",
           basis: md ? [md.lord, ad && ad.lord].filter(Boolean).flatMap(l => R[l].filter(r => r.tone !== "background").flatMap(r => r.facts)).filter((v, i, arr) => arr.indexOf(v) === i).join("\n") : "",
           window_start: new Date(D.a).toISOString().slice(0, 10), window_end: D.b > D.a ? new Date(D.b).toISOString().slice(0, 10) : "" };
         location.hash = "#/journal";
@@ -1524,7 +1547,8 @@
           syn ? h("div", { class: "lr-note reading" },
             h("span", { class: "lr-note-ico", "aria-hidden": "true" }, "✦"),
             h("div", null, h("div", { class: "lr-note-l" }, "What it suggests", tip("An interpretation that combines the period lords with how each life area is placed in your chart. Treat it as a lens for reflection, not a certainty.")),
-              h("p", null, syn))) : null),
+              synP)) : null),
+        md ? synList : null,
         h("div", { class: "row lr-d-act" },
           h("button", { class: "primary", onclick: journal }, "✍︎ Record in journal"),
           h("a", { class: "btn", href: `#/learn/lesson/${D.teach}` }, "Teach me this"),

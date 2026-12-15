@@ -4,6 +4,7 @@ import * as E from "./ephemeris.js";
 import * as D from "./dasha.js";
 import { DUSTHANAS, KENDRAS, PLANETS, SIGN_LORDS, SIGNS, TRIKONAS, UPACHAYAS, house_from, sign_of } from "./constants.js";
 import { fmtDate, MS_DAY } from "../util.js";
+import { chart_state } from "./chart_state.js";
 
 const YEAR = 365.25 * MS_DAY;
 const STEP_DAYS = 4;      // coarse scan; Saturn/Jupiter/nodes never stay in a sign less than ~a week around stations
@@ -123,7 +124,7 @@ function links(pl, area) {
   return out;
 }
 
-function planet_reading(chart, ref, lord, area) {
+function planet_reading(chart, ref, lord, area, S) {
   const byName = Object.fromEntries(chart.planets.map((p) => [p.name, p]));
   const raw = byName[lord];
   // houses are counted from the reference sign (Lagna, or Moon when birth time is unknown)
@@ -145,7 +146,10 @@ function planet_reading(chart, ref, lord, area) {
     rule = `Nodes give the results of their sign lord (${disp}) and of the house they occupy.`;
   }
   facts.push(...L.map((x) => x.text));
-  const strong = STRONG.has(raw.dignity?.label), weak = raw.dignity?.label === "debilitated";
+  // strength and functional role come from the shared chart state (dignity, neecha bhanga, combustion, D9, dig bala, bindus)
+  const ps = S.planets[lord], nb = ps.strength.tags.some((t) => t.includes("neecha bhanga"));
+  const strong = (ps.strength.label === "strong" || STRONG.has(raw.dignity?.label)) && ps.role !== "malefic" && !nb;
+  const weak = ps.strength.label === "weak" || (raw.dignity?.label === "debilitated" && !nb);
   const hType = KENDRAS.includes(pl.house) || TRIKONAS.includes(pl.house) ? "angle"
     : DUSTHANAS.includes(pl.house) ? "dusthana" : UPACHAYAS.includes(pl.house) ? "upachaya" : "neutral";
   const active = L.length > 0;
@@ -159,12 +163,15 @@ function planet_reading(chart, ref, lord, area) {
     const lead = `${lord} links to this area (${L.map((x) => x.kind).filter((v, i, a) => a.indexOf(v) === i).join(", ")}), ` +
       `so ${area.words} tend to come forward ${STYLE[lord]}.`;
     const dig = strong ? ` Its dignity (${raw.dignity.label}) is traditionally read as able to deliver its significations well.`
-      : weak ? ` Being debilitated, it is traditionally read as delivering through effort, learning and later rewards. Check for cancellation (neecha-bhanga) factors.`
+      : nb ? ` It is debilitated, but cancellation (neecha bhanga) conditions are met, so tradition reads it as rising after an early struggle.`
+      : weak ? ` Its condition is weak (${ps.strength.tags.filter((t) => !t.startsWith("retro")).slice(0, 2).join(", ")}), traditionally read as delivering through effort, learning and later rewards.`
       : "";
+    const fn = ps.role === "yogakaraka" ? ` For this ascendant it is a yogakaraka (${ps.role_why}), a strong positive.`
+      : ps.role === "malefic" ? ` For this ascendant it is a functional malefic (${ps.role_why}), so results can come with friction.` : "";
     const hs = hType === "angle" ? ` Placed in an angle/trine (H${pl.house}), its results are usually visible.`
       : hType === "dusthana" ? ` Placed in H${pl.house} (a dusthana), themes often come through challenge, service or inner work rather than ease.`
       : hType === "upachaya" ? ` Placed in H${pl.house} (an upachaya), results tend to grow with time and effort.` : "";
-    text = lead + dig + hs;
+    text = lead + dig + fn + hs;
   }
   return { area: area.id, tone, facts, rule: rule || "Parashari: a period lord activates the houses it rules, occupies and aspects, and its natural significations.",
     text, note: area.note || null };
@@ -175,7 +182,8 @@ const TONE_LABEL = { supported: "Well supported", mixed: "Active, mixed", effort
 export function readings(chart) {
   const ref = chart.lagna.reliable ? chart.lagna.sign : chart.planets.find((p) => p.name === "Moon").sign;
   const out = {};
-  for (const p of PLANETS) out[p] = AREAS.map((a) => { const r = planet_reading(chart, ref, p, a); return { ...r, tone_label: TONE_LABEL[r.tone] }; });
+  const S = chart_state(chart);
+  for (const p of PLANETS) out[p] = AREAS.map((a) => { const r = planet_reading(chart, ref, p, a, S); return { ...r, tone_label: TONE_LABEL[r.tone] }; });
   return { ref: chart.lagna.reliable ? "lagna" : "moon", by_lord: out };
 }
 

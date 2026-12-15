@@ -8,7 +8,8 @@ import { analyse } from "./engine/sensitivity.js";
 import { loadTz, utc_to_wall, valid_tz } from "./engine/timeutil.js";
 import * as T from "./engine/transits.js";
 import * as AV from "./engine/ashtakavarga.js";
-import { life_river } from "./engine/life.js";
+import { AREAS, life_river } from "./engine/life.js";
+import * as CS from "./engine/chart_state.js";
 import { matchCharts } from "./engine/matching.js";
 import * as geo from "./geo.js";
 import * as kb from "./interpret/kb.js";
@@ -167,7 +168,7 @@ const localToday = () => {
 };
 
 // ---- routes
-const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1, ashtakavarga: 1 };
+const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1, ashtakavarga: 1, synthesis: 1 };
 
 async function profileRoute(sub, pid, method, args, body, ctx) {
   if (method === "POST") {
@@ -213,6 +214,13 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     const ref = default_ref(c, args);
     return { rows: rules.timeline(c, ref, when, months, theme, args.get("pd") === "1"), ref,
       note: "Dates are calculated. Theme tags are traditional associations, not forecasts of events." };
+  }
+  if (sub === "synthesis") {
+    const when = _when(args);
+    const lord = (k) => { const v = args.get(k); if (v !== null && !PLANETS.includes(v)) throw badInput(`Unknown ${k}`); return v; };
+    const c = chart_for(await profile_or_404(ctx, pid), when);
+    const cur = c.dasha.current;
+    return CS.synthesis(c, AREAS, lord("md") || (cur.md ? cur.md.lord : null), lord("ad") || (cur.ad ? cur.ad.lord : null), when);
   }
   if (sub === "life") {
     const p = await profile_or_404(ctx, pid);

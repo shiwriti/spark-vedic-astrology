@@ -59,3 +59,13 @@ The reading compares the two weighted totals. A total under 0.5 reads "few stron
 reads "leans". Otherwise one side at least twice the other reads "mostly supportive" or "more challenging", at least
 1.4 times reads "leans", and anything closer reads "mixed". Each factor shows a strong, moderate or minor tag in the UI.
 
+
+## Chart state and synthesis (`engine/chart_state.js`, `/synthesis`)
+
+The River of Life "What it suggests" panel goes through three steps, so planet-in-house rules never reach the text on their own.
+
+1. **Chart state.** Each planet gets a functional role from the houses it rules counted from the Lagna (from the Moon if the birth time is unknown). Points per ruled house: 1st +1.5, 5th/9th +2, 3rd/6th/11th −1.5, 8th −2 (0 if it also rules the 1st, or for the Sun and Moon), 2nd/12th and angles 0. Ruling an angle and a trine makes a yogakaraka. A score of 1.5 or more is benefic, −1 or less malefic, and trine plus dusthana lordship is mixed. Rahu and Ketu take their dispositor's role. Strength adds up dignity (exalted +2, own/moolatrikona +1.5, friend/enemy ±0.5 to 0.75, debilitated −2 or −0.5 when a neecha bhanga yoga is present), combustion −1, vargottama +1, Navamsa exaltation or debilitation ±1, dig bala +1 (only with a reliable Lagna) and own-sign BAV (≥5 +0.5, ≤2 −0.5). Retrograde is shown but not scored.
+2. **Natal promise per area.** House lords (role, strength, placement in an angle, trine or dusthana), functional benefics and malefics occupying or aspecting the area houses (malefics count as support in upachayas), SAV bindus, significator strength, and D10 (career) or D9 (love). Supports and drags are summed into one label: strong (supports at least double the drags and 4.5 ahead), strong with effort, mixed, or slower.
+3. **Timing.** An area is *in focus* only when a running mahadasha or antardasha lord rules, occupies or aspects its houses (nodes also through their dispositor) **and** Jupiter and Saturn both occupy or aspect the same area house from the Lagna or the Moon (the double transit rule). Period only = building. Double transit only = stirring. Neither = quiet. The tone (supported, mixed, needs effort) combines the promise, the linked period lords' quality and the transits with their BAV, and each area gets one sentence.
+
+These weights are this app's own working scheme built on Parashari rules. They are not a published standard, and other schools weigh things differently.
