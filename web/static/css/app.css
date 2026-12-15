@@ -1197,3 +1197,16 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .bwd-main { font-size: 3.4rem; padding: 0 .15em; }
 @media (max-width: 900px) { .bwd-main { font-size: 2.6rem; } }
 @media (max-width: 640px) { .bwd-main { font-size: 1.9rem; letter-spacing: 0; } }
+
+/* empty home hero (no profile yet): single centred column */
+.home .home-hero:has(.hero-empty) { grid-template-columns: 1fr; }
+.hero-empty { text-align: center; padding: 3.4rem 2rem 3rem; max-width: 44rem; margin: 0 auto; }
+.home .hero-empty .hero-eyebrow { font-size: 1.15rem; letter-spacing: .24em; margin: 0 0 1rem; }
+.hero-empty .hero-sub { font-size: 1.3rem; line-height: 1.55; max-width: 36rem; margin: 0 auto 1.8rem; color: #fbe8cc; }
+.home .hero-empty .hero-cta { justify-content: center; }
+@media (max-width: 640px) {
+  .hero-empty { padding: 2.4rem 1.2rem 2.2rem; }
+  .home .hero-empty .hero-eyebrow { font-size: .95rem; letter-spacing: .18em; }
+  .hero-empty .hero-sub { font-size: 1.1rem; }
+}
+.hero-empty .hero-eyebrow, .hero-empty .hero-sub { text-shadow: 0 2px 12px rgba(8, 6, 22, .9), 0 0 2px rgba(8, 6, 22, .8); }

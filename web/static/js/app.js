@@ -452,7 +452,7 @@
   }
   function homeHero(p, chart, transits) {
     const band = (...kids) => h("section", { class: "home-hero", role: "region", "aria-label": "Saptarishi over a riverside ashram at twilight" }, ...kids);
-    if (!chart) return band(h("div", { class: "hero-id" },
+    if (!chart) return band(h("div", { class: "hero-id hero-empty" },
       h("p", { class: "hero-eyebrow" }, "Vedic astrology, made simple"),
       h("p", { class: "hero-sub" }, "Add your birth details to see your chart, current periods and today's planets, each explained simply."),
       h("div", { class: "hero-cta" }, h("a", { class: "hero-btn primary", href: "#/profiles/new" }, "Create a profile"), h("a", { class: "hero-btn", href: "#/learn" }, "Start learning"))));
