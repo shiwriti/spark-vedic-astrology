@@ -835,9 +835,11 @@
       h("td", null, x.occupants.join(", ") || "—"), h("td", null, x.aspected_by.join(", ") || "—")));
 
     const present = chart.yogas.filter(y => y.present), absent = chart.yogas.filter(y => !y.present);
-    const yogaEl = y => h("div", { class: "factor", onclick: () => y.glossary && explain("term", y.glossary) },
-      h("strong", null, y.name), " ", badge("rule", y.convention), badge("", y.category),
-      y.facts.map(t => h("div", { class: "small" }, "• " + t)), y.notes ? h("div", { class: "basis" }, y.notes) : null);
+    const yogaEl = y => h("details", { class: "yoga-x" },
+      h("summary", null, h("strong", null, y.name), " ", badge("", y.category)),
+      h("div", { class: "yoga-x-body" }, y.facts.map(t => h("div", { class: "small" }, "• " + t)),
+        y.notes ? h("div", { class: "basis" }, y.notes) : "", h("div", { class: "row small" }, badge("rule", y.convention),
+          y.glossary ? h("button", { class: "linkish", onclick: () => explain("term", y.glossary) }, "What is this?") : "")));
 
     const sensSlot = h("div", null, chart.time.accuracy === "exact" ? h("p", { class: "small muted" }, "Birth time marked exact; checking ±2 minutes.") : null);
     getSens().then(sn => {
@@ -848,35 +850,34 @@
         sn.notes.map(n => h("p", { class: "small" }, "• " + n))));
     }).catch(e => clear(sensSlot).appendChild(errBox(e)));
 
+    const more = (title, ...body) => h("details", { class: "card ch-more" }, h("summary", null, title), ...body);
     return [
       h("h1", null, "Charts"), ...timeBanner(chart), toolbar,
-      h("div", { class: "grid two", style: "margin-top:1rem" },
-        h("div", null, card(null, chartSlot, vinfo ? h("p", { class: "small muted" }, h("strong", null, vinfo.name + ": "), vinfo.method) : null),
-          card("Birth-time sensitivity", sensSlot)),
+      h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
+        h("div", null, card(null, chartSlot, vinfo ? h("p", { class: "small muted" }, h("strong", null, vinfo.name + ": "), vinfo.method) : ""),
+          card("Vimshottari dasha", dashaTree(chart)),
+          card("Birth panchanga", kv([["Tithi", `${chart.panchanga.tithi.name} (${chart.panchanga.tithi.paksha})`], ["Vara", chart.panchanga.vara.name],
+            ["Nakshatra", chart.panchanga.nakshatra.name], ["Yoga", chart.panchanga.yoga.name], ["Karana", chart.panchanga.karana.name],
+            ["Sunrise / sunset", `${chart.panchanga.sunrise_local.slice(-5)} / ${chart.panchanga.sunset_local.slice(-5)}`]]))),
         h("div", null,
           card("Planets", h("div", { class: "table-wrap" }, h("table", null,
             h("thead", null, h("tr", null, ["Planet", "Sign", "Degree", "House", "Nakshatra·pada", "Nak lord", "Dignity", "R", "Combust", "D9"].map(x => h("th", null, x)))),
             h("tbody", null, planetRows))),
-            h("p", { class: "small muted" }, "★ vargottama. Tap a row to highlight the planet and its aspects. Lagna: ",
-              `${chart.lagna.sign_name} ${chart.lagna.deg_fmt}, ${chart.lagna.nakshatra} pada ${chart.lagna.pada}; D9 Lagna ${chart.lagna.d9_sign_name}`,
-              chart.lagna.reliable ? "" : " (not reliable)")),
-          card("Houses & lordships", chart.lagna.reliable ? null : notice("warn", "Not valid without a birth time."),
+            h("p", { class: "small muted" }, `Lagna ${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · D9 Lagna ${chart.lagna.d9_sign_name}`,
+              chart.lagna.reliable ? "" : " (not reliable)", " · ★ vargottama · tap a row to highlight")),
+          card("Houses & lordships", chart.lagna.reliable ? "" : notice("warn", "Not valid without a birth time."),
             h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, ["House", "Sign", "Lord", "Lord placed", "Occupants", "Aspected by"].map(x => h("th", null, x)))),
               h("tbody", null, houseRows)))),
-          card("Bhava Chalit shifts", chart.chalit.shifted.length ? h("ul", null, chart.chalit.shifted.map(sh => h("li", null, `${sh.planet}: rashi house ${sh.rashi_house} → bhava ${sh.bhava}`)))
+          card(`Yogas (${present.length})`, present.length ? h("div", { class: "yoga-list" }, present.map(yogaEl)) : h("p", null, "None of the supported yogas were found."),
+            h("p", { class: "small muted" }, `Tap a yoga for its conditions. ${absent.length} more checked and not present.`)))),
+      h("div", { class: "ch-more-grid" },
+        more("Birth-time sensitivity", sensSlot),
+        more(`Bhava Chalit shifts (${chart.chalit.shifted.length})`, chart.chalit.shifted.length ? h("ul", null, chart.chalit.shifted.map(sh => h("li", null, `${sh.planet}: rashi house ${sh.rashi_house} → bhava ${sh.bhava}`)))
             : h("p", null, "No planet changes house between the Rashi and Chalit charts."),
-            h("details", null, h("summary", { class: "small" }, "Cusps"), h("p", { class: "small" }, chart.chalit.cusps.map(c => `${c.house}: ${c.deg_fmt} ${c.sign_name}`).join(" · ")))),
-          card("Yogas (rule-detected)", present.length ? present.map(yogaEl) : h("p", null, "None of the supported yogas were found."),
-            h("details", null, h("summary", { class: "small" }, `Checked but not present (${absent.length})`), absent.map(y => h("div", { class: "small muted" }, y.name))),
-            h("p", { class: "small muted" }, "Only the listed yogas are checked. Conditions vary by author; see each note.")),
-          card("Vimshottari dasha", dashaTree(chart)),
-          card("Birth panchanga", kv([["Tithi", `${chart.panchanga.tithi.name} (${chart.panchanga.tithi.paksha} paksha)`], ["Vara", chart.panchanga.vara.name],
-            ["Nakshatra", chart.panchanga.nakshatra.name], ["Yoga", chart.panchanga.yoga.name], ["Karana", chart.panchanga.karana.name],
-            ["Sunrise / sunset", `${chart.panchanga.sunrise_local} / ${chart.panchanga.sunset_local}`]]),
-            h("p", { class: "small muted" }, chart.panchanga.method)),
-          card("Calculation details", kv([...Object.entries(chart.settings_described), ["Ayanamsha value", chart.engine.ayanamsa_value.toFixed(6) + "°"],
+          h("p", { class: "small muted" }, "Cusps: ", chart.chalit.cusps.map(c => `${c.house}: ${c.deg_fmt} ${c.sign_name}`).join(" · "))),
+        more("Calculation details", kv([...Object.entries(chart.settings_described), ["Ayanamsha value", chart.engine.ayanamsa_value.toFixed(6) + "°"],
             ["Ephemeris", chart.engine.ephemeris], ["Engine", chart.engine.version], ["Time used", `${chart.time.local_used} local · ${chart.time.offset_label} · ${chart.time.utc}`],
-            ["Time basis", chart.time.basis]]), h("a", { class: "small", href: "#/methods" }, "All methods →")))),
+            ["Time basis", chart.time.basis]]), h("a", { class: "small", href: "#/methods" }, "All methods →"))),
       data.transits && state.overlay ? card(`Transits on ${data.transits.date}`, transitTable(data.transits)) : null,
     ];
   }
@@ -891,10 +892,10 @@
       return h("details", { class: isCur ? "cur" : "", open: isCur }, h("summary", null, label), n.sub.map(x => node(x, depth + 1)));
     };
     return h("div", { class: "dasha-tree" },
-      h("p", { class: "small muted" }, `Birth nakshatra ${chart.dasha.birth_nakshatra}; first lord ${chart.dasha.first_lord}, balance ${chart.dasha.balance_years.toFixed(2)} years. ${chart.dasha.method}`),
+      h("p", { class: "small muted" }, `From ${chart.dasha.birth_nakshatra} nakshatra · ${chart.dasha.first_lord} balance ${chart.dasha.balance_years.toFixed(2)} yrs at birth`),
       chart.time.accuracy !== "exact" ? notice("warn", "Dasha dates depend on the Moon's exact degree and shift with birth time.") : null,
       chart.dasha.mahadashas.map(m => node(m, 0)),
-      h("p", { class: "small muted" }, "Levels: Mahadasha › Antardasha › Pratyantardasha."));
+      "");
   }
 
   // ------------------------------------------------------------ life river --
