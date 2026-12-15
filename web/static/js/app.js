@@ -1301,7 +1301,10 @@
           h("summary", null, `${title} (${list.length})`), list.length ? h("ul", null, list.map(factorRow)) : h("p", { class: "small muted" }, empty || "None."));
         const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantar" };
         const inRow = x => live && x.start <= rd && (!x.end || rd < x.end);
-        const rows = tl.rows.filter(x => x.start <= rB && (!x.end || x.end > rA));
+        const inWin = tl.rows.filter(x => x.start <= rB && (!x.end || x.end > rA));
+        // With a focus area chosen, show only events the engine marks relevant to that theme (row.relevant).
+        const focused = st.area !== "all";
+        const rows = focused && !st.allEv ? inWin.filter(x => x.relevant) : inWin;
         const save = () => {
           state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
@@ -1350,7 +1353,7 @@
               h("div", { class: "lr-ev-body" },
                 h("div", { class: "lr-ev-title" }, h("span", { class: "lr-ev-kind" }, kindOf(x)),
                   h("b", null, x.type === "transit" ? x.title : x.title.replace(/ period$/, "")), now ? h("span", { class: "lr-sh-now" }, "Now") : ""),
-                x.insight ? h("p", { class: "lr-ev-head" }, h("span", { class: ["lr-tone", `t-${x.insight.tone}`] }, TONE[x.insight.tone]), x.insight.headline) : "",
+                x.insight ? h("p", { class: "lr-ev-head" }, h("span", { class: ["lr-ev-tone", `t-${x.insight.tone}`] }, TONE[x.insight.tone]), x.insight.headline) : "",
                 h("p", { class: "lr-ev-basis" }, x.basis, x.varga ? h("span", { class: "lr-ev-varga" }, ` · ${x.varga}`) : ""),
                 h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "" }, t))),
                 x.insight ? whyBox(x) : ""));
@@ -1359,14 +1362,18 @@
           return h("section", { class: "lr-sh" },
             h("div", { class: "lr-sh-head" },
               h("div", null, h("h3", null, "Key events", tip("Dates are calculated: Vimshottari sub-periods and Saturn, Jupiter and Rahu/Ketu sign changes. Themes are traditional house associations. Tap a bar to find its event.")),
-                h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit`),
+                focused ? "" : h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit`),
                   months >= 240 && D.b - D.a > 240 * 30.44 * 864e5 ? " · first 20 years shown" : ""))),
+            focused ? h("div", { class: "lr-ev-filter" },
+              h("span", { class: "small muted" }, st.allEv ? `All ${inWin.length} events` : `${rows.length} of ${inWin.length} events relevant to ${r.title}`,
+                tip(`An event is relevant when its planet rules, sits in or aspects the ${r.title} houses, is a significator of that area, or (for transits) moves through or aspects those houses.`)),
+              chip(st.allEv ? "Only relevant" : "Show all", false, () => { st.allEv = !st.allEv; render(); })) : "",
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
               h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"))) : "",
             rows.length ? h("ol", { class: "lr-ev-list" }, rows.map(evRow))
-              : h("p", { class: "muted" }, "No dasha or slow-planet changes in this window."),
+              : h("p", { class: "muted" }, focused && inWin.length ? `None of the ${inWin.length} changes in this window touch ${r.title} directly.` : "No dasha or slow-planet changes in this window."),
             "");
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
@@ -1402,7 +1409,7 @@
         h("div", { class: "row lr-focus-chips" }, h("span", { class: "lr-focus-l" }, "Focus", tip(st.area !== "all" && LR_THEME_NOTE[st.area] ? LR_THEME_NOTE[st.area]
             : `Filters the timeline, life areas and reading. With All areas, the timeline and reading follow ${focusArea ? state.meta.themes[st.theme] : "the main theme"}.`)),
           chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
-          L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; render(); }))),
+          L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; st.allEv = false; render(); }))),
         h("span", { class: "lr-wb-ref" }, h("span", { class: "small muted" }, "Houses from", tip("Lagna is the default with an exact birth time. Moon (Chandra Lagna) is steadier when birth time is uncertain and is the traditional frame for transits.")),
           chip("Lagna", st.ref === "lagna", () => { st.ref = "lagna"; render(); }, { disabled: !L.lagna_reliable }),
           chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); }))));
