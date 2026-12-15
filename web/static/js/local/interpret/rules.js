@@ -9,6 +9,16 @@ import * as kb from "./kb.js";
 import * as I from "./insight.js";
 import { fmtDate, MS_DAY, imod, pyFloatStr, truthy } from "../util.js";
 
+
+// Turns an engine dignity label into a readable clause, e.g. "friend's sign" -> ", in a friendly sign".
+function dignityPhrase(label) {
+  if (!label || label === "-") return "";
+  if (label === "own sign") return ", in its own sign";
+  if (label === "moolatrikona") return ", in its moolatrikona sign";
+  const rel = { "friend's sign": "a friendly sign", "neutral's sign": "a neutral sign", "enemy's sign": "an enemy's sign" }[label];
+  return rel ? `, in ${rel}` : `, ${label}`;
+}
+
 export const THEMES = {
   personality: { title: "Personality & temperament", houses: [1], karakas: ["Moon", "Sun"], varga: "D9",
     yoga_categories: ["Pancha Mahapurusha", "Moon-based"] },
@@ -415,8 +425,7 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
     const themes = themeList.filter((t) => intersects(t.houses, houses) || t.karakas.includes(lord)).map((t) => t.title);
     const row = { type: kind, start: a0, end: a1, lord, title: `${chain} period`,
       basis: `${lord} rules ${fr.owns[lord].join(", ") || "no houses"} and sits in the ` +
-        `${ordinal(fr.house_of[lord])} from the ${fr.label}, with dignity ` +
-        `${fr.P[lord].dignity.label}.`, themes };
+        `${ordinal(fr.house_of[lord])} from the ${fr.label}${dignityPhrase(fr.P[lord].dignity.label)}.`, themes };
     if (theme) {
       row.relevant = intersects(theme.houses, [...houses, ...aspected]) || theme.karakas.includes(lord);
       if (vk && !theme.varga_note) {

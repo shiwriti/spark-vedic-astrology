@@ -40,6 +40,18 @@ THEMES = {
 PARASHARI = "Parashari principle (BPHS tradition)"
 
 
+def _dignity_phrase(label):
+    """Turn an engine dignity label into a readable clause, e.g. "friend's sign" -> ", in a friendly sign"."""
+    if not label or label == "-":
+        return ""
+    if label == "own sign":
+        return ", in its own sign"
+    if label == "moolatrikona":
+        return ", in its moolatrikona sign"
+    rel = {"friend's sign": "a friendly sign", "neutral's sign": "a neutral sign", "enemy's sign": "an enemy's sign"}.get(label)
+    return f", in {rel}" if rel else f", {label}"
+
+
 def _f(kind, polarity, text, basis="", highlight=None, convention=None):
     return {"kind": kind, "polarity": polarity, "text": text, "basis": basis,
             "highlight": highlight or [], "convention": convention}
@@ -429,8 +441,8 @@ def timeline(chart: dict, ref: str, start: dt.datetime, months: int = 36, theme_
         themes = [t["title"] for t in THEMES.values() if set(t["houses"]) & set(houses) or lord in t["karakas"]]
         row = {"type": kind, "start": a0, "end": a1, "lord": lord, "title": f"{chain} period",
                "basis": f"{lord} rules {', '.join(map(str, fr['owns'][lord])) or 'no houses'} and sits in the "
-                        f"{ordinal(fr['house_of'][lord])} from the {fr['label']}, with dignity "
-                        f"{fr['P'][lord]['dignity']['label']}.", "themes": themes}
+                        f"{ordinal(fr['house_of'][lord])} from the {fr['label']}"
+                        f"{_dignity_phrase(fr['P'][lord]['dignity']['label'])}.", "themes": themes}
         if theme:
             row["relevant"] = bool(set(theme["houses"]) & (set(houses) | set(aspected))) or lord in theme["karakas"]
             if vk and not theme.get("varga_note"):

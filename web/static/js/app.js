@@ -1810,10 +1810,8 @@
         tile("📜", "Rooted in tradition", "We follow classical Parashari principles and name the convention whenever schools differ."),
         tile("🪷", "Reflection, not fear", "Astrology here is a lens for self-understanding and timing. We avoid alarming claims and guaranteed outcomes."),
         tile("🔒", "Your data stays yours", "Charts are calculated in your browser. Birth details are kept private and can be exported or deleted at any time.")),
-      h("h2", null, "Our astrologers"),
+      h("h2", null, "Our astrologer"),
       h("div", { class: "astrologers" },
-        person("Shiwangi Vedashree", "SV", "Vedic astrologer",
-          "Guides readings with warmth and clarity, helping you connect chart patterns to everyday choices."),
         person("Acharya Vayu Vedant", "AV", "Acharya · Vedic astrologer",
           "Brings a teacher's eye to the classical texts, explaining dashas, yogas and divisional charts step by step.")),
       h("div", { class: "card about-cta" },
@@ -1832,7 +1830,7 @@
       h("h1", null, "Contact us"),
       h("div", { class: "card about-hero" },
         h("p", { class: "mantra" }, "Om Ganeshaya Namaha"),
-        h("p", null, "Have a question about your chart, a suggestion for the app, or want to reach our astrologers, Shiwangi Vedashree and Acharya Vayu Vedant? Write to us and we'll get back to you."),
+        h("p", null, "Have a question about your chart, a suggestion for the app, or want to reach our astrologer, Acharya Vayu Vedant? Write to us and we'll get back to you."),
         btn,
         h("p", { class: "small muted" }, "Opens your email app. Please don't email sensitive personal details you aren't comfortable sharing.")));
   }

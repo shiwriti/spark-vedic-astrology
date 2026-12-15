@@ -1096,3 +1096,7 @@ h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 .lr-sh-seg.on { box-shadow: 0 0 0 2px #fff7ed, 0 0 0 4px #7c2d12; }
 @media (max-width: 760px) { .lr-sh-lanes { --ln: 80px; } .lr-sh-ln { font-size: .58rem; letter-spacing: .02em; } }
 .lr-d-act { justify-content: center; flex-wrap: wrap; }
+
+/* The page-entry animation leaves a transform on each top-level section, so a later card would paint over an open picker. */
+main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
+.lr-areas-head { margin-top: 2rem; }
