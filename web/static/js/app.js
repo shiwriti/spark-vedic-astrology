@@ -1247,11 +1247,11 @@
       st.deep = st.deep || {};
       const months = Math.max(1, Math.min(60, Math.ceil((Math.max(D.b, D.a + 864e5) - Math.max(B, D.a)) / (30.44 * 864e5))));
       const q = `theme=${st.theme}&ref=${st.ref}`;
-      const kI = `i|${q}|${rd}`, kT = `t|${q}|${rA}|${months}|${st.tlPD ? 1 : 0}`;
+      const kI = `i|${q}|${rd}`, kT = `t|${q}|${rA}|${months}`;
       const tok = (st.chartTok = (st.chartTok || 0) + 1);
       Promise.all([getChart(rd),
         st.deep[kI] || api(`/api/profiles/${state.pid}/interpret?${q}&date=${rd}`).then(r => (st.deep[kI] = r)),
-        st.deep[kT] || api(`/api/profiles/${state.pid}/timeline?${q}&date=${rA}&months=${months}${st.tlPD ? "&pd=1" : ""}`).then(r => (st.deep[kT] = r))])
+        st.deep[kT] || api(`/api/profiles/${state.pid}/timeline?${q}&date=${rA}&months=${months}&pd=1`).then(r => (st.deep[kT] = r))])
       .then(([data, r, tl]) => {
         if (tok !== st.chartTok) return;
         const C = data.chart;
@@ -1293,7 +1293,7 @@
           h("summary", null, `${title} (${list.length})`), list.length ? h("ul", null, list.map(factorRow)) : h("p", { class: "small muted" }, empty || "None."));
         const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantar" };
         const inRow = x => live && x.start <= rd && (!x.end || rd < x.end);
-        const rows = tl.rows.filter(x => (st.tlOnly ? x.relevant : true) && x.start <= rB && (!x.end || x.end > rA));
+        const rows = tl.rows.filter(x => x.start <= rB && (!x.end || x.end > rA));
         const save = () => {
           state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
@@ -1328,22 +1328,14 @@
           return h("section", { class: "lr-sh" },
             h("div", { class: "lr-sh-head" },
               h("div", null, h("h3", null, "Key events", tip("Dates are calculated: Vimshottari sub-periods and Saturn, Jupiter and Rahu/Ketu sign changes. Themes are traditional house associations. Tap a bar to find its event.")),
-                h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit${st.tlOnly ? ` · relevant to ${r.title}` : ""}`),
-                  months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " · first 5 years shown" : "")),
-            h("div", { class: "lr-sh-tools" },
-              h("div", { class: "lr-sh-tool" }, h("span", { class: "lr-focus-l" }, "Show"),
-                h("div", { class: "lr-seg" },
-                  chip(`${r.title.split(" ")[0]} only`, !!st.tlOnly, () => { st.tlOnly = true; render(); }),
-                  chip("All changes", !st.tlOnly, () => { st.tlOnly = false; render(); }))),
-              h("div", { class: "lr-sh-tool" }, h("span", { class: "lr-focus-l" }, "Detail"),
-                chip(st.tlPD ? "✓ Pratyantar" : "+ Pratyantar", !!st.tlPD, () => { st.tlPD = !st.tlPD; render(); }),
-                tip("Adds pratyantar dashas: third-level sub-periods lasting weeks to months.")))),
+                h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit`),
+                  months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " · first 5 years shown" : ""))),
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
               h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"))) : "",
             rows.length ? h("ol", { class: "lr-ev-list" }, rows.map(evRow))
-              : h("p", { class: "muted" }, st.tlOnly ? `Nothing in this window touches ${r.title} directly. Try "All changes".` : "No dasha or slow-planet changes in this window."),
+              : h("p", { class: "muted" }, "No dasha or slow-planet changes in this window."),
             "");
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
