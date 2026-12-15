@@ -884,7 +884,8 @@ main.wide { max-width: 1400px; }
 .lr-step { display: inline-flex; align-items: center; gap: .6rem; min-width: 0; max-width: 48%; padding: .5rem .9rem; border-radius: 14px;
   border: 1px solid var(--line, rgba(120, 70, 30, .25)); background: var(--card2, rgba(255, 255, 255, .5)); color: inherit; cursor: pointer; text-align: left; font: inherit; }
 .lr-step.next { text-align: right; justify-content: flex-end; }
-.lr-steps { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+.lr-steps { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2.4fr) minmax(150px, 1fr); align-items: center; }
+.lr-steps > .lr-step { min-width: 0; max-width: 100%; }
 .lr-step { max-width: none; justify-self: start; }
 .lr-step.next { justify-self: end; }
 .lr-cur { display: flex; align-items: center; gap: .8rem; text-align: center; min-width: 0; padding: .5rem 1.4rem; border-radius: 14px;
