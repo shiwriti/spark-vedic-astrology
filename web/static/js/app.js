@@ -1413,11 +1413,9 @@
     }
 
     return h("div", { class: "life" },
+      h("h1", { class: "page-title" }, "जीवन धारा · River of Life"),
       h("section", { class: "lr-band" },
-        h("div", { class: "lr-top" },
-          h("div", null, h("p", { class: "lr-eyebrow" }, "जीवन धारा · River of Life"),
-            h("h1", { class: "lr-title" }, "Your river of time")),
-          zoomSlot),
+        h("div", { class: "lr-top" }, zoomSlot),
         riverSlot,
         h("div", { class: "lr-legend" },
           h("span", null, h("i", { class: "lg ring" }), "Mahadasha change (major)"), h("span", null, h("i", { class: "lg ad" }), "Antardasha (minor)"),
