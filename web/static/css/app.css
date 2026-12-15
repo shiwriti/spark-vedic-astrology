@@ -1034,3 +1034,15 @@ main.wide { max-width: 1400px; }
 .tip-bubble { position: fixed; z-index: 1000; max-width: min(300px, calc(100vw - 16px)); padding: .5rem .7rem; border-radius: 10px; background: #2b1a10; color: #fbeedd; font: 400 .8rem/1.45 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); opacity: 0; pointer-events: none; transition: opacity .12s; }
 .tip-bubble.on { opacity: 1; }
 @media (hover: none) { .tip, .tip-bubble { display: none !important; } }
+
+/* Per-page illustrated banners (static SVG art, see static/img/scenes) */
+.scene { height: clamp(140px, 22vw, 300px); border-radius: 18px; margin: 0 0 1.2rem;
+  background: #1a1030 center / cover no-repeat; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  border: 1px solid rgba(255,255,255,.08); }
+.scene-home { background-image: url("/static/img/scenes/home.svg"); }
+.scene-charts { background-image: url("/static/img/scenes/charts.svg"); }
+.scene-life { background-image: url("/static/img/scenes/life.svg"); }
+.scene-panchang { background-image: url("/static/img/scenes/panchang.svg"); }
+.scene-navagraha { background-image: url("/static/img/scenes/navagraha.svg"); }
+.scene-journal { background-image: url("/static/img/scenes/journal.svg"); }
+@media (max-width: 600px) { .scene { height: 150px; border-radius: 12px; } }

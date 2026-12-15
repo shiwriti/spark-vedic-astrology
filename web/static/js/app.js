@@ -365,6 +365,14 @@
 
   // --------------------------------------------------------------- router --
   const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods };
+  const SCENES = {
+    dashboard: ["home", "Saptarishi over a riverside ashram at twilight"],
+    charts: ["charts", "A jyotishi's desk with a hand-drawn kundali"],
+    life: ["life", "A river flowing from dawn mountains to a moonlit sea"],
+    panchang: ["panchang", "Temple gopuram beneath an arc of moon phases"],
+    graha: ["navagraha", "The nine grahas above a navagraha shrine"],
+    journal: ["journal", "A journal open on a desk beside a moonlit window"],
+  };
   async function route() {
     const parts = (location.hash.replace(/^#\//, "") || "dashboard").split("/");
     if (parts[0] === "predictions") parts[0] = "life";  // old links
@@ -377,6 +385,7 @@
       const out = await routes[name](parts.slice(1));
       if (document.body.classList.contains("locked")) return;
       clear(view);
+      if (SCENES[name]) view.appendChild(h("div", { class: "scene scene-" + SCENES[name][0], role: "img", "aria-label": SCENES[name][1] }));
       [].concat(out).forEach(n => n && view.appendChild(n));
     } catch (e) {
       if (document.body.classList.contains("locked")) return;  // sign-in screen already shown
