@@ -214,7 +214,7 @@ export function life_river(chart, settings, birthUtc, nowUtc, years = 100) {
     saturn: { natal_sign: SIGNS[natal.Saturn], sade_sati: sade, ashtama, kantaka, returns: ret(sat, natal.Saturn, 14 * YEAR) },
     jupiter: { natal_sign: SIGNS[natal.Jupiter], returns: ret(jup, natal.Jupiter, 6 * YEAR) },
     rahu: { natal_sign: SIGNS[natal.Rahu], returns: ret(rah, natal.Rahu, 9 * YEAR) },
-    areas: AREAS.map(({ id, icon, title, houses, karakas, note }) => ({ id, icon, title, houses, karakas, note: note || null })),
+    areas: AREAS.map(({ id, icon, title, houses, karakas, note, words }) => ({ id, icon, title, houses, karakas, note: note || null, words })),
     readings: readings(chart),
     method: [
       `Vimshottari from the Moon's nakshatra (year = ${settings.dasha_year_days} days); the first period is shown from birth.`,

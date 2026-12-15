@@ -920,6 +920,10 @@
     love: ["D9", "Navamsa D9", "marriage and partnership"] };
   // Life River area -> reading theme (rules.THEMES).
   const LR_THEME = { career: "career", love: "relationships", money: "finances", home: "education", wellbeing: "personality", spirit: "growth" };
+  // One vocabulary for life areas on this page: the focus-chip names.
+  const LR_NAME = { career: ["💼", "Career"], love: ["💞", "Love"], money: ["🪙", "Money"], home: ["🏡", "Home"], wellbeing: ["🌿", "Wellbeing"], spirit: ["🕉", "Spirit"] };
+  const areaOfTheme = t => Object.keys(LR_THEME).find(a => LR_THEME[a] === t || (state.meta.themes || {})[LR_THEME[a]] === t);
+  const areaName = (t, icon) => { const a = areaOfTheme(t); return a ? (icon ? LR_NAME[a].join(" ") : LR_NAME[a][1]) : t; };
   const LR_THEME_NOTE = { home: "There is no separate home theme yet; this uses its closest one, Education & learning (4th and 5th houses).",
     wellbeing: "Uses the Personality & temperament theme (1st house), which covers vitality and outlook — not health." };
   async function lifePage() {
@@ -1159,7 +1163,7 @@
       const name = id => L.areas.find(a => a.id === id).title.split(" ")[0].replace("&", "").toLowerCase();
       let t = act.length ? `${md} activates ${act.map(r => name(r.area)).join(", ")} in this chart` : `${md} has no direct links to the six life areas, so transits and sub-periods matter more`;
       const bg = rm.filter(r => r.tone === "background").map(r => name(r.area));
-      if (act.length && bg.length) t += `, while ${bg.join(", ")} sit more in the background`;
+      if (act.length && bg.length) t += `, while ${bg.join(", ")} ${bg.length === 1 ? "sits" : "sit"} more in the background`;
       t += ".";
       if (ad && ad !== md) {
         const ra = R[ad].filter(r => r.tone !== "background").map(r => name(r.area));
@@ -1355,7 +1359,7 @@
                   h("b", null, x.type === "transit" ? x.title : x.title.replace(/ period$/, "")), now ? h("span", { class: "lr-sh-now" }, "Now") : ""),
                 x.insight ? h("p", { class: "lr-ev-head" }, h("span", { class: ["lr-ev-tone", `t-${x.insight.tone}`] }, TONE[x.insight.tone]), x.insight.headline) : "",
                 h("p", { class: "lr-ev-basis" }, x.basis, x.varga ? h("span", { class: "lr-ev-varga" }, ` · ${x.varga}`) : ""),
-                h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "" }, t))),
+                h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "", title: t }, areaName(t, true)))),
                 x.insight ? whyBox(x) : ""));
           };
           const nD = rows.filter(x => x.type !== "transit").length;
@@ -1365,15 +1369,15 @@
                 focused ? "" : h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit`),
                   months >= 240 && D.b - D.a > 240 * 30.44 * 864e5 ? " · first 20 years shown" : ""))),
             focused ? h("div", { class: "lr-ev-filter" },
-              h("span", { class: "small muted" }, st.allEv ? `All ${inWin.length} events` : `${rows.length} of ${inWin.length} events relevant to ${r.title}`,
-                tip(`An event is relevant when its planet rules, sits in or aspects the ${r.title} houses, is a significator of that area, or (for transits) moves through or aspects those houses.`)),
+              h("span", { class: "small muted" }, st.allEv ? `All ${inWin.length} events` : `${rows.length} of ${inWin.length} events relevant to ${areaName(r.title)}`,
+                tip(`An event is relevant when its planet rules, sits in or aspects the ${areaName(r.title)} houses, is a significator of that area, or (for transits) moves through or aspects those houses.`)),
               chip(st.allEv ? "Only relevant" : "Show all", false, () => { st.allEv = !st.allEv; render(); })) : "",
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
               h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"))) : "",
             rows.length ? h("ol", { class: "lr-ev-list" }, rows.map(evRow))
-              : h("p", { class: "muted" }, focused && inWin.length ? `None of the ${inWin.length} changes in this window touch ${r.title} directly.` : "No dasha or slow-planet changes in this window."),
+              : h("p", { class: "muted" }, focused && inWin.length ? `None of the ${inWin.length} changes in this window touch ${areaName(r.title)} directly.` : "No dasha or slow-planet changes in this window."),
             "");
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
@@ -1384,7 +1388,7 @@
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
               h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))))));
         clear(readSlot).append(h("section", { class: "card lr-wb" },
-          h("div", { class: "lr-charts-head" }, h("div", null, h("h2", null, "Charts & reading", tip(`${r.title} · ${D.title} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`)))),
+          h("div", { class: "lr-charts-head" }, h("div", null, h("h2", null, "Charts & reading", tip(`${areaName(r.title)} · ${D.title} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`)))),
           h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart", tip("★ = the chart traditionally used for this theme. Tap any factor in the reading to light it up on the charts; tap again to return to the period lords.")),
             vopts.map(k => chip(`${k} ${vInfo(k).name.split(" (")[0]}${k === r.varga ? " ★" : ""}`, st.chart2 === k, () => { st.chart2 = k; draw(); readSlot.querySelectorAll(".lr-wb-vopts .chip").forEach((c, i) => c.classList.toggle("on", vopts[i] === k)); })),
             h("a", { class: "btn small", href: "#/charts", onclick: () => { state.chartView = st.chart2; state.chartHL = lordHL; } }, "All charts →")),
@@ -1407,9 +1411,9 @@
       const focusArea = st.area !== "all" ? st.area : Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme);
       clear(focusSlot).append(h("div", { class: "lr-focus", role: "group", "aria-label": "Focus" },
         h("div", { class: "row lr-focus-chips" }, h("span", { class: "lr-focus-l" }, "Focus", tip(st.area !== "all" && LR_THEME_NOTE[st.area] ? LR_THEME_NOTE[st.area]
-            : `Filters the timeline, life areas and reading. With All areas, the timeline and reading follow ${focusArea ? state.meta.themes[st.theme] : "the main theme"}.`)),
+            : `Filters the timeline, life areas and reading. With All areas, the timeline and reading follow ${focusArea ? LR_NAME[focusArea][1] : "the main theme"}.`)),
           chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
-          L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; st.allEv = false; render(); }))),
+          L.areas.map(x => chip(LR_NAME[x.id].join(" "), st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; st.allEv = false; render(); }))),
         h("span", { class: "lr-wb-ref" }, h("span", { class: "small muted" }, "Houses from", tip("Lagna is the default with an exact birth time. Moon (Chandra Lagna) is steadier when birth time is uncertain and is the traditional frame for transits.")),
           chip("Lagna", st.ref === "lagna", () => { st.ref = "lagna"; render(); }, { disabled: !L.lagna_reliable }),
           chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); }))));
@@ -1420,7 +1424,7 @@
           const rm = R[md.lord].find(r => r.area === x.id), ra = ad && ad.lord !== md.lord ? R[ad.lord].find(r => r.area === x.id) : null;
           return h("article", { class: ["lr-area", "tone-" + rm.tone] },
             h("div", { class: "lr-a-head" }, h("span", { class: "lr-a-ic", "aria-hidden": "true" }, x.icon),
-              h("div", null, h("h3", null, x.title, x.note ? tip(x.note) : ""), h("span", { class: "lr-tone" }, rm.tone_label, ra ? ` · ${ad.lord}: ${ra.tone_label.toLowerCase()}` : ""))),
+              h("div", null, h("h3", null, LR_NAME[x.id][1], tip(`${x.title}: ${x.words}.${x.note ? " " + x.note : ""}`)), h("span", { class: "lr-tone" }, rm.tone_label, ra ? ` · ${ad.lord}: ${ra.tone_label.toLowerCase()}` : ""))),
             h("p", null, rm.text),
             ra && ra.tone !== "background" ? h("p", { class: "small" }, h("strong", null, `${ad.lord} sub-period: `), ra.text) : null,
             h("button", { class: "lr-deep-b", onclick: () => { st.theme = LR_THEME[x.id]; st.tokens = null; render(); toWb(); } }, "Why? ↓"));
