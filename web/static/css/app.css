@@ -1084,8 +1084,7 @@ h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 .lr-ev-focus-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; }
 .lr-ev-focus .lr-ref-chips { margin-left: auto; padding-left: .8rem; border-left: 1px solid var(--line); }
 @media (max-width: 640px) { .lr-ev-focus .lr-ref-chips { margin-left: 0; padding-left: 0; border-left: 0; } }
-/* Key-events lanes: bars take their graha's traditional colour (Sun copper, Moon pearl, Mars red, Mercury green,
-   Jupiter yellow-gold, Venus pale rose, Saturn deep blue, Rahu smoke, Ketu earthen grey). */
+/* Key-events lanes: dasha bars use the graha's colour; transit bars use the sign's colour so each sign change is visible. */
 .lr-sh-ln { font-family: var(--serif, "Cormorant Garamond", Georgia, serif); font-size: .8rem; font-weight: 700; letter-spacing: .06em; opacity: 1; color: #7c2d12; }
 .lr-sh-track { height: 24px; }
 .lr-sh-seg { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: .74rem; font-weight: 600; letter-spacing: .02em; line-height: 18px; border-radius: 7px; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); border: 1px solid rgba(0, 0, 0, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
@@ -1093,11 +1092,24 @@ h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 .lr-sh-seg.pl-Moon    { background: linear-gradient(#f8fafc, #dbe3ec); color: #334155; text-shadow: none; border-color: #b8c4d2; }
 .lr-sh-seg.pl-Mars    { background: linear-gradient(#dc2626, #a51c1c); color: #fff; }
 .lr-sh-seg.pl-Mercury { background: linear-gradient(#22a052, #15703a); color: #fff; }
-.lr-sh-seg.pl-Jupiter { background: linear-gradient(#facc15, #e0a800); color: #3f2a00; text-shadow: none; }
+.lr-sh-seg.pl-Jupiter { background: linear-gradient(#8250c4, #5f3496); color: #fff; }
 .lr-sh-seg.pl-Venus   { background: linear-gradient(#fdf2f8, #f5cfe2); color: #831843; text-shadow: none; border-color: #e7a9c7; }
 .lr-sh-seg.pl-Saturn  { background: linear-gradient(#2f4a9a, #1e2f6b); color: #fff; }
 .lr-sh-seg.pl-Rahu    { background: linear-gradient(#5b6575, #3a414d); color: #fff; }
 .lr-sh-seg.pl-Ketu    { background: linear-gradient(#93785e, #6b5440); color: #fff; }
+.lr-sh-seg[class*=" sg-"] { background: linear-gradient(rgba(255, 255, 255, .14), rgba(0, 0, 0, .12)), var(--c); color: #fff; }
+.lr-sh-seg.sg-Aries { --c: #c0392b; }
+.lr-sh-seg.sg-Taurus { --c: #2f855a; }
+.lr-sh-seg.sg-Gemini { --c: #0d9488; }
+.lr-sh-seg.sg-Cancer { --c: #4a7bb7; }
+.lr-sh-seg.sg-Leo { --c: #d9631e; }
+.lr-sh-seg.sg-Virgo { --c: #6b7f2a; }
+.lr-sh-seg.sg-Libra { --c: #be5a83; }
+.lr-sh-seg.sg-Scorpio { --c: #8b1e3f; }
+.lr-sh-seg.sg-Sagittarius { --c: #7c4dbd; }
+.lr-sh-seg.sg-Capricorn { --c: #5c5148; }
+.lr-sh-seg.sg-Aquarius { --c: #1e56c2; }
+.lr-sh-seg.sg-Pisces { --c: #4f5bd5; }
 @media (max-width: 760px) { .lr-sh-ln { font-size: .64rem; } .lr-sh-seg { font-size: .62rem; } }
 .lr-sh-lanes { --ln: 112px; }
 .lr-sh-seg.on { box-shadow: 0 0 0 2px #fff7ed, 0 0 0 4px #7c2d12; }

@@ -1601,12 +1601,13 @@
             if (y % ys === 0 && pct(y + "-01-01") > 7 && pct(y + "-01-01") < 93) yrs.push(y);
           const lanes = [["Antardasha", rows.filter(x => x.type === "dasha")], ["Pratyantar", rows.filter(x => x.type === "sub-period")],
             ...["Saturn", "Jupiter", "Rahu"].map(pl => [pl, rows.filter(x => x.type === "transit" && x.lord === pl)])].filter(([, l]) => l.length);
-          const seg = x => h("button", { class: ["lr-sh-seg", `t-${x.type}`, /^[A-Z][a-z]+$/.test(x.lord || "") ? `pl-${x.lord}` : "", inRow(x) ? "on" : ""],
+          const signOf = x => x.title.split(" (")[0].replace(/^\w+ enters /, "");
+          const seg = x => h("button", { class: ["lr-sh-seg", `t-${x.type}`, x.type === "transit" ? `sg-${signOf(x)}` : /^[A-Z][a-z]+$/.test(x.lord || "") ? `pl-${x.lord}` : "", inRow(x) ? "on" : ""],
             style: `left:${pct(x.start)}%;width:${Math.max(.8, pct(x.end) - pct(x.start))}%`,
             title: `${x.title} · ${dmy(x.start)}${x.end ? " → " + dmy(x.end) : ""}`, onclick: () => {
               const el = chartsSlot.querySelector(`[data-ev="${rows.indexOf(x)}"]`);
               if (el) { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); } } },
-            x.type === "transit" ? x.title.split(" (")[0].replace(/^\w+ enters /, "") : x.lord);
+            x.type === "transit" ? signOf(x) : x.lord);
           const mark = (d, cls, label) => d >= rA && d <= rB ? h("span", { class: ["lr-sh-mark", cls], style: `left:${pct(d)}%` }, h("i", null, label)) : "";
           const today = isoD(NOW);
           const evRow = (x, i) => {
