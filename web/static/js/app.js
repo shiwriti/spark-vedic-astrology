@@ -1393,7 +1393,7 @@
               : h("p", { class: "muted" }, focused && inWin.length ? `None of the ${inWin.length} changes in this window touch ${areaName(r.title)} directly.` : "No dasha or slow-planet changes in this window."),
             "");
         };
-        clear(chartsSlot).append(h("section", { class: "card lr-wb" },
+        clear(chartsSlot).append(h("section", { class: "card lr-wb lr-evp" },
           h("div", { class: "lr-charts-head" },
             h("div", null, h("h2", null, "Events in this period"), h("p", { class: "small muted lr-wb-span" }, `${dmy(rA)} → ${dmy(rB)}`,
               tip(`The period selected on the river. Dasha cards show what runs ${live ? "today" : "at its start"}. Key events cover the whole window.`)))),

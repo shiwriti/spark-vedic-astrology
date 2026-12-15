@@ -1116,3 +1116,9 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .lr-note p { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--ink); }
 .lr-note.reading p { font-style: italic; }
 @media (max-width: 760px) { .lr-notes { grid-template-columns: 1fr; } }
+
+/* Events in this period: centre the window dates and the running dasha pills */
+.lr-evp .lr-charts-head > div { width: 100%; }
+.lr-evp .lr-wb-span { text-align: center; margin-top: .35rem; }
+.lr-evp .lr-wb-period { justify-content: center; }
+.lr-evp .lr-wb-pl { align-items: center; text-align: center; }
