@@ -969,7 +969,10 @@
       const t = selRange(sel)[0];
       return [[...EV].reverse().find(e => e.t < t), EV.find(e => e.t > t)];
     };
-    const select = sel => {
+    const selKey = sel => JSON.stringify({ ...sel, scroll: undefined });
+    // keepBack: an overlap chip was clicked, so the period we came from stays in the overlap row for swapping back.
+    const select = (sel, keepBack) => {
+      if (!keepBack) st.ovBack = null;
       st.sel = sel; st.tokens = null;
       const [a, b] = selRange(sel);
       st.center = (a + b) / 2;
@@ -1195,7 +1198,13 @@
       st.ref = L.lagna_reliable ? (st.ref || "lagna") : "moon";
       const toWb = () => readSlot.scrollIntoView({ behavior: "smooth", block: "start" });
       const md = D.mdI >= 0 ? MD[D.mdI] : null, ad = md && D.adJ !== null && D.adJ >= 0 ? md.ads[D.adJ] : null;
-      const ov = overlaps(D.a, D.b);
+      const curKey = selKey(st.sel);
+      if (st.ovBack && selKey(st.ovBack.sel) === curKey) st.ovBack = null;
+      const ovRaw = overlaps(D.a, D.b);
+      const back = st.ovBack && (ovRaw.find(o => selKey(o.sel) === selKey(st.ovBack.sel)) || st.ovBack);
+      const ov = [...(back ? [back] : []), ...ovRaw]
+        .filter((o, i, arr) => selKey(o.sel) !== curKey && arr.findIndex(x => selKey(x.sel) === selKey(o.sel)) === i);
+      const swapTo = o => { st.ovBack = { sel: { ...st.sel, scroll: false }, label: D.title }; select({ ...o.sel, scroll: false }, true); };
       const syn = md ? synthesis(md.lord, ad ? ad.lord : null) : "";
       const journal = () => {
         state.journalDraft = { title: `River of Life: ${D.title}`,
@@ -1222,7 +1231,7 @@
               h("h2", null, D.title),
               h("em", null, D.b > D.a ? span(new Date(D.a).toISOString().slice(0, 10), new Date(D.b).toISOString().slice(0, 10)) : dmy(new Date(D.a).toISOString().slice(0, 10)), " · ", D.ages),
               ov.length ? h("div", { class: "lr-ov" }, h("span", null, "Overlaps"),
-                ov.map(o => h("button", { class: "chip", onclick: () => select({ ...o.sel, scroll: false }) }, o.label))) : "")),
+                ov.map(o => h("button", { class: "chip", onclick: () => swapTo(o) }, o.label))) : "")),
           step(nx, "next")),
         h("p", null, badge("fact", "calculated dates"), " ", D.lead),
         syn ? h("p", null, badge("synthesis"), " ", syn) : null,
