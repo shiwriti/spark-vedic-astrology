@@ -6,8 +6,8 @@ explains every result, and teaches Jyotish using your own chart.
 ## How it's built
 - **`web/`** — static site. All calculations run **in the browser**: Swiss Ephemeris compiled to WebAssembly
   (`web/static/vendor/swisseph`) plus a JS port of the engine (`web/static/js/local`). Birth data is never sent anywhere for calculation.
-- **`functions/api/`** — Cloudflare Pages Functions: single-user password login + storage of profiles, journal,
-  lesson progress and flashcards in **Cloudflare D1** (SQLite). Schema in `migrations/`.
+- **`functions/api/`** — Cloudflare Pages Functions: username and password accounts, each with its own profiles, journal,
+  lesson progress and flashcards, stored in **Cloudflare D1** (SQLite). Schema in `migrations/`.
 - **`app/`** — the original Python/Flask engine. It is the reference implementation: `tests-js/` checks the browser
   engine against golden outputs generated from it (`.venv/bin/python scripts/make_golden.py`).
 
@@ -18,7 +18,7 @@ Requires Node 20+.
 ```sh
 npm install
 npm run db:migrate:local
-npm run set-password:local      # prompts for a password (10+ chars)
+npm run set-password:local      # creates the first (admin) account: asks for a username and password
 npm run dev                     # http://localhost:8788
 npm test                        # browser-engine parity tests
 .venv/bin/python -m pytest -q   # reference engine tests
@@ -41,12 +41,18 @@ One-time setup:
 After that, **every `git push` to `main` redeploys automatically**; other branches get preview URLs.
 If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushing.
 
-### Login & security
+### Accounts, login & security
+- Each account has its own profiles, journal, lesson progress and flashcards. The server scopes every query to the
+  signed-in account, so one account can't read or change another's data.
+- Admins add accounts, reset their passwords and delete them under **Accounts** in the top menu. There is no public sign-up.
+- From the command line: `npm run set-password:remote -- --user=NAME` creates the account or resets its password
+  (add `--admin` to make it an admin). The very first account is always an admin.
 - Your password never leaves the browser: it is stretched with scrypt (N=2^15) locally and the server stores only
   SHA-256 of the result (the free plan allows ~10 ms CPU per request, too little for server-side scrypt).
 - Sign-in locks for 15 minutes after 5 failures per IP. Sessions: random token in a `__Host-` HttpOnly, Secure,
   SameSite=Strict cookie ("keep me signed in" = 14 days, otherwise 12 hours). Writes need a CSRF token and same-origin `Origin`.
-- Forgot the password? `npm run set-password:remote` (also signs out every session). Change it under **Privacy & password**.
+- Forgot a password? An admin can reset it under **Accounts**. If the admin forgets theirs, run
+  `npm run set-password:remote -- --user=NAME`. Either way that account's sessions are signed out. Change your own under **Privacy & password**.
 - Export / import (JSON, including exports from the old desktop version) and delete-all are under **Privacy & password**.
 
 ## What's in the MVP

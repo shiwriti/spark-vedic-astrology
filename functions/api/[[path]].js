@@ -1,14 +1,18 @@
 /* Spark Vedic Astrology — storage + auth API (Cloudflare Pages Functions, D1/SQLite).
  *
  * All astrology calculations run in the browser (web/static/js/local). This API only stores
- * profiles, journal, learning progress and flashcard state for a single owner, behind a password.
+ * profiles, journal, learning progress and flashcard state. Several accounts can sign in; every query is
+ * scoped to the signed-in user, so one account never sees another's data. Only admins can create, reset
+ * or delete accounts (the first admin is created with: npm run set-password:remote).
  *
  * Security:
  *  - Password: scrypt (N=2^15, r=8, p=1, 16-byte salt) is computed in the browser (the free Workers
  *    plan allows only 10 ms CPU per request). The server stores only SHA-256 of the scrypt output, so a
  *    leaked database still requires a full scrypt per guess. Failed sign-ins are throttled per client.
+ *  - Unknown usernames get a stable fake salt (HMAC of the name), so the sign-in form does not reveal
+ *    which accounts exist.
  *  - Sessions: random 256-bit token in a __Host- cookie (HttpOnly, Secure, SameSite=Strict); the DB keeps
- *    only its SHA-256. Changing the password rotates a credential version that signs out other sessions.
+ *    only its SHA-256. Changing a password rotates that user's credential version, signing out their sessions.
  *  - State-changing requests need a same-origin Origin header, JSON content type and (when signed in)
  *    the session-bound CSRF token.
  *  - Every SQL statement is parameterized; inputs are validated against allowlists and ranges.
@@ -88,6 +92,16 @@ function num(v, lo, hi, field) {
 function validTz(tz) {
   if (typeof tz !== "string" || tz.length > 64 || !/^[A-Za-z0-9_+\-/]+$/.test(tz)) return false;
   try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; }
+}
+const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,31}$/;
+function username(v) {
+  const u = typeof v === "string" ? v.trim().toLowerCase() : "";
+  if (!USERNAME_RE.test(u)) throw bad("Username must be 3 to 32 letters, digits, dots, dashes or underscores");
+  return u;
+}
+async function hmac(keyB64, msg) {
+  const key = await crypto.subtle.importKey("raw", unb64(keyB64), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(msg)));
 }
 const allowed = (opt, v) => (Array.isArray(opt) ? opt : Object.keys(opt)).includes(v);
 function normSettings(s) {
@@ -172,33 +186,33 @@ const PROFILE_FIELDS = ["name", "birth_date", "birth_time", "time_accuracy", "un
 
 const profileRow = r => (r ? { ...r, settings: JSON.parse(r.settings) } : null);
 const getAuth = async (db, key) => (await db.prepare("SELECT value FROM auth WHERE key = ?").bind(key).first("value")) ?? null;
-const setAuthStmt = (db, key, value) =>
-  db.prepare("INSERT INTO auth (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, value);
 
-async function listProfiles(db) {
-  const { results } = await db.prepare("SELECT * FROM profiles ORDER BY name COLLATE NOCASE").all();
-  return results.map(profileRow);
+const publicProfile = ({ user_id, ...p }) => p;
+async function listProfiles(db, uid) {
+  const { results } = await db.prepare("SELECT * FROM profiles WHERE user_id = ? ORDER BY name COLLATE NOCASE").bind(uid).all();
+  return results.map(r => publicProfile(profileRow(r)));
 }
-async function getProfile(db, pid) {
-  const p = profileRow(await db.prepare("SELECT * FROM profiles WHERE id = ?").bind(pid).first());
+async function getProfile(db, uid, pid) {
+  const p = profileRow(await db.prepare("SELECT * FROM profiles WHERE id = ? AND user_id = ?").bind(pid, uid).first());
   if (!p) throw new HttpError(404, "Not found");
-  return p;
+  return publicProfile(p);
 }
 const profileVals = p => PROFILE_FIELDS.map(f => (f === "settings" ? JSON.stringify(p.settings) : p[f]));
-const insertProfileStmt = (db, p, created = nowIso()) =>
-  db.prepare(`INSERT INTO profiles (${PROFILE_FIELDS.join(", ")}, created_at, updated_at) VALUES (${PROFILE_FIELDS.map(() => "?").join(", ")}, ?, ?)`)
-    .bind(...profileVals(p), created, nowIso());
+const insertProfileStmt = (db, uid, p, created = nowIso()) =>
+  db.prepare(`INSERT INTO profiles (${PROFILE_FIELDS.join(", ")}, user_id, created_at, updated_at) VALUES (${PROFILE_FIELDS.map(() => "?").join(", ")}, ?, ?, ?)`)
+    .bind(...profileVals(p), uid, created, nowIso());
 const insertEntryStmt = (db, pid, e, created = nowIso()) =>
   db.prepare("INSERT INTO journal (profile_id, created_at, title, prediction, basis, source, window_start, window_end, chart_snapshot) VALUES (?,?,?,?,?,?,?,?,?)")
     .bind(pid, created, e.title, e.prediction, e.basis, e.source, e.window_start, e.window_end, JSON.stringify(e.chart_snapshot));
 const insertOutcomeStmt = (db, jid, verdict, note, created = nowIso()) =>
   db.prepare("INSERT INTO outcomes (journal_id, created_at, verdict, note) VALUES (?,?,?,?)").bind(jid, created, verdict, note);
-const progressStmt = (db, lid, score, total, at = nowIso()) =>
-  db.prepare("INSERT INTO progress (lesson_id, completed_at, quiz_score, quiz_total) VALUES (?,?,?,?) ON CONFLICT(lesson_id) DO UPDATE SET " +
+const progressStmt = (db, uid, lid, score, total, at = nowIso()) =>
+  db.prepare("INSERT INTO progress (user_id, lesson_id, completed_at, quiz_score, quiz_total) VALUES (?,?,?,?,?) ON CONFLICT(user_id, lesson_id) DO UPDATE SET " +
     "completed_at = excluded.completed_at, quiz_score = COALESCE(excluded.quiz_score, quiz_score), quiz_total = COALESCE(excluded.quiz_total, quiz_total)")
-    .bind(lid, at, score, total);
-const cardStmt = (db, cid, box, due) =>
-  db.prepare("INSERT INTO cards (card_id, box, due) VALUES (?,?,?) ON CONFLICT(card_id) DO UPDATE SET box = excluded.box, due = excluded.due").bind(cid, box, due);
+    .bind(uid, lid, at, score, total);
+const cardStmt = (db, uid, cid, box, due) =>
+  db.prepare("INSERT INTO cards (user_id, card_id, box, due) VALUES (?,?,?,?) ON CONFLICT(user_id, card_id) DO UPDATE SET box = excluded.box, due = excluded.due")
+    .bind(uid, cid, box, due);
 
 async function listEntries(db, pid) {
   const { results } = await db.prepare("SELECT * FROM journal WHERE profile_id = ? ORDER BY created_at DESC, id DESC").bind(pid).all();
@@ -207,14 +221,23 @@ async function listEntries(db, pid) {
     "SELECT o.* FROM outcomes o JOIN journal j ON j.id = o.journal_id WHERE j.profile_id = ? ORDER BY o.id").bind(pid).all();
   return results.map(r => ({ ...r, chart_snapshot: JSON.parse(r.chart_snapshot), outcomes: outs.filter(o => o.journal_id === r.id) }));
 }
-async function progressMap(db) {
-  const { results } = await db.prepare("SELECT * FROM progress").all();
+async function progressMap(db, uid) {
+  const { results } = await db.prepare("SELECT lesson_id, completed_at, quiz_score, quiz_total FROM progress WHERE user_id = ?").bind(uid).all();
   return Object.fromEntries(results.map(r => [r.lesson_id, r]));
 }
-async function cardsMap(db) {
-  const { results } = await db.prepare("SELECT * FROM cards").all();
+async function cardsMap(db, uid) {
+  const { results } = await db.prepare("SELECT card_id, box, due FROM cards WHERE user_id = ?").bind(uid).all();
   return Object.fromEntries(results.map(r => [r.card_id, r]));
 }
+// Removes everything a user owns. Outcomes and journal go first so this works with or without FK cascades.
+const OWNED = "SELECT id FROM profiles WHERE user_id = ?";
+const userDataDeletes = (db, uid) => [
+  db.prepare(`DELETE FROM outcomes WHERE journal_id IN (SELECT id FROM journal WHERE profile_id IN (${OWNED}))`).bind(uid),
+  db.prepare(`DELETE FROM journal WHERE profile_id IN (${OWNED})`).bind(uid),
+  db.prepare("DELETE FROM profiles WHERE user_id = ?").bind(uid),
+  db.prepare("DELETE FROM progress WHERE user_id = ?").bind(uid),
+  db.prepare("DELETE FROM cards WHERE user_id = ?").bind(uid),
+];
 
 // --------------------------------------------------------------- sessions --
 function cookieValue(req, name) {
@@ -231,20 +254,18 @@ const clearCookie = () => `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict
 async function loadSession(req, db) {
   const token = cookieValue(req, COOKIE);
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-  const s = await db.prepare("SELECT * FROM sessions WHERE token_hash = ?").bind(hex(await sha256(token))).first();
-  if (!s || s.expires_at < nowS()) return null;
-  const version = await getAuth(db, "version");
-  return version && s.version === version ? s : null;
+  const s = await db.prepare("SELECT s.*, u.username, u.is_admin FROM sessions s JOIN users u ON u.id = s.user_id " +
+    "WHERE s.token_hash = ? AND s.version = u.version").bind(hex(await sha256(token))).first();
+  return !s || s.expires_at < nowS() ? null : s;
 }
 
-async function startSession(db, persistent) {
+async function startSession(db, user, persistent) {
   const token = randomB64url(32), csrf = randomB64url(32);
-  const version = await getAuth(db, "version");
   const ttl = persistent ? PERSIST_S : SHORT_S;
   await db.batch([
     db.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(nowS()),
-    db.prepare("INSERT INTO sessions (token_hash, csrf, version, persistent, expires_at) VALUES (?,?,?,?,?)")
-      .bind(hex(await sha256(token)), csrf, version, persistent ? 1 : 0, nowS() + ttl),
+    db.prepare("INSERT INTO sessions (token_hash, user_id, csrf, version, persistent, expires_at) VALUES (?,?,?,?,?,?)")
+      .bind(hex(await sha256(token)), user.id, csrf, user.version, persistent ? 1 : 0, nowS() + ttl),
   ]);
   return { csrf, cookie: setCookie(token, persistent ? ttl : null) };
 }
@@ -256,8 +277,18 @@ function parseStored(stored) {
   return { N: +parts[1], r: +parts[2], p: +parts[3], salt: parts[4], verifier: unb64(parts[5]) };
 }
 
-async function checkProof(db, proofB64) {
-  const st = parseStored(await getAuth(db, "password"));
+const getUser = (db, name) => db.prepare("SELECT * FROM users WHERE username = ?").bind(name).first();
+const getUserById = (db, id) => db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
+const storedCred = async c => `scrypt-c$${KDF.N}$${KDF.r}$${KDF.p}$${c.salt}$${b64(await sha256(c.proof))}`;
+
+// A stable per-name salt for unknown usernames, keyed by a random server secret created on first use.
+async function fakeSalt(db, name) {
+  await db.prepare("INSERT OR IGNORE INTO auth (key, value) VALUES ('pepper', ?)").bind(b64(crypto.getRandomValues(new Uint8Array(32)))).run();
+  return b64((await hmac(await getAuth(db, "pepper"), "salt:" + name)).slice(0, 16));
+}
+
+async function checkProof(user, proofB64) {
+  const st = parseStored(user && user.password);
   const proof = unb64(proofB64);
   if (!st || !st.verifier || !proof || proof.length !== 32) return false;
   return sameBytes(await sha256(proof), st.verifier);
@@ -283,14 +314,14 @@ async function recordFail(db, client) {
 }
 
 // ----------------------------------------------------------------- import --
-async function importAll(db, data) {
+async function importAll(db, uid, data) {
   if (!data || data.format !== "vedic-jyotish-app/1" || !Array.isArray(data.profiles)) throw bad("Not a Spark Vedic Astrology export file");
   if (data.profiles.length > 500) throw bad("Too many profiles in file");
   let profiles = 0, entries = 0;
   for (const raw of data.profiles) {
     const p = validateProfile(raw);
     const created = typeof raw.created_at === "string" && /^\d{4}-\d\d-\d\dT[\d:]+Z$/.test(raw.created_at) ? raw.created_at : nowIso();
-    const res = await insertProfileStmt(db, p, created).run();
+    const res = await insertProfileStmt(db, uid, p, created).run();
     const pid = res.meta.last_row_id;
     profiles++;
     const list = (data.journal && data.journal[String(raw.id)]) || [];
@@ -309,12 +340,12 @@ async function importAll(db, data) {
   }
   const stmts = [];
   for (const [lid, r] of Object.entries(data.progress || {})) {
-    if (LESSONS.has(lid) && r && typeof r === "object") stmts.push(progressStmt(db, lid, optInt(r.quiz_score), optInt(r.quiz_total)));
+    if (LESSONS.has(lid) && r && typeof r === "object") stmts.push(progressStmt(db, uid, lid, optInt(r.quiz_score), optInt(r.quiz_total)));
   }
   for (const [cid, r] of Object.entries(data.cards || {})) {
     if (CARDS.has(cid) && r && Number.isInteger(r.box) && r.box >= 1 && r.box <= 5) {
       let due; try { due = isoDate(r.due); } catch { due = utcToday(); }
-      stmts.push(cardStmt(db, cid, r.box, due));
+      stmts.push(cardStmt(db, uid, cid, r.box, due));
     }
   }
   if (stmts.length) await db.batch(stmts);
@@ -349,33 +380,38 @@ async function route(req, env) {
     const action = seg[1];
     if (method === "GET" && action === "status") {
       const s = await loadSession(req, db);
-      const hasPw = !!(await getAuth(db, "password"));
-      return json({ authenticated: !!s, setup_needed: !hasPw, setup_allowed: false, csrf: s ? s.csrf : null });
+      const hasUsers = !!(await db.prepare("SELECT 1 AS x FROM users LIMIT 1").first());
+      return json({ authenticated: !!s, setup_needed: !hasUsers, setup_allowed: false, csrf: s ? s.csrf : null,
+        user: s ? { username: s.username, is_admin: s.is_admin === 1 } : null });
     }
     if (method === "GET" && action === "params") {
-      const st = parseStored(await getAuth(db, "password"));
-      if (!st) throw new HttpError(409, "No password has been set yet.");
-      return json({ algo: "scrypt", N: st.N, r: st.r, p: st.p, salt: st.salt });
+      let name = "";
+      try { name = username(url.searchParams.get("u")); } catch { /* invalid names get a fake salt too */ name = "-"; }
+      const st = parseStored(name !== "-" ? (await getUser(db, name))?.password : null);
+      if (st) return json({ algo: "scrypt", N: st.N, r: st.r, p: st.p, salt: st.salt });
+      return json({ algo: "scrypt", ...KDF, salt: await fakeSalt(db, name) });
     }
     if (method === "POST" && action === "login") {
       const client = req.headers.get("CF-Connecting-IP") || "local";
       if (await throttled(db, client)) return json({ error: "Too many failed attempts. Try again in 15 minutes." }, 429);
       const d = await readJson(req);
-      if (!(await checkProof(db, d.proof))) {
+      let user = null;
+      try { user = await getUser(db, username(d.username)); } catch { user = null; }
+      if (!(await checkProof(user, d.proof))) {
         await recordFail(db, client);
         console.warn("failed sign-in attempt");
-        return json({ error: "Incorrect password." }, 401);
+        return json({ error: "Incorrect username or password." }, 401);
       }
       await db.prepare("DELETE FROM login_fails WHERE client = ?").bind(client).run();
-      const { csrf, cookie } = await startSession(db, d.remember === true);
-      return json({ ok: true, csrf }, 200, { "Set-Cookie": cookie });
+      const { csrf, cookie } = await startSession(db, user, d.remember === true);
+      return json({ ok: true, csrf, user: { username: user.username, is_admin: user.is_admin === 1 } }, 200, { "Set-Cookie": cookie });
     }
     if (method === "POST" && action === "logout") {
       const token = cookieValue(req, COOKIE);
       if (token && /^[A-Za-z0-9_-]{43}$/.test(token)) await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(hex(await sha256(token))).run();
       return json({ ok: true }, 200, { "Set-Cookie": clearCookie() });
     }
-    if (action === "setup") throw new HttpError(403, "Set the password with: npm run set-password:remote");
+    if (action === "setup") throw new HttpError(403, "Create the first account with: npm run set-password:remote");
   }
 
   // ---- everything below requires a session (+ CSRF for writes)
@@ -385,45 +421,85 @@ async function route(req, env) {
     const tok = enc.encode(req.headers.get("X-CSRF-Token") || "");
     if (!sameBytes(tok, enc.encode(session.csrf))) throw new HttpError(403, "Forbidden");
   }
+  const uid = session.user_id;
 
   if (seg[0] === "auth" && seg[1] === "password" && method === "POST") {
     const d = await readJson(req);
-    if (!(await checkProof(db, d.current_proof))) throw bad("Current password is incorrect.");
-    const c = newCredential(d.new);
-    const stored = `scrypt-c$${KDF.N}$${KDF.r}$${KDF.p}$${c.salt}$${b64(await sha256(c.proof))}`;
-    await db.batch([setAuthStmt(db, "password", stored), setAuthStmt(db, "version", randomB64url(16)),
-      db.prepare("DELETE FROM sessions")]);
-    const { csrf, cookie } = await startSession(db, session.persistent === 1);
+    const me = await getUserById(db, uid);
+    if (!(await checkProof(me, d.current_proof))) throw bad("Current password is incorrect.");
+    const version = randomB64url(16);
+    await db.batch([
+      db.prepare("UPDATE users SET password = ?, version = ? WHERE id = ?").bind(await storedCred(newCredential(d.new)), version, uid),
+      db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(uid)]);
+    const { csrf, cookie } = await startSession(db, { id: uid, version }, session.persistent === 1);
     return json({ ok: true, csrf }, 200, { "Set-Cookie": cookie });
+  }
+
+  // ---- account management (admins only)
+  if (seg[0] === "users") {
+    if (session.is_admin !== 1) throw new HttpError(403, "Only an admin can manage accounts.");
+    if (seg.length === 1 && method === "GET") {
+      const { results } = await db.prepare("SELECT u.id, u.username, u.is_admin, u.created_at, " +
+        "(SELECT COUNT(*) FROM profiles p WHERE p.user_id = u.id) AS profiles FROM users u ORDER BY u.username").all();
+      return json({ users: results.map(r => ({ ...r, is_admin: r.is_admin === 1, me: r.id === uid })) });
+    }
+    if (seg.length === 1 && method === "POST") {
+      const d = await readJson(req);
+      const name = username(d.username);
+      if (await getUser(db, name)) throw new HttpError(409, "That username is already taken.");
+      const r = await db.prepare("INSERT INTO users (username, password, version, is_admin, created_at) VALUES (?,?,?,?,?)")
+        .bind(name, await storedCred(newCredential(d.new)), randomB64url(16), d.is_admin === true ? 1 : 0, nowIso()).run();
+      return json({ id: r.meta.last_row_id, username: name }, 201);
+    }
+    const target = await getUserById(db, idParam(seg[1] || ""));
+    if (!target) throw new HttpError(404, "Not found");
+    if (seg.length === 3 && seg[2] === "password" && method === "POST") {
+      if (target.id === uid) throw bad("Change your own password from Privacy & password.");
+      const d = await readJson(req);
+      await db.batch([
+        db.prepare("UPDATE users SET password = ?, version = ? WHERE id = ?").bind(await storedCred(newCredential(d.new)), randomB64url(16), target.id),
+        db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id)]);
+      return json({ ok: true });
+    }
+    if (seg.length === 2 && method === "DELETE") {
+      if (target.id === uid) throw bad("You can't delete the account you are signed in with.");
+      await db.batch([...userDataDeletes(db, target.id),
+        db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(target.id),
+        db.prepare("DELETE FROM users WHERE id = ?").bind(target.id)]);
+      return json({ ok: true });
+    }
   }
 
   if (seg[0] === "profiles") {
     if (seg.length === 1) {
-      if (method === "GET") return json({ profiles: await listProfiles(db) });
+      if (method === "GET") return json({ profiles: await listProfiles(db, uid) });
       if (method === "POST") {
         const p = validateProfile(await readJson(req));
-        const r = await insertProfileStmt(db, p).run();
+        const r = await insertProfileStmt(db, uid, p).run();
         return json({ id: r.meta.last_row_id }, 201);
       }
     }
     const pid = idParam(seg[1] || "");
     if (seg.length === 2) {
-      if (method === "GET") return json(await getProfile(db, pid));
+      if (method === "GET") return json(await getProfile(db, uid, pid));
       if (method === "PUT") {
-        await getProfile(db, pid);
+        await getProfile(db, uid, pid);
         const p = validateProfile(await readJson(req));
-        await db.prepare(`UPDATE profiles SET ${PROFILE_FIELDS.map(f => `${f} = ?`).join(", ")}, updated_at = ? WHERE id = ?`)
-          .bind(...profileVals(p), nowIso(), pid).run();
+        await db.prepare(`UPDATE profiles SET ${PROFILE_FIELDS.map(f => `${f} = ?`).join(", ")}, updated_at = ? WHERE id = ? AND user_id = ?`)
+          .bind(...profileVals(p), nowIso(), pid, uid).run();
         return json({ id: pid });
       }
       if (method === "DELETE") {
-        await getProfile(db, pid);
-        await db.prepare("DELETE FROM profiles WHERE id = ?").bind(pid).run();
+        await getProfile(db, uid, pid);
+        await db.batch([
+          db.prepare("DELETE FROM outcomes WHERE journal_id IN (SELECT id FROM journal WHERE profile_id = ?)").bind(pid),
+          db.prepare("DELETE FROM journal WHERE profile_id = ?").bind(pid),
+          db.prepare("DELETE FROM profiles WHERE id = ? AND user_id = ?").bind(pid, uid)]);
         return json({ ok: true });
       }
     }
     if (seg.length === 3 && seg[2] === "journal") {
-      await getProfile(db, pid);
+      await getProfile(db, uid, pid);
       if (method === "GET") return json({ entries: await listEntries(db, pid) });
       if (method === "POST") {
         const r = await insertEntryStmt(db, pid, validateEntry(await readJson(req))).run();
@@ -434,7 +510,7 @@ async function route(req, env) {
 
   if (seg[0] === "journal" && seg.length >= 2) {
     const jid = idParam(seg[1]);
-    const exists = await db.prepare("SELECT id FROM journal WHERE id = ?").bind(jid).first();
+    const exists = await db.prepare("SELECT j.id FROM journal j JOIN profiles p ON p.id = j.profile_id WHERE j.id = ? AND p.user_id = ?").bind(jid, uid).first();
     if (!exists) throw new HttpError(404, "Not found");
     if (seg.length === 3 && seg[2] === "outcomes" && method === "POST") {
       const d = await readJson(req);
@@ -443,22 +519,22 @@ async function route(req, env) {
       return json({ id: r.meta.last_row_id }, 201);
     }
     if (seg.length === 2 && method === "DELETE") {
-      await db.prepare("DELETE FROM journal WHERE id = ?").bind(jid).run();
+      await db.batch([db.prepare("DELETE FROM outcomes WHERE journal_id = ?").bind(jid), db.prepare("DELETE FROM journal WHERE id = ?").bind(jid)]);
       return json({ ok: true });
     }
   }
 
   if (seg[0] === "progress" && seg.length === 1) {
-    if (method === "GET") return json({ progress: await progressMap(db) });
+    if (method === "GET") return json({ progress: await progressMap(db, uid) });
     if (method === "POST") {
       const d = await readJson(req);
       if (!LESSONS.has(d.lesson_id)) throw bad("Unknown lesson");
-      await progressStmt(db, d.lesson_id, optInt(d.score), optInt(d.total)).run();
+      await progressStmt(db, uid, d.lesson_id, optInt(d.score), optInt(d.total)).run();
       return json({ ok: true });
     }
   }
 
-  if (seg[0] === "cards" && seg.length === 1 && method === "GET") return json({ cards: await cardsMap(db) });
+  if (seg[0] === "cards" && seg.length === 1 && method === "GET") return json({ cards: await cardsMap(db, uid) });
 
   if (seg[0] === "flashcards" && seg[1] === "review" && method === "POST") {
     const d = await readJson(req);
@@ -469,28 +545,28 @@ async function route(req, env) {
       const t = isoDate(d.today);
       if (t >= addDays(today, -1) && t <= addDays(today, 1)) today = t;
     }
-    const r = await db.prepare("SELECT box FROM cards WHERE card_id = ?").bind(d.card_id).first();
+    const r = await db.prepare("SELECT box FROM cards WHERE user_id = ? AND card_id = ?").bind(uid, d.card_id).first();
     const box = d.correct === true ? Math.min(5, (r ? r.box : 1) + 1) : 1;
     const due = addDays(today, 2 ** (box - 1));
-    await cardStmt(db, d.card_id, box, due).run();
+    await cardStmt(db, uid, d.card_id, box, due).run();
     return json({ box, due });
   }
 
   if (seg[0] === "export" && method === "GET") {
-    const profiles = await listProfiles(db);
+    const profiles = await listProfiles(db, uid);
     const journal = {};
     for (const p of profiles) journal[p.id] = await listEntries(db, p.id);
     return json({ exported_at: nowIso(), format: "vedic-jyotish-app/1", profiles, journal,
-      progress: await progressMap(db), cards: await cardsMap(db), settings: {} }, 200,
+      progress: await progressMap(db, uid), cards: await cardsMap(db, uid), settings: {} }, 200,
       { "Content-Disposition": "attachment; filename=spark-vedic-export.json" });
   }
 
-  if (seg[0] === "import" && method === "POST") return json(await importAll(db, await readJson(req, MAX_IMPORT)), 201);
+  if (seg[0] === "import" && method === "POST") return json(await importAll(db, uid, await readJson(req, MAX_IMPORT)), 201);
 
   if (seg[0] === "delete-all" && method === "POST") {
     const d = await readJson(req);
     if (d.confirm !== "DELETE") throw bad("Type DELETE to confirm");
-    await db.batch(["outcomes", "journal", "profiles", "progress", "cards"].map(t => db.prepare(`DELETE FROM ${t}`)));
+    await db.batch(userDataDeletes(db, uid));
     return json({ ok: true });
   }
 

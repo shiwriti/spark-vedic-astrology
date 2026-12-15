@@ -47,6 +47,13 @@
     return btoa(String.fromCharCode(...dk));
   }
   const KDF = { N: 2 ** 15, r: 8, p: 1 };
+  const newSalt = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
+  // A new credential for the server: a random salt plus the scrypt proof. The password itself is never sent.
+  async function newCredential(password) {
+    if (password.length < 10 || password.length > 256) throw new Error("Use 10 to 256 characters for the password.");
+    const salt = newSalt();
+    return { ...KDF, salt, proof: await scryptB64(password, salt, KDF) };
+  }
   async function remote(path, opts = {}) {
     const init = { method: opts.method || "GET", headers: { "Accept": "application/json" }, credentials: "same-origin" };
     if (opts.body !== undefined) {
@@ -364,7 +371,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && navMore.open) { navMore.open = false; navMore.querySelector("summary").focus(); } });
 
   // --------------------------------------------------------------- router --
-  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods };
+  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods, accounts };
   const SCENES = {
     charts: ["charts", "A jyotishi's desk with a hand-drawn kundali"],
     panchang: ["panchang", "Temple gopuram beneath an arc of moon phases"],
@@ -1675,13 +1682,13 @@
     return [h("h1", null, "Privacy & data"),
       card("What is stored, and where", h("ul", null,
         h("li", null, "Chart calculations run entirely in your browser (Swiss Ephemeris compiled to WebAssembly). Birth details are not sent anywhere for calculation."),
-        h("li", null, "Profiles (birth details), journal entries, lesson progress and flashcard state are saved in a private Cloudflare D1 (SQLite) database that only this site can read, and only after you sign in."),
+        h("li", null, "Profiles (birth details), journal entries, lesson progress and flashcard state are saved in a private Cloudflare D1 (SQLite) database that only this site can read. Each account sees only its own data, and only after signing in."),
         h("li", null, "Your password never leaves the browser: it is stretched with scrypt locally and the server keeps only a SHA-256 of that result. Sessions use a secure, HttpOnly cookie. The password is never included in exports."),
         h("li", null, "Place search is offline (bundled GeoNames data). The app uses no third-party map or analytics services."),
         h("li", null, "The browser stores only your chart-style preference, the selected profile number and the Panchang location you picked (not part of the export, and cleared by delete-all)."),
         h("li", null, "Cloudflare encrypts D1 data at rest. Cloudflare, as the host, can technically access stored data. Export and delete are available below."))),
       card("AI provider disclosure", h("p", null, "This app does not send anything to an AI provider. Charts, predictions and lessons are all computed by rules in your browser.")),
-      card("Export", h("p", null, "Download everything (profiles, journal, progress, flashcards) as JSON."), h("button", { onclick: async () => {
+      card("Export", h("p", null, "Download everything in your account (profiles, journal, progress, flashcards) as JSON."), h("button", { onclick: async () => {
         const data = await api("/api/export");
         const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
         const a = h("a", { href: url, download: `spark-vedic-export-${today()}.json` });
@@ -1689,7 +1696,7 @@
       } }, "Export my data")),
       importCard(),
       passwordCard(),
-      card("Delete everything", h("p", null, "Permanently removes all profiles, journal entries, progress and flashcard state from the database. Your login password is kept."),
+      card("Delete everything", h("p", null, "Permanently removes your profiles, journal entries, progress and flashcard state. Your account and password are kept, and other accounts are not touched."),
         h("div", { class: "row" }, confirmIn, h("button", { class: "danger", onclick: async () => {
           clear(msg);
           try { await api("/api/delete-all", { method: "POST", body: { confirm: confirmIn.value } }); invalidate(); state.pid = null; localStorage.removeItem("pid"); localStorage.removeItem("panchangLoc"); await loadProfiles(); msg.appendChild(notice("good", "All data deleted.")); }
@@ -1721,6 +1728,73 @@
       } }, "Import file")), msg);
   }
 
+  // --------------------------------------------------------------- accounts --
+  // Admin only. Each account has its own profiles, journal, lessons and flashcards.
+  async function accounts() {
+    if (!state.me?.is_admin) return [h("h1", null, "Accounts"), notice("bad", "Only an admin can manage accounts.")];
+    const { users } = await api("/api/users");
+    const list = h("div", { class: "acct-list" });
+    const listMsg = h("div");
+    const reload = async () => { invalidate(); route(); };
+
+    for (const u of users) {
+      const resetPw = h("input", { type: "password", autocomplete: "new-password", maxlength: 256, placeholder: "New password (10+ characters)" });
+      const delIn = h("input", { placeholder: `Type ${u.username} to delete`, autocomplete: "off", spellcheck: "false" });
+      const rowMsg = h("div");
+      const tools = u.me ? h("p", { class: "small muted" }, "This is you. Change your own password under Privacy & password.")
+        : h("details", { class: "acct-tools" }, h("summary", null, "Manage"),
+          h("div", { class: "row" }, resetPw, h("button", { onclick: async () => {
+            clear(rowMsg);
+            try {
+              await api(`/api/users/${u.id}/password`, { method: "POST", body: { new: await newCredential(resetPw.value) } });
+              resetPw.value = ""; rowMsg.appendChild(notice("good", `Password reset. ${u.username} has been signed out everywhere.`));
+            } catch (e) { rowMsg.appendChild(errBox(e)); }
+          } }, "Reset password")),
+          h("div", { class: "row" }, delIn, h("button", { class: "danger", onclick: async () => {
+            clear(rowMsg);
+            if (delIn.value.trim().toLowerCase() !== u.username) return rowMsg.appendChild(notice("bad", `Type ${u.username} exactly to confirm.`));
+            try { await api(`/api/users/${u.id}`, { method: "DELETE" }); await reload(); }
+            catch (e) { rowMsg.appendChild(errBox(e)); }
+          } }, "Delete account and its data")), rowMsg);
+      list.appendChild(h("div", { class: "acct-row" },
+        h("div", { class: "acct-head" },
+          h("strong", null, u.username),
+          u.is_admin ? h("span", { class: "badge" }, "admin") : null,
+          h("span", { class: "small muted" }, `${u.profiles} ${u.profiles === 1 ? "profile" : "profiles"} · since ${u.created_at.slice(0, 10)}`)),
+        tools));
+    }
+
+    const nu = h("input", { required: true, maxlength: 32, autocomplete: "off", autocapitalize: "none", spellcheck: "false", placeholder: "e.g. asha" });
+    const np = h("input", { type: "password", required: true, maxlength: 256, autocomplete: "new-password" });
+    const np2 = h("input", { type: "password", required: true, maxlength: 256, autocomplete: "new-password" });
+    const adm = h("input", { type: "checkbox" });
+    const addMsg = h("div");
+    const addBtn = h("button", { class: "primary", type: "submit" }, "Create account");
+    const addForm = h("form", { onsubmit: async e => {
+      e.preventDefault(); clear(addMsg);
+      if (np.value !== np2.value) return addMsg.appendChild(notice("bad", "The passwords do not match."));
+      addBtn.disabled = true;
+      try {
+        const name = nu.value.trim().toLowerCase();
+        await api("/api/users", { method: "POST", body: { username: name, new: await newCredential(np.value), is_admin: adm.checked } });
+        await reload();
+      } catch (err) { addMsg.appendChild(errBox(err)); }
+      finally { addBtn.disabled = false; }
+    } },
+      h("div", { class: "form-grid" },
+        h("label", { class: "field" }, h("span", null, "Username"), nu),
+        h("label", { class: "field" }, h("span", null, "Password (10+ characters)"), np),
+        h("label", { class: "field" }, h("span", null, "Repeat password"), np2)),
+      h("label", { class: "row small acct-check" }, adm, "Admin (can create, reset and delete accounts)"),
+      h("p", { class: "small muted" }, "Usernames use 3 to 32 lowercase letters, digits, dots, dashes or underscores. Share the password with the person directly. They can change it after signing in."),
+      addBtn, addMsg);
+
+    return [h("h1", null, "Accounts"),
+      h("p", { class: "muted" }, "Every account has its own profiles, journal, lesson progress and flashcards. Admins can add, reset and delete accounts, but they can't open anyone else's charts or journal."),
+      card(`People (${users.length})`, list, listMsg),
+      card("Add an account", addForm)];
+  }
+
   function passwordCard() {
     const cur = h("input", { type: "password", autocomplete: "current-password", maxlength: 256 });
     const nw = h("input", { type: "password", autocomplete: "new-password", maxlength: 256, minlength: 10 });
@@ -1730,10 +1804,9 @@
       e.preventDefault(); clear(msg);
       if (nw.value !== nw2.value) return msg.appendChild(notice("bad", "The new passwords do not match."));
       try {
-        if (nw.value.length < 10 || nw.value.length > 256) throw new Error("Use 10–256 characters for the new password.");
-        const prm = await api("/api/auth/params");
-        const saltBytes = crypto.getRandomValues(new Uint8Array(16));
-        const salt = btoa(String.fromCharCode(...saltBytes));
+        if (nw.value.length < 10 || nw.value.length > 256) throw new Error("Use 10 to 256 characters for the new password.");
+        const prm = await api(`/api/auth/params?u=${encodeURIComponent(state.me.username)}`);
+        const salt = newSalt();
         const [current_proof, proof] = await Promise.all([scryptB64(cur.value, prm.salt, prm), scryptB64(nw.value, salt, KDF)]);
         await api("/api/auth/password", { method: "POST", body: { current_proof, new: { ...KDF, salt, proof } } });
         form.reset(); msg.appendChild(notice("good", "Password changed. Other signed-in devices have been signed out."));
@@ -1754,6 +1827,8 @@
   async function showAuth(setup) {
     lockChrome(true);
     invalidate(); state.profiles = []; clear(select);
+    const user = h("input", { type: "text", required: true, maxlength: 32, autocomplete: "username", autocapitalize: "none", spellcheck: "false",
+      "aria-label": "Username", value: localStorage.getItem("lastUser") || "" });
     const pw = h("input", { type: "password", required: true, maxlength: 256, autocomplete: setup ? "new-password" : "current-password", "aria-label": "Password" });
     const pw2 = setup ? h("input", { type: "password", required: true, maxlength: 256, autocomplete: "new-password", "aria-label": "Repeat password" }) : null;
     const remember = h("input", { type: "checkbox", style: "width:auto" });
@@ -1764,10 +1839,12 @@
       if (setup && pw.value !== pw2.value) return msg.appendChild(notice("bad", "The passwords do not match."));
       btn.disabled = true;
       try {
-        const prm = await api("/api/auth/params");
+        const name = user.value.trim().toLowerCase();
+        const prm = await api(`/api/auth/params?u=${encodeURIComponent(name)}`);
         const proof = await scryptB64(pw.value, prm.salt, prm);
-        await api("/api/auth/login", { method: "POST", body: { proof, remember: remember.checked } });
+        const res = await api("/api/auth/login", { method: "POST", body: { username: name, proof, remember: remember.checked } });
         pw.value = ""; if (pw2) pw2.value = "";
+        state.me = res.user; localStorage.setItem("lastUser", name);
         await enterApp();
       } catch (err) { msg.appendChild(errBox(err)); pw.select(); }
       finally { btn.disabled = false; }
@@ -1777,17 +1854,21 @@
       h("h1", null, setup ? "Create your password" : "Enter the observatory"),
       h("p", { class: "muted small" }, setup
         ? "Your birth details and journal are private. Choose a password of at least 10 characters. A short phrase works well. It is stored only as a salted hash on this computer."
-        : "Enter your password to open your charts and journal."),
+        : "Sign in to open your charts and journal."),
+      h("label", { class: "field" }, h("span", null, "Username"), user),
       h("label", { class: "field" }, h("span", null, "Password"), pw),
       pw2 ? h("label", { class: "field" }, h("span", null, "Repeat password"), pw2) : null,
       h("label", { class: "row small" }, remember, "Keep me signed in on this device (14 days)"),
       h("div", { class: "row", style: "margin-top:.6rem" }, btn), msg,
-      setup ? null : h("p", { class: "small muted" }, "Forgot it? From the project folder run: npm run set-password:remote"));
+      setup ? null : h("p", { class: "small muted" }, "Forgot your password? Ask the admin to reset it."));
     clear(view).appendChild(form);
-    setTimeout(() => pw.focus(), 0);
+    setTimeout(() => (user.value ? pw : user).focus(), 0);
   }
   async function enterApp() {
     lockChrome(false);
+    const who = document.getElementById("whoami");
+    who.hidden = false; who.textContent = `Signed in as ${state.me.username}${state.me.is_admin ? " (admin)" : ""}`;
+    document.getElementById("accounts-link").hidden = !state.me.is_admin;
     state.pid = +localStorage.getItem("pid") || null;
     await loadProfiles();
     route();
@@ -1903,6 +1984,9 @@
   window.addEventListener("hashchange", () => { if (!document.body.classList.contains("locked")) route(); });
   document.getElementById("sign-out").addEventListener("click", async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* signed out locally regardless */ }
+    // Per-account choices must not carry over to whoever signs in next on this device.
+    state.me = null; state.pid = null; localStorage.removeItem("pid"); localStorage.removeItem("panchangLoc");
+    history.replaceState(null, "", "#/dashboard");
     showAuth(false);
   });
 
@@ -1910,10 +1994,10 @@
     try {
       state.meta = await api("/api/meta");
       const st = await api("/api/auth/status");
-      if (st.authenticated) return enterApp();
+      if (st.authenticated) { state.me = st.user; return enterApp(); }
       if (st.setup_needed) {
         lockChrome(true);
-        return clear(view).appendChild(card("Set a password first", h("p", null, "No login password has been set yet. From the project folder run: npm run set-password:remote (or :local for development), then reload.")));
+        return clear(view).appendChild(card("Create the first account", h("p", null, "No account exists yet. From the project folder run: npm run set-password:remote (or :local for development) to create the admin account, then reload.")));
       }
       showAuth(st.setup_needed);
     } catch (e) { clear(view).appendChild(errBox(e)); }

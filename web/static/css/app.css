@@ -1122,3 +1122,17 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .lr-evp .lr-wb-span { text-align: center; margin-top: .35rem; }
 .lr-evp .lr-wb-period { justify-content: center; }
 .lr-evp .lr-wb-pl { align-items: center; text-align: center; }
+
+/* Accounts page and signed-in line */
+.menu-who { margin: 0; padding: .55rem .85rem .45rem; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+.acct-list { display: grid; gap: .6rem; }
+.acct-row { padding: .7rem .85rem; border: 1px solid var(--line); border-radius: 10px; }
+.acct-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .55rem; }
+.acct-head strong { font-size: 1.05rem; }
+.acct-tools { margin-top: .5rem; }
+.acct-tools summary { cursor: pointer; font-size: .9rem; color: var(--accent); }
+.acct-tools .row { margin-top: .5rem; gap: .5rem; flex-wrap: wrap; }
+.acct-tools input { max-width: 260px; }
+.menu-pop [hidden] { display: none; }
+.acct-check { gap: .5rem; margin: .4rem 0 .2rem; }
+.acct-check input { width: auto; margin: 0; }
