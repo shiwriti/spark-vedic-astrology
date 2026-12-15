@@ -202,7 +202,7 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     return rules.interpret(c, theme, default_ref(c, args), when, sens);
   }
   if (sub === "timeline") {
-    const months = Math.trunc(_float(args.has("months") ? args.get("months") : 36, 1, 60, "months"));
+    const months = Math.trunc(_float(args.has("months") ? args.get("months") : 36, 1, 240, "months"));
     const when = _when(args);
     const c = chart_for(await profile_or_404(ctx, pid), when);
     const theme = args.get("theme");

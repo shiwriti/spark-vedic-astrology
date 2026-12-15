@@ -1245,7 +1245,7 @@
       // Reading workbench: everything the old Predictions page offered, scoped to the selected change.
       // Facts come from the engine (chart, rules.interpret, rules.timeline); nothing here is AI-generated.
       st.deep = st.deep || {};
-      const months = Math.max(1, Math.min(60, Math.ceil((Math.max(D.b, D.a + 864e5) - Math.max(B, D.a)) / (30.44 * 864e5))));
+      const months = Math.max(1, Math.min(240, Math.ceil((Math.max(D.b, D.a + 864e5) - Math.max(B, D.a)) / (30.44 * 864e5))));
       const q = `theme=${st.theme}&ref=${st.ref}`;
       const kI = `i|${q}|${rd}`, kT = `t|${q}|${rA}|${months}`;
       const tok = (st.chartTok = (st.chartTok || 0) + 1);
@@ -1303,7 +1303,9 @@
           const t0 = ms(rA), t1 = ms(rB) + 864e5, span = t1 - t0;
           const pct = d => Math.max(0, Math.min(100, ((d == null ? t1 : ms(d)) - t0) / span * 100));
           const kindOf = x => x.type === "transit" ? "Transit" : x.type === "dasha" ? "Antardasha" : "Pratyantar";
-          const yrs = []; for (let y = new Date(t0).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < t1; y++) yrs.push(y);
+          const yrs = [], ys = Math.max(1, Math.ceil(span / (365.25 * 864e5) / 10));
+          for (let y = new Date(t0).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < t1; y++)
+            if (y % ys === 0 && pct(y + "-01-01") > 7 && pct(y + "-01-01") < 93) yrs.push(y);
           const lanes = [["Antardasha", rows.filter(x => x.type === "dasha")], ["Pratyantar", rows.filter(x => x.type === "sub-period")],
             ...["Saturn", "Jupiter", "Rahu"].map(pl => [pl, rows.filter(x => x.type === "transit" && x.lord === pl)])].filter(([, l]) => l.length);
           const seg = x => h("button", { class: ["lr-sh-seg", `t-${x.type}`, inRow(x) ? "on" : ""],
@@ -1329,7 +1331,7 @@
             h("div", { class: "lr-sh-head" },
               h("div", null, h("h3", null, "Key events", tip("Dates are calculated: Vimshottari sub-periods and Saturn, Jupiter and Rahu/Ketu sign changes. Themes are traditional house associations. Tap a bar to find its event.")),
                 h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit`),
-                  months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " · first 5 years shown" : ""))),
+                  months >= 240 && D.b - D.a > 240 * 30.44 * 864e5 ? " · first 20 years shown" : ""))),
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
@@ -1340,7 +1342,8 @@
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
-            h("div", null, h("h2", null, "Timing in this period"))),
+            h("div", null, h("h2", null, "Timing in this period"), h("p", { class: "small muted lr-wb-span" }, `${dmy(rA)} → ${dmy(rB)}`,
+              tip(`The period selected on the river. Dasha cards show what runs ${live ? "today" : "at its start"}; key events cover the whole window.`)))),
           h("div", { class: "lr-wb-period" },
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
               h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))))));

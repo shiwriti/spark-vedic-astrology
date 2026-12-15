@@ -167,7 +167,7 @@ def main():
           get(f"/api/profiles/{pid}/interpret?theme=nope"), get(f"/api/profiles/{pid}/interpret?date=2026-02-30"),
           get("/api/profiles/9999/interpret?date=2026-12-01"), get("/api/profiles/9999/chart?date=2026-12-01"),
           get("/api/profiles/9999/interpret?theme=nope"), get("/api/profiles/9999/timeline?months=0"),
-          get(f"/api/profiles/{pid}/timeline?date=2026-12-01&months=61"),
+          get(f"/api/profiles/{pid}/timeline?date=2026-12-01&months=241"),
           get(f"/api/profiles/{pid}/timeline?date=2026-12-01&months=abc"),
           get(f"/api/profiles/{pid}/timeline?date=2026-12-01&theme=bogus"),
           get("/api/profiles/9999/timeline?date=2026-12-01&theme=bogus"),

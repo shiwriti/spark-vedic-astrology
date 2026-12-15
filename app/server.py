@@ -362,7 +362,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
 
     @app.get("/api/profiles/<int:pid>/timeline")
     def timeline(pid):
-        months = int(_float(request.args.get("months", 36), 1, 60, "months"))
+        months = int(_float(request.args.get("months", 36), 1, 240, "months"))
         when = _when()
         c = chart_for(profile_or_404(pid), when)
         theme = request.args.get("theme")
