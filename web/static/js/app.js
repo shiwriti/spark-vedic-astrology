@@ -454,8 +454,7 @@
     const band = (...kids) => h("section", { class: "home-hero", role: "region", "aria-label": "Saptarishi over a riverside ashram at twilight" }, ...kids);
     if (!chart) return band(h("div", { class: "hero-id" },
       h("p", { class: "hero-eyebrow" }, "Vedic astrology, made simple"),
-      h("h1", { class: "hero-title" }, "Your birth chart, explained"),
-      h("p", { class: "hero-sub" }, "Enter a date, time and place of birth. You'll see the chart, the planetary periods you're running now and where the planets are today, with a plain note on what each one means."),
+      h("p", { class: "hero-sub" }, "Add your birth details to see your chart, current periods and today's planets, each explained simply."),
       h("div", { class: "hero-cta" }, h("a", { class: "hero-btn primary", href: "#/profiles/new" }, "Create a profile"), h("a", { class: "hero-btn", href: "#/learn" }, "Start learning"))));
     const P = Object.fromEntries(chart.planets.map(x => [x.name, x]));
     const cur = chart.dasha.current;
