@@ -463,7 +463,8 @@
       ["Lagna", chart.lagna.reliable ? chart.lagna.sign_name : "-", chart.lagna.reliable ? chart.lagna.nakshatra : "needs birth time"],
       ["Moon sign", P.Moon.sign_name, `${P.Moon.nakshatra} · pada ${P.Moon.pada}`],
       ["Sun sign", P.Sun.sign_name, P.Sun.dignity && P.Sun.dignity.label ? P.Sun.dignity.label : P.Sun.nakshatra],
-      ["Birth tithi", chart.panchanga.tithi.name, chart.panchanga.nakshatra ? `${chart.panchanga.yoga ? chart.panchanga.yoga.name + " yoga" : ""}` : ""],
+      (() => { const tn = String(chart.panchanga.tithi.name || ""), m = tn.match(/^(Shukla|Krishna)\s+(.+)$/), y = chart.panchanga.yoga ? chart.panchanga.yoga.name + " yoga" : "";
+        return ["Birth tithi", m ? m[2] : tn, [m ? `${m[1]} paksha` : "", y].filter(Boolean).join(" · ")]; })(),
     ];
     return band(
       h("div", { class: "hero-id" },
@@ -578,7 +579,7 @@
       h("div", { class: "row" }, h("a", { class: "btn", href: "#/learn" }, "Learning path"), h("a", { class: "btn", href: "#/learn/practice" }, "Practice")));
   }
   function transitTable(t) {
-    return h("div", { class: "table-wrap" }, h("table", null,
+    return h("div", { class: "table-wrap tight" }, h("table", null,
       h("thead", null, h("tr", null, ["Planet", "Sign", "°", "From Moon", "From Lagna", "Gochara (classical)", "Over natal"].map(x => h("th", null, x)))),
       h("tbody", null, t.rows.map(r => h("tr", { class: "click", onclick: () => explain("planet", r.planet) },
         h("td", null, r.planet + (r.retro ? " ᴿ" : "")), h("td", null, r.sign), h("td", null, r.deg.toFixed(1)),
@@ -675,10 +676,10 @@
       .flatMap(([t, label, key]) => d.limbs[key || t].map((x, i) => h("tr", null,
         h("td", null, i ? "" : termLink(t, label)), h("td", null, h("strong", null, x.name)),
         h("td", null, x.after_next_sunrise ? `till ${hm(x.end, d.date)} (beyond next sunrise)` : `till ${hm(x.end, d.date)}`))));
-    const chogTable = night => h("div", { class: "table-wrap" }, h("table", null,
+    const chogTable = night => h("div", { class: "table-wrap tight" }, h("table", null,
       h("thead", null, h("tr", null, h("th", null, night ? "Night" : "Day"), h("th", null, "Time"), h("th", null, "Quality"))),
       h("tbody", null, d.choghadiya.filter(c => c.night === night).map(c => row(c, [c.name, span(c, d.date), badge(QUAL[c.quality], c.quality)])))));
-    const horaTable = night => h("div", { class: "table-wrap" }, h("table", null,
+    const horaTable = night => h("div", { class: "table-wrap tight" }, h("table", null,
       h("thead", null, h("tr", null, h("th", null, night ? "Night hora" : "Day hora"), h("th", null, "Time"))),
       h("tbody", null, d.hora.filter(x => x.night === night).map(x => row(x, [h("span", { class: "term", tabindex: 0, role: "button", onclick: () => explain("planet", x.lord) }, x.lord), span(x, d.date)])))));
     return [
@@ -702,7 +703,7 @@
       card("Muhurta periods", h("div", { class: "table-wrap" }, h("table", null,
         h("thead", null, h("tr", null, ["Period", "Time", "", "Tradition says"].map(x => h("th", null, x)))),
         h("tbody", null, d.periods.map(x => row(x, [termLink({ "Rahu Kaal": "rahu-kaal", "Yamaganda": "yamaganda", "Gulika Kaal": "gulika-kaal", "Abhijit muhurta": "abhijit-muhurta", "Brahma muhurta": "brahma-muhurta" }[x.name], x.name),
-          span(x, d.date), badge(QUAL[x.quality], x.quality === "avoid" ? "avoid" : x.quality), h("span", { class: "small" }, x.note)])))))),
+          h("span", { class: "nowrap" }, span(x, d.date)), badge(QUAL[x.quality], x.quality === "avoid" ? "avoid" : x.quality), h("span", { class: "small" }, x.note)])))))),
       card(null, h("h2", null, termLink("choghadiya", "Choghadiya")), h("div", { class: "chog" }, chogTable(false), chogTable(true))),
       card(null, h("h2", null, termLink("hora", "Hora")), h("div", { class: "chog" }, horaTable(false), horaTable(true))),
       h("details", { class: "card" }, h("summary", null, "Method and limits"), kv(Object.entries(d.method)),
@@ -718,7 +719,7 @@
     const list = state.profiles.length ? state.profiles.map(p => h("div", { class: "card" },
       h("div", { class: "spread" },
         h("div", null, h("strong", null, p.name), " ", p.id === state.pid ? badge("rule", "active") : null,
-          h("div", { class: "small muted" }, `${p.birth_date} · ${p.time_accuracy === "unknown" ? "time unknown" : p.birth_time + (p.time_accuracy === "approximate" ? ` ±${p.uncertainty_minutes} min` : "")} · ${p.place} · ${p.tz_name}`)),
+          h("div", { class: "small muted" }, `${dmy(p.birth_date)} · ${p.time_accuracy === "unknown" ? "time unknown" : p.birth_time + (p.time_accuracy === "approximate" ? ` ±${p.uncertainty_minutes} min` : "")} · ${p.place} · ${p.tz_name}`)),
         h("div", { class: "row" },
           p.id !== state.pid ? h("button", { onclick: () => selectProfile(p.id) }, "Use") : null,
           h("a", { class: "btn", href: `#/profiles/edit/${p.id}` }, "Edit"),
@@ -728,7 +729,7 @@
             await loadProfiles(); route();
           } }, "Delete"))))) : [h("p", { class: "empty" }, "No profiles yet.")];
     return [h("div", { class: "spread" }, h("h1", null, "Profiles"), h("a", { class: "btn primary", href: "#/profiles/new" }, "+ New profile")), ...list,
-      notice("info", "Profiles are stored only in a local SQLite file on this computer. See ", h("a", { href: "#/privacy" }, "Privacy & data"), ".")];
+      notice("info", "Profiles are saved in this site's private database and only your account can see them. See ", h("a", { href: "#/privacy" }, "Privacy & data"), ".")];
   }
 
   function profileForm(p) {
@@ -920,12 +921,12 @@
         h("div", null,
           readSlot,
           card("Houses & lordships", chart.lagna.reliable ? "" : notice("warn", "Not valid without a birth time."),
-            h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, ["House", "Sign", "Lord", "Lord placed", "Occupants", "Aspected by"].map(x => h("th", null, x)))),
+            h("div", { class: "table-wrap tight" }, h("table", null, h("thead", null, h("tr", null, ["House", "Sign", "Lord", "Lord placed", "Occupants", "Aspected by"].map(x => h("th", null, x)))),
               h("tbody", null, houseRows)))),
           card(`Yogas (${present.length})`, present.length ? h("div", { class: "yoga-list" }, present.map(yogaEl)) : h("p", null, "None of the supported yogas were found."),
             h("p", { class: "small muted" }, `Tap a yoga for its conditions. ${absent.length} more checked and not present.`)))),
       h("div", { class: "ch-more-grid" },
-        more("Planet details (birth chart)", h("div", { class: "table-wrap" }, h("table", null,
+        more("Planet details (birth chart)", h("div", { class: "table-wrap tight" }, h("table", null,
             h("thead", null, h("tr", null, ["Planet", "Sign", "Degree", "House", "Nakshatra·pada", "Nak lord", "Dignity", "R", "Combust", "D9"].map(x => h("th", null, x)))),
             h("tbody", null, planetRows))),
           h("p", { class: "small muted" }, `Lagna ${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · D9 Lagna ${chart.lagna.d9_sign_name}`,
@@ -1829,8 +1830,8 @@
         h("p", { class: "small muted" }, `${done} of ${lessons.length} lessons completed`),
         state.pid ? null : notice("info", "Create a profile to turn on “Teach me using my chart” steps.")),
       ...["Beginner", "Intermediate", "Advanced"].filter(lv => groups[lv]).map(lv => card(lv, groups[lv].map((l, i) => h("div", { class: "factor", onclick: () => { location.hash = `#/learn/lesson/${l.id}`; } },
-        h("div", { class: "spread" }, h("span", null, `${i + 1}. ${l.title}`),
-          h("span", null, badge("", l.module), badge("", `${l.minutes} min`), l.progress && l.progress.completed_at ? badge("supportive", l.progress.quiz_total ? `✓ ${l.progress.quiz_score}/${l.progress.quiz_total}` : "✓ done") : null))))))];
+        h("div", { class: "spread lesson-row" }, h("span", null, `${i + 1}. ${l.title}`),
+          h("span", { class: "lesson-tags" }, badge("", l.module), badge("", `${l.minutes} min`), l.progress && l.progress.completed_at ? badge("supportive", l.progress.quiz_total ? `✓ ${l.progress.quiz_score}/${l.progress.quiz_total}` : "✓ done") : null))))))];
   }
 
   async function lessonPage(id) {
