@@ -952,7 +952,20 @@ main.wide { max-width: 1400px; }
 .lr-wb-pl { display: flex; flex-direction: column; padding: .4rem .75rem; border-radius: 12px; border: 1px solid var(--line, rgba(120, 70, 30, .25)); background: var(--card2, rgba(255, 255, 255, .45)); line-height: 1.25; }
 .lr-wb-pl small { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
 .lr-wb-pl em { font-style: normal; font-size: .76rem; opacity: .75; }
-.lr-wb-sky { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.lr-wb-sky { flex: 1 1 320px; display: flex; flex-direction: column; gap: .35rem; }
+.lr-wb-sky-l { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.lr-sky-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem; }
+.lr-sky-t { display: flex; align-items: center; gap: .5rem; padding: .35rem .55rem; border-radius: 12px; border: 1px solid var(--line, rgba(120, 70, 30, .25));
+  background: var(--card2, rgba(255, 255, 255, .45)); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.lr-sky-t:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(120, 70, 30, .15); }
+.lr-sky-t .orb { width: 1.6rem; height: 1.6rem; font-size: .85rem; }
+.lr-sky-tx { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; flex: 1; }
+.lr-sky-tx b { font-size: .86rem; }
+.lr-sky-tx > span { font-size: .76rem; opacity: .78; white-space: nowrap; }
+.lr-sky-r { font-style: normal; color: #b4532a; font-weight: 600; }
+.lr-sky-h { flex: none; min-width: 2.1rem; padding: .15rem .4rem; border-radius: 999px; text-align: center; font-weight: 700; font-size: .82rem;
+  background: color-mix(in srgb, var(--accent, #c0662b) 14%, transparent); color: var(--accent, #a14d1c); }
+.lr-sky-h small { font-size: .62rem; font-weight: 600; opacity: .75; margin-right: 1px; }
 .lr-wb-vopts { align-items: center; margin-bottom: .5rem; }
 .lr-wb-hint { text-align: center; margin: .6rem 0 1rem; }
 .lr-wb-read { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem; align-items: start; }

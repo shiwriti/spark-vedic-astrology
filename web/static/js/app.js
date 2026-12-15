@@ -481,6 +481,7 @@
         h("p", { class: "deva", lang: "sa" }, M.GANESHA.deva.split("\n").map((l, i) => [i ? " " : null, l])),
         h("p", { class: "inv-gist" }, M.GANESHA.gist)));
   }
+  const ordinal = n => n + (["th", "st", "nd", "rd"][(n % 100 - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
   async function getSky() {
     if (state.sky && Date.now() - state.skyAt < 5 * 60e3) return state.sky;
     state.sky = await api("/api/sky"); state.skyAt = Date.now();
@@ -1344,8 +1345,15 @@
           h("div", { class: "lr-wb-period" },
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
               h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))),
-            h("div", { class: "lr-wb-sky" }, h("small", { class: "muted" }, `Sky ${live ? "today" : "at period start"}`, tip(`Slow planets by sign, with house counted from the ${r.frame}. ᴿ = retrograde.`), " "),
-              r.sky.map(x => badge("", `${x.planet} ${x.sign} · H${x.house}${x.retro ? " ᴿ" : ""}`))))));
+            h("div", { class: "lr-wb-sky" }, h("small", { class: "lr-wb-sky-l" }, `Sky ${live ? "today" : "at period start"}`, tip(`Slow planets by sign, with house counted from the ${r.frame}. ℞ = retrograde. Tap a planet for its story.`)),
+              h("div", { class: "lr-sky-tiles" }, r.sky.map(x => {
+                return h("button", { class: "lr-sky-t", onclick: () => grahaDrawer(x.planet),
+                  title: `${x.planet} in ${x.sign}, ${ordinal(x.house)} house from the ${r.frame}${x.retro ? ", retrograde" : ""}` },
+                  M.orb(x.planet),
+                  h("span", { class: "lr-sky-tx" }, h("b", null, x.planet, x.retro ? h("i", { class: "lr-sky-r" }, " ℞") : ""),
+                    h("span", null, x.sign)),
+                  h("span", { class: "lr-sky-h" }, h("small", null, "H"), String(x.house)));
+              }))))));
         clear(readSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" }, h("div", null, h("h2", null, "Charts & reading", tip(`${r.title} · ${D.title} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`)))),
           h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart", tip("★ = the chart traditionally used for this theme. Tap any factor in the reading to light it up on the charts; tap again to return to the period lords.")),
