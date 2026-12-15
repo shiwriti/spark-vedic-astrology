@@ -433,7 +433,7 @@
       h("div", { class: "home-grid" },
         area("panch", panchCard()),
         area("sky", skyCard),
-        area("trans", card(`Transits today (${transits.date})`, transitTable(transits),
+        area("trans", card(`Transits today (${dmy(transits.date)})`, transitTable(transits),
           notice(transits.sade_sati.active ? "info" : "", h("strong", null, "Sade Sati / Saturn from Moon: "), transits.sade_sati.status))),
         area("learn", learnTeaser())));
   }
@@ -850,7 +850,7 @@
         }
       }
       clear(trSlot);
-      if (live.transits && state.overlay) trSlot.appendChild(card(`Transits on ${live.transits.date}`, transitTable(live.transits)));
+      if (live.transits && state.overlay) trSlot.appendChild(card(`Transits on ${dmy(live.transits.date)}`, transitTable(live.transits)));
     };
     paintLive();
     const scrubber = state.overlay ? transitScrubber(chart, () => live, d => { live = d; paintLive(); }) : null;

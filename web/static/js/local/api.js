@@ -103,6 +103,13 @@ function _when(args) {
   return dtMs(x.y, x.m, x.d, 12, 0);
 }
 
+// Label for the transit date. With no explicit date, use the viewer's local calendar day, not UTC.
+function _label(args, when) {
+  if (args.get("date")) return fmtDate(when);
+  const d = new Date(when), z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+
 // ---- caches (lru_cache(64) for charts, (32) for sensitivity)
 const CORE = ["birth_date", "birth_time", "lat", "lon", "manual_offset", "time_accuracy", "tz_name", "uncertainty_minutes"];
 const _key = (p) => JSON.stringify([p.id, CORE.map((k) => [k, p[k]]),
@@ -183,7 +190,7 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     const when = _when(args);
     const c = chart_for(await profile_or_404(ctx, pid), when);
     const [rows, sade] = transit_rows(c, when);
-    return { chart: c, transits: { date: fmtDate(when), rows, sade_sati: sade } };
+    return { chart: c, transits: { date: _label(args, when), rows, sade_sati: sade } };
   }
   if (sub === "sensitivity") return sens_for(await profile_or_404(ctx, pid));
   if (sub === "ashtakavarga") return AV.forChart(chart_for(await profile_or_404(ctx, pid), _when(args)));
@@ -191,7 +198,7 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     const when = _when(args);
     const c = chart_for(await profile_or_404(ctx, pid), when);
     const [rows, sade, tp] = transit_rows(c, when);
-    return { date: fmtDate(when), rows, sade_sati: sade,
+    return { date: _label(args, when), rows, sade_sati: sade,
       bodies: Object.fromEntries(Object.entries(tp).map(([p, v]) => [p, v.sign])),
       method: "Sidereal positions at 12:00 UTC on the selected date (current time if no date). " +
         "Classical gochara table counted from the natal Moon. Vedha is not applied." };
