@@ -1387,7 +1387,7 @@
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
-            h("div", null, h("h2", null, "Timing in this period"), h("p", { class: "small muted lr-wb-span" }, `${dmy(rA)} → ${dmy(rB)}`,
+            h("div", null, h("h2", null, "Events in this period"), h("p", { class: "small muted lr-wb-span" }, `${dmy(rA)} → ${dmy(rB)}`,
               tip(`The period selected on the river. Dasha cards show what runs ${live ? "today" : "at its start"}; key events cover the whole window.`)))),
           h("div", { class: "lr-wb-period" },
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
