@@ -8,7 +8,7 @@ from app.engine.constants import DASHA_YEARS
 
 @pytest.fixture(scope="module")
 def chart():
-    return compute_chart(BirthData(dt.date(1984, 11, 19), dt.time(7, 30), "exact", 0, 15.85, 74.5, "Asia/Kolkata"), Settings())
+    return compute_chart(BirthData(dt.date(1983, 4, 24), dt.time(1, 35), "exact", 0, 17.38405, 78.45636, "Asia/Kolkata"), Settings())
 
 
 def P(chart, name):
@@ -16,15 +16,16 @@ def P(chart, name):
 
 
 def test_reference_chart(chart):
-    assert chart["lagna"]["sign_name"] == "Scorpio" and chart["lagna"]["nakshatra"] == "Anuradha"
-    assert P(chart, "Moon")["sign_name"] == "Virgo" and P(chart, "Moon")["nakshatra"] == "Hasta"
-    assert P(chart, "Mars")["dignity"]["label"] == "exalted"
-    assert P(chart, "Saturn")["sign_name"] == "Libra" and P(chart, "Saturn")["combustion"]["combust"]
-    assert P(chart, "Jupiter")["house"] == 2 and P(chart, "Rahu")["sign_name"] == "Taurus"
+    assert chart["lagna"]["sign_name"] == "Capricorn" and chart["lagna"]["nakshatra"] == "Shravana"
+    assert P(chart, "Moon")["sign_name"] == "Leo" and P(chart, "Moon")["nakshatra"] == "Purva Phalguni"
+    assert P(chart, "Sun")["dignity"]["label"] == "exalted"
+    assert P(chart, "Saturn")["sign_name"] == "Libra" and P(chart, "Saturn")["dignity"]["label"] == "exalted"
+    assert P(chart, "Mars")["sign_name"] == "Aries" and P(chart, "Mars")["combustion"]["combust"]
+    assert P(chart, "Jupiter")["house"] == 11 and P(chart, "Rahu")["sign_name"] == "Gemini"
     cur = chart["dasha"]["mahadashas"]
-    jup = next(m for m in cur if m["lord"] == "Jupiter")
-    assert jup["start"] == "2019-08-26"
-    assert next(a for a in jup["sub"] if a["lord"] == "Ketu")["start"] == "2026-08-01"
+    assert next(m for m in cur if m["lord"] == "Jupiter")["start"] == "2026-06-19"
+    sat = next(m for m in cur if m["lord"] == "Saturn")
+    assert next(a for a in sat["sub"] if a["lord"] == "Mercury")["start"] == "2045-06-22"
 
 
 @pytest.mark.parametrize("lon,sign", [(0.0, 0), (3.34, 1), (29.99, 8), (30.0, 9), (60.0, 6), (359.99, 11)])
@@ -40,7 +41,7 @@ def test_dasha_totals(chart):
 
 
 def test_unknown_time_is_flagged_not_invented():
-    c = compute_chart(BirthData(dt.date(1984, 11, 19), None, "unknown", 0, 15.85, 74.5, "Asia/Kolkata"), Settings())
+    c = compute_chart(BirthData(dt.date(1983, 4, 24), None, "unknown", 0, 17.38405, 78.45636, "Asia/Kolkata"), Settings())
     assert c["lagna"]["reliable"] is False
     assert c["time"]["accuracy"] == "unknown" and "reference" in c["time"]["basis"].lower()
 

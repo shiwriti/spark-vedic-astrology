@@ -1,8 +1,8 @@
 import pytest
 from app.server import create_app
 
-PROFILE = {"name": "T", "birth_date": "1984-11-19", "birth_time": "07:30", "time_accuracy": "exact",
-           "place": "Belgaum", "lat": 15.85, "lon": 74.5, "tz_name": "Asia/Kolkata"}
+PROFILE = {"name": "T", "birth_date": "1983-04-24", "birth_time": "01:35", "time_accuracy": "exact",
+           "place": "Hyderabad", "lat": 17.38, "lon": 78.46, "tz_name": "Asia/Kolkata"}
 
 
 PW = "correct horse battery"
@@ -102,7 +102,7 @@ def test_predictions_change_with_date_and_theme(ctx):
 
 def test_daily_panchang_endpoint(ctx):
     c, H = ctx
-    r = c.get("/api/panchang?date=2026-12-01&lat=15.85&lon=74.5&tz=Asia/Kolkata")
+    r = c.get("/api/panchang?date=2026-12-01&lat=17.38&lon=78.46&tz=Asia/Kolkata")
     assert r.status_code == 200 and r.get_json()["vara"]["lord"] == "Mars"
-    assert c.get("/api/panchang?lat=15.85&lon=74.5&tz=Not/AZone").status_code == 400
+    assert c.get("/api/panchang?lat=17.38&lon=78.46&tz=Not/AZone").status_code == 400
     assert c.get("/api/panchang?lat=80&lon=0&tz=UTC").status_code == 400

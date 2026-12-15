@@ -348,11 +348,12 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && navMore.open) { navMore.open = false; navMore.querySelector("summary").focus(); } });
 
   // --------------------------------------------------------------- router --
-  const routes = { dashboard, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, predictions, learn, journal, privacy, methods };
+  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, predictions, learn, journal, privacy, methods };
   async function route() {
     const parts = (location.hash.replace(/^#\//, "") || "dashboard").split("/");
     const name = routes[parts[0]] ? parts[0] : "dashboard";
     document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.route === name));
+    view.classList.toggle("wide", name === "dashboard" || name === "life");
     navMore.open = false; fitNav();
     clear(view).appendChild(loading());
     try {
@@ -385,50 +386,95 @@
   // ------------------------------------------------------------- dashboard --
   async function dashboard() {
     const skyCard = await skySection();
-    if (!state.pid) return [invocation(), skyCard, needProfile(), panchCard(), learnTeaser()];
+    if (!state.pid) return h("div", { class: "home" }, invocation(), homeHero(null, null, null), skyCard, panchCard(), learnTeaser());
     const data = await getChart();
     const { chart, transits } = data;
     const p = profile();
     const P = Object.fromEntries(chart.planets.map(x => [x.name, x]));
-    const cur = chart.dasha.current;
-    const per = ["md", "ad", "pd"].filter(k => cur[k]).map(k => [{ md: "Mahadasha", ad: "Antardasha", pd: "Pratyantardasha" }[k],
-      h("span", null, h("strong", null, cur[k].lord), ` ${cur[k].start} → ${cur[k].end}`)]);
-    return [
+    const yogas = chart.yogas.filter(y => y.present);
+    const area = (name, el) => { el.classList.add("ha-" + name); return el; };
+    return h("div", { class: "home" },
       invocation(),
-      h("h1", null, p.name),
+      homeHero(p, chart, transits),
       ...timeBanner(chart),
-      skyCard,
-      panchCard(),
-      h("div", { class: "grid" },
-        card("Birth chart", chartWidget(data, { view: chart.lagna.reliable ? "D1" : "MOON" })),
-        h("div", null,
-          card("Key placements", kv([
-            ["Lagna", chart.lagna.reliable ? `${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · ${chart.lagna.nakshatra}` : "unknown (birth time)"],
-            ["Moon", `${P.Moon.sign_name} ${P.Moon.deg_fmt} · ${P.Moon.nakshatra} pada ${P.Moon.pada}`],
-            ["Sun", `${P.Sun.sign_name} ${P.Sun.deg_fmt}`],
-            ["Birth tithi", chart.panchanga.tithi.name], ["Yogas found", chart.yogas.filter(y => y.present).map(y => y.name).join(", ") || "none"],
-          ])),
-          card("Current Vimshottari periods", kv(per), h("p", { class: "small muted" }, "As of " + chart.dasha.as_of + ". ", h("a", { href: "#/predictions" }, "See predictions →"))),
-        )),
-      card(`Transits today (${transits.date})`, transitTable(transits),
-        notice(transits.sade_sati.active ? "info" : "", h("strong", null, "Sade Sati / Saturn from Moon: "), transits.sade_sati.status)),
-      learnTeaser(),
+      h("div", { class: "home-grid" },
+        area("chart", card("Birth chart · D1", chartWidget(data, { view: chart.lagna.reliable ? "D1" : "MOON" }))),
+        area("panch", panchCard()),
+        area("place", card("Key placements", kv([
+          ["Lagna", chart.lagna.reliable ? `${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · ${chart.lagna.nakshatra}` : "unknown (birth time)"],
+          ["Moon", `${P.Moon.sign_name} ${P.Moon.deg_fmt} · ${P.Moon.nakshatra} pada ${P.Moon.pada}`],
+          ["Sun", `${P.Sun.sign_name} ${P.Sun.deg_fmt}`],
+          ["Birth tithi", chart.panchanga.tithi.name],
+        ]), h("h3", null, `Yogas found (${yogas.length})`),
+          yogas.length ? h("div", { class: "yoga-chips" }, yogas.map(y => h("span", { class: "chip" }, y.name))) : h("p", { class: "muted small" }, "none"),
+          h("p", { class: "small" }, h("a", { href: "#/charts" }, "Full chart details →")))),
+        area("sky", skyCard),
+        area("trans", card(`Transits today (${transits.date})`, transitTable(transits),
+          notice(transits.sade_sati.active ? "info" : "", h("strong", null, "Sade Sati / Saturn from Moon: "), transits.sade_sati.status))),
+        area("learn", learnTeaser())));
+  }
+  // ------------------------------------------------------------ home hero --
+  // Dark "kundali band": who/when/where, key chart facts, and the running dasha periods with progress.
+  const dmy = d => new Date(d + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  function dashaRow(label, per) {
+    const t0 = Date.parse(per.start), t1 = Date.parse(per.end), pct = Math.max(0, Math.min(100, (Date.now() - t0) / (t1 - t0) * 100));
+    return h("li", { class: "hd-row" },
+      M.orb(per.lord),
+      h("div", { class: "hd-main" },
+        h("div", { class: "hd-top" }, h("span", { class: "hd-kind" }, label), h("strong", null, per.lord)),
+        h("div", { class: "hd-bar", role: "progressbar", "aria-valuenow": Math.round(pct), "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `${label} ${per.lord} elapsed` },
+          h("span", { style: `width:${pct.toFixed(1)}%` })),
+        h("div", { class: "hd-dates" }, h("span", null, dmy(per.start)), h("span", null, dmy(per.end)))));
+  }
+  function homeHero(p, chart, transits) {
+    const band = (...kids) => h("section", { class: "home-hero" },
+      h("div", { class: "hero-nebula", "aria-hidden": "true" }), h("div", { class: "hero-stars", "aria-hidden": "true" }),
+      h("img", { class: "hero-watermark", src: "/static/img/hero-wheel.svg", alt: "", "aria-hidden": "true" }), ...kids);
+    if (!chart) return band(h("div", { class: "hero-id" },
+      h("p", { class: "hero-eyebrow", lang: "sa" }, "॥ ज्योतिषं नेत्रम् ॥"),
+      h("h1", { class: "hero-title" }, "Your sky, read the Vedic way"),
+      h("p", { class: "hero-sub" }, "Add a birth date, time and place to get a sidereal chart, dashas and transits, explained step by step."),
+      h("div", { class: "hero-cta" }, h("a", { class: "hero-btn primary", href: "#/profiles/new" }, "Create a profile"), h("a", { class: "hero-btn", href: "#/learn" }, "Start learning"))));
+    const P = Object.fromEntries(chart.planets.map(x => [x.name, x]));
+    const cur = chart.dasha.current;
+    const time = p.time_accuracy === "unknown" ? "time unknown" : p.birth_time + (p.time_accuracy === "approximate" ? ` ±${p.uncertainty_minutes}m` : "");
+    const stats = [
+      ["Lagna", chart.lagna.reliable ? chart.lagna.sign_name : "—", chart.lagna.reliable ? chart.lagna.nakshatra : "needs birth time"],
+      ["Moon sign", P.Moon.sign_name, `${P.Moon.nakshatra} · pada ${P.Moon.pada}`],
+      ["Sun sign", P.Sun.sign_name, P.Sun.dignity && P.Sun.dignity.label ? P.Sun.dignity.label : P.Sun.nakshatra],
+      ["Birth tithi", chart.panchanga.tithi.name, chart.panchanga.nakshatra ? `${chart.panchanga.yoga ? chart.panchanga.yoga.name + " yoga" : ""}` : ""],
     ];
+    return band(
+      h("div", { class: "hero-id" },
+        h("p", { class: "hero-eyebrow", lang: "sa" }, "जन्म कुण्डली · Janma Kuṇḍalī"),
+        h("h1", { class: "hero-title" }, p.name),
+        h("p", { class: "hero-meta" }, h("span", null, dmy(p.birth_date)), h("span", null, time), h("span", null, p.place)),
+        h("ul", { class: "hero-stats" }, stats.map(([k, v, sub]) => h("li", null, h("span", { class: "hs-k" }, k), h("strong", null, v), sub ? h("span", { class: "hs-sub" }, sub) : null))),
+        h("div", { class: "hero-cta" },
+          h("a", { class: "hero-btn primary", href: "#/charts" }, "Open my chart"),
+          h("a", { class: "hero-btn", href: "#/predictions" }, "Predictions"),
+          h("a", { class: "hero-btn", href: "#/journal" }, "Journal"))),
+      h("div", { class: "hero-dasha" },
+        h("h2", null, "Running now ", h("span", { lang: "sa" }, "· दशा")),
+        h("ul", null, [["Mahadasha", cur.md], ["Antardasha", cur.ad], ["Pratyantar", cur.pd]].filter(([, x]) => x).map(([k, x]) => dashaRow(k, x))),
+        transits ? h("p", { class: "hero-sade" }, h("span", null, "Saturn from Moon"), transits.sade_sati.status) : null,
+        h("a", { class: "hero-link", href: "#/predictions" }, "What this period means →")));
   }
   // ------------------------------------------------------- mythic layer --
   const M = window.Myth;
-  function verse(v, cls) {
+  function verse(v, cls, opts = {}) {
     return h("figure", { class: ["verse", cls] },
       h("p", { class: "deva", lang: "sa" }, v.deva.split("\n").map((l, i) => [i ? h("br") : null, l])),
-      h("p", { class: "iast", lang: "sa-Latn" }, v.iast.split("\n").map((l, i) => [i ? h("br") : null, l])),
+      opts.noIast ? null : h("p", { class: "iast", lang: "sa-Latn" }, v.iast.split("\n").map((l, i) => [i ? h("br") : null, l])),
       h("figcaption", null, v.gist));
   }
   function invocation() {
-    return h("section", { class: "invocation" },
-      h("div", { class: "om-seal", "aria-hidden": "true" }, h("span", null, "ॐ")),
-      h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
-      verse(M.GANESHA, "center"),
-      h("p", { class: "small muted" }, M.GANESHA.source));
+    return h("section", { class: "invocation inv-strip" },
+      h("div", { class: "om-seal small-seal", "aria-hidden": "true" }, h("span", null, "ॐ")),
+      h("div", { class: "inv-text" },
+        h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
+        h("p", { class: "deva", lang: "sa" }, M.GANESHA.deva.split("\n").map((l, i) => [i ? " " : null, l])),
+        h("p", { class: "inv-gist" }, M.GANESHA.gist)));
   }
   async function getSky() {
     if (state.sky && Date.now() - state.skyAt < 5 * 60e3) return state.sky;
@@ -536,7 +582,7 @@
     ? `${hm(x.start)} – ${hm(x.end, day)}` : `${hm(x.start, day)} – ${hm(x.end, day)}`;
 
   function locationControl(loc, onpick) {
-    const q = h("input", { type: "search", placeholder: "Search a city, e.g. Belagavi", "aria-label": "Search location", maxlength: 100 });
+    const q = h("input", { type: "search", placeholder: "Search a city, e.g. Hyderabad", "aria-label": "Search location", maxlength: 100 });
     const results = h("div", { class: "geo-results", hidden: true });
     const box = h("div", { class: "loc-box", hidden: true }, q, results);
     const p = profile();
@@ -673,7 +719,7 @@
     f.time_accuracy = h("select", { name: "time_accuracy" },
       [["exact", "Exact (from a birth record)"], ["approximate", "Approximate"], ["unknown", "Unknown"]].map(([v, t]) => h("option", { value: v, selected: (p.time_accuracy || "exact") === v }, t)));
     inp("uncertainty_minutes", { type: "number", min: 1, max: 720, value: p.uncertainty_minutes || 30 });
-    inp("place", { value: p.place || "", maxlength: 160, autocomplete: "off", placeholder: "Start typing a city, e.g. Belgaum" });
+    inp("place", { value: p.place || "", maxlength: 160, autocomplete: "off", placeholder: "Start typing a city, e.g. Hyderabad" });
     inp("lat", { type: "number", step: "0.00001", min: -90, max: 90, value: p.lat ?? "" });
     inp("lon", { type: "number", step: "0.00001", min: -180, max: 180, value: p.lon ?? "" });
     inp("tz_name", { value: p.tz_name || "", placeholder: "e.g. Asia/Kolkata" });
@@ -849,6 +895,324 @@
       chart.time.accuracy !== "exact" ? notice("warn", "Dasha dates depend on the Moon's exact degree and shift with birth time.") : null,
       chart.dasha.mahadashas.map(m => node(m, 0)),
       h("p", { class: "small muted" }, "Levels: Mahadasha › Antardasha › Pratyantardasha."));
+  }
+
+  // ------------------------------------------------------------ life river --
+  // Whole-life map of Vimshottari periods and slow-planet cycles (all dates calculated in engine/life.js).
+  async function lifePage() {
+    if (!state.pid) return needProfile();
+    const L = await api(`/api/profiles/${state.pid}/life`);
+    const p = profile();
+    const s = window.DOM.s;
+    const G = window.Myth.byName;
+    const YR = 365.25 * 864e5;
+    const ms = d => Date.parse(d + "T00:00:00Z");
+    const B = ms(L.birth), END = ms(L.end), NOW = ms(L.now);
+    const ageAt = t => (t - B) / YR;
+    const yr = d => d.slice(0, 4);
+    const span = (a, b) => `${dmy(a)} → ${dmy(b)}`;
+    const MD = L.mahadashas;
+    const mdAt = t => MD.findIndex(m => ms(m.start) <= t && t < ms(m.end));
+    const adAt = (i, t) => i < 0 ? -1 : MD[i].ads.findIndex(a => ms(a.start) <= t && t < ms(a.end));
+    const curMd = Math.max(0, mdAt(NOW)), curAd = Math.max(0, adAt(curMd, NOW));
+    const st = state.life && state.life.pid === state.pid ? state.life
+      : (state.life = { pid: state.pid, zoom: "life", center: NOW, sel: { k: "ad", i: curMd, j: curAd }, area: "all" });
+
+    const ZOOM = { life: null, decade: 12 * YR, year: 2 * YR };
+    const win = () => {
+      if (st.zoom === "life") return [B, END];
+      const w = ZOOM[st.zoom];
+      let a = Math.max(B, st.center - w / 2);
+      a = Math.min(a, END - w);
+      return [a, a + w];
+    };
+    const W = 1200, X0 = 118, X1 = 1186;
+    const LANE = { axis: 26, md: [44, 108], ad: [118, 138], sat: [156, 182], jup: [198, 218], rah: [232, 252] };
+    const H = 270;
+
+    const selRange = sel => {
+      if (sel.k === "md") return [ms(MD[sel.i].start), ms(MD[sel.i].end)];
+      if (sel.k === "ad") { const a = MD[sel.i].ads[sel.j]; return [ms(a.start), ms(a.end)]; }
+      if (sel.k === "sat") { const w = L.saturn[sel.t][sel.i]; return [ms(w.start), ms(w.end)]; }
+      const r = L[sel.planet].returns[sel.i]; return [ms(r.date), ms(r.date)];
+    };
+    const select = sel => {
+      st.sel = sel;
+      const [a, b] = selRange(sel);
+      st.center = (a + b) / 2;
+      render();
+      if (sel.scroll) detailSlot.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    const act = (label, sel, cls = "") => ({ tabindex: 0, role: "button", "aria-label": label, class: ("lr-hit " + cls).trim(),
+      onclick: () => select(sel), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(sel); } } });
+
+    // ---- the river (SVG) ----
+    function river() {
+      const [a, b] = win();
+      const x = t => X0 + (t - a) / (b - a) * (X1 - X0);
+      const cx = t => Math.max(X0, Math.min(X1, x(t)));
+      const inView = (t1, t2) => t2 > a && t1 < b;
+      const kids = [];
+      const uid = "lr" + st.pid;
+      const grad = s("linearGradient", { id: uid + "-g", gradientUnits: "userSpaceOnUse", x1: X0, x2: X1, y1: 0, y2: 0 });
+      MD.forEach(m => {
+        const c = G[m.lord].color, s1 = (cx(ms(m.start)) - X0) / (X1 - X0), s2 = (cx(ms(m.end)) - X0) / (X1 - X0);
+        grad.appendChild(s("stop", { offset: Math.min(1, s1 + 0.004), "stop-color": c }));
+        grad.appendChild(s("stop", { offset: Math.max(0, s2 - 0.004), "stop-color": c }));
+      });
+      const clip = s("clipPath", { id: uid + "-c" }, s("rect", { x: X0, y: 0, width: X1 - X0, height: H }));
+      kids.push(s("defs", null, grad, clip));
+
+      // lane labels
+      [["Mahadasha", LANE.md], ["Antardasha", LANE.ad], ["Saturn", LANE.sat], ["Jupiter", LANE.jup], ["Rahu–Ketu", LANE.rah]].forEach(([t, [y1, y2]]) =>
+        kids.push(s("text", { x: 8, y: (y1 + y2) / 2 + 4, class: "lr-lane" }, t)));
+
+      // axis ticks
+      const ticks = [];
+      if (st.zoom === "life") for (let ag = 0; ag <= L.years; ag += 10) ticks.push([B + ag * YR, `${ag}`, `${new Date(B + ag * YR).getUTCFullYear()}`]);
+      else if (st.zoom === "decade") for (let y = new Date(a).getUTCFullYear() + 1; ms(`${y}-01-01`) < b; y++) ticks.push([ms(`${y}-01-01`), `${y}`, ""]);
+      else { const d0 = new Date(a); for (let k = 1; k < 30; k++) { const t = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 1); if (t >= b) break;
+        const m = new Date(t).getUTCMonth(); if (m % 3 === 0) ticks.push([t, new Date(t).toLocaleString("en", { month: "short", timeZone: "UTC" }) + " " + new Date(t).getUTCFullYear(), ""]); } }
+      const g = s("g", { "clip-path": `url(#${uid}-c)` });
+      ticks.forEach(([t, l1, l2]) => {
+        g.appendChild(s("line", { x1: x(t), x2: x(t), y1: LANE.axis + 6, y2: H - 6, class: "lr-grid" }));
+        g.appendChild(s("text", { x: x(t) + 3, y: LANE.axis, class: "lr-tick" }, st.zoom === "life" ? `age ${l1}` : l1));
+        if (l2) g.appendChild(s("text", { x: x(t) + 3, y: LANE.axis - 12, class: "lr-tick sub" }, l2));
+      });
+
+      // selected band
+      const [sa, sb] = selRange(st.sel);
+      if (sb > sa) g.appendChild(s("rect", { x: x(sa), y: LANE.md[0] - 6, width: Math.max(2, x(sb) - x(sa)), height: H - LANE.md[0], class: "lr-selband", rx: 6 }));
+      else g.appendChild(s("line", { x1: x(sa), x2: x(sa), y1: LANE.md[0] - 6, y2: H - 6, class: "lr-selline" }));
+
+      // the river: wavy band coloured by mahadasha
+      const [y1, y2] = LANE.md, amp = 3.5, wl = 70, N = 120;
+      const top = [], bot = [];
+      for (let k = 0; k <= N; k++) { const px = X0 + (X1 - X0) * k / N, ph = (px + (a / YR) * 37) / wl * 2 * Math.PI;
+        top.push(`${px.toFixed(1)},${(y1 + amp * Math.sin(ph)).toFixed(1)}`); bot.push(`${px.toFixed(1)},${(y2 + amp * Math.sin(ph + 1.3)).toFixed(1)}`); }
+      g.appendChild(s("path", { d: `M${top.join(" L")} L${bot.reverse().join(" L")}Z`, fill: `url(#${uid}-g)`, class: "lr-river" }));
+      g.appendChild(s("path", { d: `M${top.slice(0).join(" L")}`, class: "lr-shine" }));
+      MD.forEach((m, i) => {
+        const t1 = ms(m.start), t2 = ms(m.end);
+        if (!inView(t1, t2)) return;
+        const w = x(t2) - x(t1), mid = (cx(t1) + cx(t2)) / 2;
+        const hit = s("rect", { x: x(t1), y: y1 - 4, width: w, height: y2 - y1 + 8, fill: "transparent",
+          ...act(`${m.lord} Mahadasha ${m.start} to ${m.end}`, { k: "md", i }) });
+        g.appendChild(hit);
+        const vis = cx(t2) - cx(t1);
+        if (vis > 34) g.appendChild(s("text", { x: mid, y: (y1 + y2) / 2 + (vis > 92 ? -2 : 6), class: "lr-md-g" }, G[m.lord].glyph + "\uFE0E"));
+        if (vis > 92) g.appendChild(s("text", { x: mid, y: (y1 + y2) / 2 + 17, class: "lr-md-l" }, `${m.lord} · ${yr(m.start)}–${yr(m.end)}`));
+        if (i > 0) g.appendChild(s("circle", { cx: x(t1), cy: (y1 + y2) / 2, r: 8, ...act(`Change to ${m.lord} Mahadasha on ${m.start}`, { k: "md", i }, "lr-ring") }));
+      });
+
+      // antardashas
+      MD.forEach((m, i) => m.ads.forEach((d, j) => {
+        const t1 = ms(d.start), t2 = ms(d.end);
+        if (!inView(t1, t2)) return;
+        const on = st.sel.k === "ad" && st.sel.i === i && st.sel.j === j;
+        g.appendChild(s("rect", { x: x(t1) + 0.5, y: LANE.ad[0], width: Math.max(1, x(t2) - x(t1) - 1), height: LANE.ad[1] - LANE.ad[0], rx: 3,
+          fill: G[d.lord].color, ...act(`${m.lord}–${d.lord} period ${d.start} to ${d.end}`, { k: "ad", i, j }, on ? "lr-ad on" : "lr-ad") }));
+        const vis = cx(t2) - cx(t1);
+        if (vis > 22) g.appendChild(s("text", { x: (cx(t1) + cx(t2)) / 2, y: LANE.ad[1] - 5, class: "lr-ad-l" }, vis > 70 ? d.lord : G[d.lord].glyph + "\uFE0E"));
+      }));
+
+      // Saturn cycles
+      const [s1, s2] = LANE.sat;
+      L.saturn.kantaka.forEach((w, i) => inView(ms(w.start), ms(w.end)) && g.appendChild(s("rect", { x: x(ms(w.start)), y: s1 + 6, width: x(ms(w.end)) - x(ms(w.start)), height: s2 - s1 - 12, rx: 4, ...act(`Kantaka Shani ${w.start} to ${w.end}`, { k: "sat", t: "kantaka", i }, "lr-kantaka") })));
+      L.saturn.ashtama.forEach((w, i) => inView(ms(w.start), ms(w.end)) && g.appendChild(s("rect", { x: x(ms(w.start)), y: s1 + 3, width: x(ms(w.end)) - x(ms(w.start)), height: s2 - s1 - 6, rx: 4, ...act(`Ashtama Shani ${w.start} to ${w.end}`, { k: "sat", t: "ashtama", i }, "lr-ashtama") })));
+      L.saturn.sade_sati.forEach((w, i) => {
+        if (!inView(ms(w.start), ms(w.end))) return;
+        const grp = s("g", act(`Sade Sati ${w.start} to ${w.end}`, { k: "sat", t: "sade_sati", i }));
+        w.phases.forEach(ph => grp.appendChild(s("rect", { x: x(ms(ph.start)), y: s1, width: Math.max(1, x(ms(ph.end)) - x(ms(ph.start))), height: s2 - s1, class: "lr-sade " + ph.phase })));
+        const vis = cx(ms(w.end)) - cx(ms(w.start));
+        if (vis > 60) grp.appendChild(s("text", { x: (cx(ms(w.start)) + cx(ms(w.end))) / 2, y: (s1 + s2) / 2 + 4, class: "lr-sat-l" }, vis > 150 ? "Sade Sati · rising › peak › setting" : "Sade Sati"));
+        g.appendChild(grp);
+      });
+      const mark = (shape, t, y, label, sel) => {
+        if (t < a || t > b) return;
+        const px = x(t), r = 7;
+        const d = shape === "tri" ? `M${px},${y - r} L${px + r},${y + r * .8} L${px - r},${y + r * .8}Z`
+          : shape === "dia" ? `M${px},${y - r} L${px + r},${y} L${px},${y + r} L${px - r},${y}Z` : null;
+        g.appendChild(d ? s("path", { d, ...act(label, sel, "lr-mark " + shape) }) : s("circle", { cx: px, cy: y, r: r - 1.5, ...act(label, sel, "lr-mark dot") }));
+      };
+      L.saturn.returns.forEach((r, i) => mark("tri", ms(r.date), s1 - 2, `Saturn return ${r.date}`, { k: "ret", planet: "saturn", i }));
+      L.jupiter.returns.forEach((r, i) => mark("dia", ms(r.date), (LANE.jup[0] + LANE.jup[1]) / 2, `Jupiter return ${r.date}`, { k: "ret", planet: "jupiter", i }));
+      L.rahu.returns.forEach((r, i) => mark("dot", ms(r.date), (LANE.rah[0] + LANE.rah[1]) / 2, `Rahu return ${r.date}`, { k: "ret", planet: "rahu", i }));
+      g.appendChild(s("line", { x1: X0, x2: X1, y1: (LANE.jup[0] + LANE.jup[1]) / 2, y2: (LANE.jup[0] + LANE.jup[1]) / 2, class: "lr-track" }));
+      g.appendChild(s("line", { x1: X0, x2: X1, y1: (LANE.rah[0] + LANE.rah[1]) / 2, y2: (LANE.rah[0] + LANE.rah[1]) / 2, class: "lr-track" }));
+      // tracks under the marks
+      [...g.querySelectorAll(".lr-track")].forEach(t => g.insertBefore(t, g.firstChild));
+
+      // you are here
+      if (NOW >= a && NOW <= b) {
+        g.appendChild(s("line", { x1: x(NOW), x2: x(NOW), y1: LANE.md[0] - 10, y2: H - 4, class: "lr-now" }));
+        const right = x(NOW) > X1 - 120;
+        g.appendChild(s("text", { x: x(NOW) + (right ? -6 : 6), y: H - 4, class: "lr-now-l", "text-anchor": right ? "end" : "start" }, `You are here · ${ageAt(NOW).toFixed(1)}`));
+      }
+      kids.push(g);
+      return s("svg", { viewBox: `0 0 ${W} ${H}`, class: "lr-svg", role: "img", "aria-label": "Life river timeline of dashas and slow-planet cycles" }, ...kids);
+    }
+
+    // ---- detail + areas ----
+    const TRANSIT_NOTE = {
+      sade_sati: "Sade Sati (Saturn passing the 12th, 1st and 2nd signs from the natal Moon) is traditionally read as a 7½-year phase of maturing — more responsibility, restructuring and patience. Results depend strongly on natal Saturn and on the running dasha; many people build lasting things in it.",
+      ashtama: "Saturn 8th from the Moon (Ashtama Shani) is traditionally read as a phase that asks for a slower pace, care with commitments and steady routines. It is not a prediction of harm.",
+      kantaka: "Saturn 4th from the Moon (Kantaka Shani) is traditionally linked with home, comfort and peace of mind needing steady attention.",
+      saturn: "Saturn returning to its natal sign (≈29.5 years) is traditionally a review of commitments, structure and responsibility.",
+      jupiter: "Jupiter returning to its natal sign (≈12 years) is traditionally a renewal of learning, faith, guidance and growth themes.",
+      rahu: "Rahu returning to its natal sign (≈18.6 years) is traditionally a shift in ambitions, desires and direction.",
+    };
+    const SAT_NAME = { sade_sati: "Sade Sati", ashtama: "Ashtama Shani", kantaka: "Kantaka Shani" };
+    const overlaps = (a, b) => {
+      const out = [];
+      const pt = b === a;
+      for (const t of ["sade_sati", "ashtama", "kantaka"]) L.saturn[t].forEach((w, i) => {
+        if (ms(w.start) <= (pt ? a : b) && ms(w.end) >= a) {
+          let phase = "";
+          if (t === "sade_sati") { const ph = w.phases.filter(x => ms(x.start) <= b && ms(x.end) >= a).map(x => x.phase); phase = ph.length ? ` (${ph.join(" › ")})` : ""; }
+          out.push({ label: `${SAT_NAME[t]}${phase} ${yr(w.start)}–${yr(w.end)}`, sel: { k: "sat", t, i }, note: TRANSIT_NOTE[t] });
+        }
+      });
+      for (const pl of ["saturn", "jupiter", "rahu"]) L[pl].returns.forEach((r, i) => {
+        const t = ms(r.date);
+        if (t >= a && t <= b && !pt) out.push({ label: `${pl[0].toUpperCase() + pl.slice(1)} return ${r.date.slice(0, 7)}`, sel: { k: "ret", planet: pl, i }, note: TRANSIT_NOTE[pl] });
+      });
+      return out;
+    };
+
+    function describe(sel) {
+      const [a, b] = selRange(sel);
+      const ages = b > a ? `age ${ageAt(a).toFixed(1)}–${ageAt(b).toFixed(1)}` : `age ${ageAt(a).toFixed(1)}`;
+      let title, lead, mdI, adJ, teach = "dasha-1", kind;
+      if (sel.k === "md") {
+        const m = MD[sel.i], prev = MD[sel.i - 1];
+        mdI = sel.i; adJ = null; kind = "Major change";
+        title = prev ? `${prev.lord} → ${m.lord} Mahadasha` : `${m.lord} Mahadasha (running at birth)`;
+        lead = (prev ? `The background period shifts from ${prev.lord} to ${m.lord}. ` : `You were born during ${m.lord} Mahadasha${m.partial ? ` (it began ${m.true_start}, before birth)` : ""}. `) +
+          `For ${((b - a) / YR).toFixed(1)} years ${m.lord} colours the backdrop; its ${m.ads.length} antardashas set the shorter chapters, starting with ${m.ads[0].lord}.`;
+      } else if (sel.k === "ad") {
+        const m = MD[sel.i], d = m.ads[sel.j];
+        mdI = sel.i; adJ = sel.j; kind = "Minor change";
+        title = `${m.lord} – ${d.lord} period`;
+        lead = `Within ${m.lord} Mahadasha, the ${d.lord} antardasha runs for ${((b - a) / YR * 12).toFixed(0)} months. ` +
+          (d.lord === m.lord ? `It is the Mahadasha lord's own sub-period, so ${m.lord}'s themes are at their most concentrated.` : `${d.lord} adds its own houses and significations on top of ${m.lord}'s backdrop.`);
+      } else {
+        mdI = mdAt(a); adJ = adAt(mdI, a); teach = "transits-1"; kind = sel.k === "sat" ? "Saturn cycle" : "Return";
+        if (sel.k === "sat") { const w = L.saturn[sel.t][sel.i]; title = `${SAT_NAME[sel.t]} · ${yr(w.start)}–${yr(w.end)}`; lead = TRANSIT_NOTE[sel.t];
+          if (sel.t === "sade_sati") lead += " Phases: " + w.phases.map(ph => `${ph.phase} ${yr(ph.start)}–${yr(ph.end)}`).join(", ") + ".";
+        } else { const r = L[sel.planet].returns[sel.i]; const nm = sel.planet[0].toUpperCase() + sel.planet.slice(1);
+          title = `${nm} return · ${r.date.slice(0, 7)}`; lead = TRANSIT_NOTE[sel.planet] + (r.reentries ? ` Retrograde motion brings it back into the sign ${r.reentries} more time(s) in this pass.` : ""); }
+        if (mdI >= 0) lead += ` It falls in ${MD[mdI].lord} Mahadasha${adJ >= 0 ? `, ${MD[mdI].ads[adJ].lord} antardasha` : ""}.`;
+      }
+      return { title, lead, kind, ages, a, b, mdI, adJ, teach };
+    }
+
+    const R = L.readings.by_lord;
+    const toneOrder = { supported: 0, mixed: 1, effort: 2, background: 3 };
+    function synthesis(md, ad) {
+      const rm = R[md], act = rm.filter(r => r.tone !== "background").sort((x, y) => toneOrder[x.tone] - toneOrder[y.tone]);
+      const name = id => L.areas.find(a => a.id === id).title.split(" ")[0].replace("&", "").toLowerCase();
+      let t = act.length ? `${md} activates ${act.map(r => name(r.area)).join(", ")} in this chart` : `${md} has no direct links to the six life areas, so transits and sub-periods matter more`;
+      const bg = rm.filter(r => r.tone === "background").map(r => name(r.area));
+      if (act.length && bg.length) t += `, while ${bg.join(", ")} sit more in the background`;
+      t += ".";
+      if (ad && ad !== md) {
+        const ra = R[ad].filter(r => r.tone !== "background").map(r => name(r.area));
+        t += ra.length ? ` The ${ad} sub-period brings ${ra.join(", ")} forward.` : ` The ${ad} sub-period has few direct links, so it is a quieter chapter.`;
+      }
+      return t;
+    }
+
+    const detailSlot = h("div"), areaSlot = h("div"), riverSlot = h("div", { class: "lr-scroll" }), zoomSlot = h("div", { class: "lr-zoom" });
+
+    function render() {
+      const keep = riverSlot.scrollLeft;
+      clear(riverSlot).appendChild(river());
+      requestAnimationFrame(() => {
+        if (riverSlot.scrollWidth <= riverSlot.clientWidth) return;
+        const now = riverSlot.querySelector(".lr-now");
+        if (keep || !now) { riverSlot.scrollLeft = keep; return; }
+        const r = now.getBoundingClientRect(), box = riverSlot.getBoundingClientRect();
+        riverSlot.scrollLeft = r.left - box.left - riverSlot.clientWidth / 2;
+      });
+      const [a, b] = win();
+      clear(zoomSlot).append(
+        ...[["life", "Whole life"], ["decade", "Decade"], ["year", "Year"]].map(([k, t]) =>
+          h("button", { class: ["lr-zb", st.zoom === k ? "on" : ""], "aria-pressed": st.zoom === k ? "true" : "false", onclick: () => { st.zoom = k; render(); } }, t)),
+        st.zoom !== "life" ? h("span", { class: "lr-pan" },
+          h("button", { class: "lr-zb", "aria-label": "Earlier", disabled: a <= B, onclick: () => { st.center -= ZOOM[st.zoom] / 2; render(); } }, "◀"),
+          h("span", { class: "lr-win" }, `${new Date(a).getUTCFullYear()}–${new Date(b).getUTCFullYear()}`),
+          h("button", { class: "lr-zb", "aria-label": "Later", disabled: b >= END, onclick: () => { st.center += ZOOM[st.zoom] / 2; render(); } }, "▶")) : "",
+        h("button", { class: "lr-zb", onclick: () => select({ k: "ad", i: curMd, j: curAd }) }, "⌖ Now"));
+
+      const D = describe(st.sel);
+      const md = D.mdI >= 0 ? MD[D.mdI] : null, ad = md && D.adJ !== null && D.adJ >= 0 ? md.ads[D.adJ] : null;
+      const ov = overlaps(D.a, D.b);
+      const syn = md ? synthesis(md.lord, ad ? ad.lord : null) : "";
+      const journal = () => {
+        state.journalDraft = { title: `Life River: ${D.title}`,
+          prediction: [D.lead, syn, ...ov.map(o => o.label)].join("\n"), source: "app-rules",
+          basis: md ? [md.lord, ad && ad.lord].filter(Boolean).flatMap(l => R[l].filter(r => r.tone !== "background").flatMap(r => r.facts)).filter((v, i, arr) => arr.indexOf(v) === i).join("\n") : "",
+          window_start: new Date(D.a).toISOString().slice(0, 10), window_end: D.b > D.a ? new Date(D.b).toISOString().slice(0, 10) : "" };
+        location.hash = "#/journal";
+      };
+      clear(detailSlot).appendChild(h("section", { class: "lr-detail" },
+        h("div", { class: "lr-d-head" },
+          h("div", null, h("span", { class: "lr-kind" }, D.kind), h("h2", null, D.title),
+            h("p", { class: "small muted" }, D.b > D.a ? span(new Date(D.a).toISOString().slice(0, 10), new Date(D.b).toISOString().slice(0, 10)) : dmy(new Date(D.a).toISOString().slice(0, 10)), " · ", D.ages)),
+          h("div", { class: "lr-d-orbs" }, md ? window.Myth.orb(md.lord, true) : null, ad && ad.lord !== md.lord ? window.Myth.orb(ad.lord) : null)),
+        h("p", null, badge("fact", "calculated dates"), " ", D.lead),
+        syn ? h("p", null, badge("synthesis"), " ", syn) : null,
+        ov.length ? h("div", { class: "lr-ov" }, h("span", { class: "small muted" }, "Overlaps: "),
+          ov.map(o => h("button", { class: "chip", onclick: () => select({ ...o.sel, scroll: false }) }, o.label))) : null,
+        h("div", { class: "row lr-d-act" },
+          h("button", { class: "primary", onclick: journal }, "✍︎ Record in journal"),
+          h("a", { class: "btn", href: `#/learn/lesson/${D.teach}` }, "Teach me this"),
+          h("a", { class: "btn", href: "#/predictions" }, "Detailed predictions →"))));
+
+      const show = L.areas.filter(x => st.area === "all" || st.area === x.id);
+      clear(areaSlot).append(
+        h("div", { class: "lr-areas-head" }, h("h2", null, md ? `Life areas in ${md.lord}${ad && ad.lord !== md.lord ? " – " + ad.lord : ""} period` : "Life areas"),
+          h("div", { class: "row" }, chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
+            L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; render(); })))),
+        md ? h("div", { class: "lr-areas" }, show.map(x => {
+          const rm = R[md.lord].find(r => r.area === x.id), ra = ad && ad.lord !== md.lord ? R[ad.lord].find(r => r.area === x.id) : null;
+          return h("article", { class: ["lr-area", "tone-" + rm.tone] },
+            h("div", { class: "lr-a-head" }, h("span", { class: "lr-a-ic", "aria-hidden": "true" }, x.icon),
+              h("div", null, h("h3", null, x.title), h("span", { class: "lr-tone" }, rm.tone_label, ra ? ` · ${ad.lord}: ${ra.tone_label.toLowerCase()}` : ""))),
+            h("p", null, rm.text),
+            ra && ra.tone !== "background" ? h("p", { class: "small" }, h("strong", null, `${ad.lord} sub-period: `), ra.text) : null,
+            h("details", { class: "lr-facts" }, h("summary", null, "Chart factors ", badge("fact", "calculated"), " ", badge("rule", "traditional rule")),
+              h("ul", null, rm.facts.map(f => h("li", null, f)), ra ? ra.facts.map(f => h("li", null, `${ad.lord}: ${f}`)) : null),
+              h("p", { class: "small muted" }, rm.rule)),
+            x.note ? h("p", { class: "lr-note" }, x.note) : null);
+        })) : h("p", { class: "muted" }, "No dasha period at this date."));
+    }
+    render();
+
+    const curA = MD[curMd], curD = curA.ads[curAd];
+    return h("div", { class: "life" },
+      h("section", { class: "lr-band" },
+        h("div", { class: "lr-stars", "aria-hidden": "true" }),
+        h("div", { class: "lr-top" },
+          h("div", null, h("p", { class: "lr-eyebrow" }, "जीवन धारा · Life River"),
+            h("h1", { class: "lr-title" }, "Your river of time"),
+            h("p", { class: "lr-meta" }, [p.name, `born ${dmy(L.birth)}`, `Moon in ${L.moon_sign}`, `now ${ageAt(NOW).toFixed(1)} yrs`, `${curA.lord}–${curD.lord} period`].join("  ✦  "))),
+          zoomSlot),
+        riverSlot,
+        h("div", { class: "lr-legend" },
+          h("span", null, h("i", { class: "lg ring" }), "Mahadasha change (major)"), h("span", null, h("i", { class: "lg ad" }), "Antardasha (minor)"),
+          h("span", null, h("i", { class: "lg sade" }), "Sade Sati"), h("span", null, h("i", { class: "lg asht" }), "Ashtama Shani"),
+          h("span", null, h("i", { class: "lg kant" }), "Kantaka Shani"), h("span", null, h("i", { class: "lg tri" }), "Saturn return"),
+          h("span", null, h("i", { class: "lg dia" }), "Jupiter return"), h("span", null, h("i", { class: "lg dot" }), "Rahu return"),
+          h("span", null, h("i", { class: "lg now" }), "Today")),
+        h("p", { class: "lr-hint" }, "Tap any band, ring or marker to read what changes.")),
+      L.lagna_reliable ? null : notice("warn", "Birth time is unknown: life-area readings count houses from the Moon. Dasha dates depend on the Moon's exact position and may shift by months."),
+      detailSlot,
+      areaSlot,
+      h("details", { class: "card lr-method" }, h("summary", null, "How this is calculated"), h("ul", null, L.method.map(m => h("li", { class: "small" }, m)))),
+      h("p", { class: "lr-disclaimer small muted" }, "Themes, not events or certainties. Astrology is a traditional symbolic system, not an established science. " +
+        "Dates are calculated; readings are rule-based (no AI). Nothing here replaces medical, legal or financial advice."));
   }
 
   // ------------------------------------------------------------ predictions --
@@ -1095,7 +1459,7 @@
     const dr = state.journalDraft || {};
     state.journalDraft = null;
     const f = { title: h("input", { maxlength: 160, value: dr.title || "" }), prediction: h("textarea", { maxlength: 8000 }, dr.prediction || ""),
-      basis: h("textarea", { maxlength: 4000, style: "min-height:3rem" }, dr.basis || ""), ws: datePicker({ clearable: true, placeholder: "Optional", ariaLabel: "Expected from" }), we: datePicker({ clearable: true, placeholder: "Optional", ariaLabel: "Expected until" }) };
+      basis: h("textarea", { maxlength: 4000, style: "min-height:3rem" }, dr.basis || ""), ws: datePicker({ value: dr.window_start || "", clearable: true, placeholder: "Optional", ariaLabel: "Expected from" }), we: datePicker({ value: dr.window_end || "", clearable: true, placeholder: "Optional", ariaLabel: "Expected until" }) };
     const err = h("div");
     const latest = e => e.outcomes.length ? e.outcomes[e.outcomes.length - 1].verdict : "open";
     const counts = {};

@@ -14,6 +14,6 @@ for (const [run, date] of [["cold", "2026-12-01"], ["new date", "2027-03-15"], [
   rows.push(await t("sensitivity", () => api.handle("GET", `/api/profiles/1/sensitivity?${q}`, null, ctx)));
   rows.push(await t("interpret", () => api.handle("GET", `/api/profiles/1/interpret?${q}&theme=career`, null, ctx)));
   rows.push(await t("timeline pd=1", () => api.handle("GET", `/api/profiles/1/timeline?${q}&pd=1`, null, ctx)));
-  rows.push(await t("panchang", () => api.handle("GET", `/api/panchang?lat=15.85&lon=74.5&tz=Asia%2FKolkata&${q}`, null, ctx)));
+  rows.push(await t("panchang", () => api.handle("GET", `/api/panchang?lat=17.38&lon=78.46&tz=Asia%2FKolkata&${q}`, null, ctx)));
   console.log(run, rows.map(([l, ms]) => `${l} ${ms}ms`).join(", "), "total", rows.reduce((a, r) => a + r[1], 0).toFixed(1), "ms");
 }

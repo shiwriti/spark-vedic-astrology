@@ -57,8 +57,8 @@ def test_historical_timezones():
     assert kol.offset_hours == pytest.approx(6.5)  # WWII war time in Calcutta
     ny = resolve_local_time(dt.date(2021, 3, 14), dt.time(2, 30), "America/New_York")
     assert any("does not exist" in w for w in ny.warnings)
-    ist = resolve_local_time(dt.date(1984, 11, 19), dt.time(7, 30), "Asia/Kolkata")
-    assert ist.utc.replace(tzinfo=None) == dt.datetime(1984, 11, 19, 2, 0)
+    ist = resolve_local_time(dt.date(1983, 4, 24), dt.time(1, 35), "Asia/Kolkata")
+    assert ist.utc.replace(tzinfo=None) == dt.datetime(1983, 4, 23, 20, 5)
 
 
 def test_daily_panchang_matches_reference():

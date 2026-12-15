@@ -7,6 +7,7 @@ import { daily_panchang } from "./engine/daily.js";
 import { analyse } from "./engine/sensitivity.js";
 import { loadTz, utc_to_wall, valid_tz } from "./engine/timeutil.js";
 import * as T from "./engine/transits.js";
+import { life_river } from "./engine/life.js";
 import * as geo from "./geo.js";
 import * as kb from "./interpret/kb.js";
 import * as rules from "./interpret/rules.js";
@@ -103,7 +104,7 @@ function _when(args) {
 const CORE = ["birth_date", "birth_time", "lat", "lon", "manual_offset", "time_accuracy", "tz_name", "uncertainty_minutes"];
 const _key = (p) => JSON.stringify([p.id, CORE.map((k) => [k, p[k]]),
   Object.keys(p.settings).sort().map((k) => [k, p.settings[k]])]);
-const chartCache = new LRU(64), sensCache = new LRU(32);
+const chartCache = new LRU(64), sensCache = new LRU(32), lifeCache = new LRU(8);
 
 function chart_for(p, when) {
   const k = `${_key(p)}|${isoformat(when)}`;
@@ -164,7 +165,7 @@ const localToday = () => {
 };
 
 // ---- routes
-const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1 };
+const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1 };
 
 async function profileRoute(sub, pid, method, args, body, ctx) {
   if (method === "POST") {
@@ -209,6 +210,19 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     const ref = default_ref(c, args);
     return { rows: rules.timeline(c, ref, when, months, theme, args.get("pd") === "1"), ref,
       note: "Dates are calculated; theme tags are traditional associations, not forecasts of events." };
+  }
+  if (sub === "life") {
+    const p = await profile_or_404(ctx, pid);
+    const now = nowUtcMs();
+    const k = `${_key(p)}|${fmtDate(now)}`;
+    let out = lifeCache.get(k);
+    if (out === undefined) {
+      const c = chart_for(p, now);
+      const birthUtc = Date.parse(c.time.utc.replace(" UTC", "Z").replace(" ", "T"));
+      out = life_river(c, settingsFrom(p.settings), birthUtc, now);
+      lifeCache.set(k, out);
+    }
+    return out;
   }
   // practice (GET): Python evaluates profile_or_404 before _when here
   const p = await profile_or_404(ctx, pid);

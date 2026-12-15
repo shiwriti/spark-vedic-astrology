@@ -31,9 +31,9 @@ def prof(name, date, time, acc, place, lat, lon, tz, unc=0, mo=None, **settings)
 
 
 PROFILES = [
-    prof("Belgaum exact", "1984-11-19", "07:30", "exact", "Belgaum, Karnataka", 15.8497, 74.4977, "Asia/Kolkata"),
-    prof("Belgaum approx", "1984-11-19", "07:30", "approximate", "Belgaum", 15.8497, 74.4977, "Asia/Kolkata", 30),
-    prof("Belgaum unknown", "1984-11-19", None, "unknown", "Belgaum", 15.8497, 74.4977, "Asia/Kolkata"),
+    prof("Hyderabad exact", "1983-04-24", "01:35", "exact", "Hyderabad, Telangana", 17.38405, 78.45636, "Asia/Kolkata"),
+    prof("Hyderabad approx", "1983-04-24", "01:35", "approximate", "Hyderabad", 17.38405, 78.45636, "Asia/Kolkata", 30),
+    prof("Hyderabad unknown", "1983-04-24", None, "unknown", "Hyderabad", 17.38405, 78.45636, "Asia/Kolkata"),
     prof("Sydney DST", "1990-01-15", "14:20", "exact", "Sydney", -33.8688, 151.2093, "Australia/Sydney"),
     prof("New York DST", "1995-07-04", "09:15", "exact", "New York", 40.7128, -74.006, "America/New_York"),
     prof("NY gap", "2021-03-14", "02:30", "exact", "New York", 40.7128, -74.006, "America/New_York"),
@@ -45,7 +45,7 @@ PROFILES = [
     prof("Tromso", "1999-06-21", "12:00", "exact", "Tromso", 69.6492, 18.9553, "Europe/Oslo"),
     prof("London BST", "1970-01-01", "00:10", "approximate", "London", 51.5074, -0.1278, "Europe/London", 120),
     prof("Kolkata 1850", "1850-03-03", "05:00", "exact", "Kolkata", 22.5726, 88.3639, "Asia/Kolkata"),
-    prof("Settings A", "1984-11-19", "07:30", "exact", "Belgaum", 15.8497, 74.4977, "Asia/Kolkata",
+    prof("Settings A", "1983-04-24", "01:35", "exact", "Hyderabad", 17.38405, 78.45636, "Asia/Kolkata",
          ayanamsa="true_chitra", node_type="true", chalit="equal", dasha_year_days="365.2422", node_aspects="5-7-9",
          node_dignity="taurus-scorpio"),
     prof("Settings B", "2001-09-09", "18:05", "exact", "Sao Paulo", -23.5505, -46.6333, "America/Sao_Paulo",
@@ -65,8 +65,8 @@ INVALID = [
     {**PROFILES[0], "time_accuracy": "maybe"},
     {**PROFILES[0], "tz_name": "Mars/Base"}, {**PROFILES[0], "tz_name": 5},
     {**PROFILES[0], "name": "  "}, {**PROFILES[0], "name": "x" * 81}, {**PROFILES[0], "name": 7},
-    {**PROFILES[0], "birth_date": "1984-13-01"}, {**PROFILES[0], "birth_date": None}, {**PROFILES[0], "birth_date": "19841119"},
-    {**PROFILES[0], "birth_date": "1984-W47-1"}, {**PROFILES[0], "birth_date": "1700-01-01"},
+    {**PROFILES[0], "birth_date": "1983-13-01"}, {**PROFILES[0], "birth_date": None}, {**PROFILES[0], "birth_date": "19830424"},
+    {**PROFILES[0], "birth_date": "1983-W17-1"}, {**PROFILES[0], "birth_date": "1700-01-01"},
     {**PROFILES[0], "birth_date": "2400-01-01"}, {**PROFILES[0], "birth_time": "7:30"},
     {**PROFILES[0], "birth_time": "24:00"}, {**PROFILES[0], "birth_time": None}, {**PROFILES[0], "birth_time": "23:59"},
     {**PROFILES[1], "uncertainty_minutes": 0}, {**PROFILES[1], "uncertainty_minutes": "45.9"},
@@ -82,12 +82,12 @@ INVALID = [
     {**PROFILES[0], "settings": {"ayanamsa": "bogus"}}, {**PROFILES[0], "settings": {"dasha_year_days": 360}},
     {**PROFILES[0], "settings": {"dasha_year_days": 365.25}}, {**PROFILES[0], "settings": {"node_type": "true"}},
     {**PROFILES[0], "settings": None}, {**PROFILES[0], "settings": {"chalit": "placidus"}},
-    {**PROFILES[0], "name": "  Ünïcode name  ", "place": "\u00a0Belagavi\u3000"},
+    {**PROFILES[0], "name": "  Ünïcode name  ", "place": "\u00a0Hyderabad\u3000"},
     {**PROFILES[0], "tz_name": "Asia/Calcutta"}, {**PROFILES[0], "tz_name": "UTC"},
 ]
 
 PANCHANG = [
-    (15.8497, 74.4977, "Asia/Kolkata", "2026-12-03"), (15.8497, 74.4977, "Asia/Kolkata", "1984-11-19"),
+    (17.38405, 78.45636, "Asia/Kolkata", "2026-12-03"), (17.38405, 78.45636, "Asia/Kolkata", "1983-04-24"),
     (-33.8688, 151.2093, "Australia/Sydney", "2026-06-21"), (-33.8688, 151.2093, "Australia/Sydney", "2026-04-05"),
     (64.1466, -21.9426, "Atlantic/Reykjavik", "2026-06-21"), (65.9, 18.9, "Europe/Stockholm", "2026-06-21"),
     (-65.9, 140.0, "Antarctica/DumontDUrville", "2026-12-21"), (65.9, -150.0, "America/Anchorage", "2026-12-21"),
@@ -96,16 +96,16 @@ PANCHANG = [
     (22.5726, 88.3639, "Asia/Kolkata", "2037-12-30"), (35.6762, 139.6503, "Asia/Tokyo", "2026-11-30"),
     (-23.5505, -46.6333, "America/Sao_Paulo", "2027-01-01"), (28.6139, 77.209, "Asia/Kolkata", "2025-08-12"),
     (12.97, 77.59, "Asia/Kolkata", "2026-01-14"), (0.0, 0.0, "UTC", "2026-12-04"),
-    (15.8497, 74.4977, "Asia/Calcutta", "2026-12-05"),
+    (17.38405, 78.45636, "Asia/Calcutta", "2026-12-05"),
 ]
 PANCHANG_ERR = ["lat=15&lon=74&tz=Nowhere&date=2026-12-01", "lat=67&lon=74&tz=Asia/Kolkata&date=2026-12-01",
                 "lat=15&lon=181&tz=Asia/Kolkata&date=2026-12-01", "lat=15&lon=74&tz=Asia/Kolkata&date=1800-01-01",
                 "lat=15&lon=74&tz=Asia/Kolkata&date=2399-12-31", "lat=15&lon=74&tz=Asia/Kolkata&date=bad",
                 "lat=x&lon=74&tz=Asia/Kolkata&date=2026-12-01", "lon=74&tz=Asia/Kolkata&date=2026-12-01",
                 "lat=15&lon=74&date=2026-12-01"]
-GEO = ["belgaum", "bengaluru", "new york", "sao paulo", "são paulo", "mum", "london, united kingdom", "london, ontario",
+GEO = ["hyderabad", "bengaluru", "new york", "sao paulo", "são paulo", "mum", "london, united kingdom", "london, ontario",
        "springfield", "zz", "a", "", "   ", "x" * 101, "paris, texas", "münchen", "san", "delhi, india", "Kraków"]
-TZ = [(15.8497, 74.4977), (40.7128, -74.006), (-33.8688, 151.2093), (51.5074, -0.1278), (64.1466, -21.9426),
+TZ = [(17.38405, 78.45636), (40.7128, -74.006), (-33.8688, 151.2093), (51.5074, -0.1278), (64.1466, -21.9426),
       (35.6762, 139.6503), (-23.5505, -46.6333), (0.0, 0.0), (90, 0), (-90, 180), (91, 0), ("x", 0), (19.076, 72.8777)]
 GLOSSARY = ["", "lagna", "dasha", "NAK", "yoga", "zzzz", "house lord", "a" * 100]
 SEEDS = ["1", "2", "3", "42", "-7", "12345678901234567890", "abc"]

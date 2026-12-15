@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="ivory">
+<html lang="en" data-theme="sandalwood">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#5a1a14">
+<meta name="theme-color" content="#5a1408">
 <meta name="color-scheme" content="dark">
 <title>Spark Vedic Astrology</title>
 <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
@@ -13,14 +13,16 @@
 <body>
 <div class="cosmos" aria-hidden="true"><div class="nebula"></div><div class="stars"></div><div class="mandala-bg"></div><span class="shoot s1"></span><span class="shoot s2"></span></div>
 <header class="topbar">
-  <a class="brand" href="#/dashboard" aria-label="Spark Vedic Astrology, home"><img class="brand-logo" src="/static/img/logo.svg" alt="" width="63" height="44"></a>
-  <a class="brand-name" href="#/dashboard" tabindex="-1" aria-hidden="true"><span class="brand-title">Vedic Astrology</span><span class="brand-tag" lang="sa">॥ श्री गणेशाय नमः ॥</span></a>
+  <a class="brand" href="#/dashboard" aria-label="Spark Vedic Astrology, home"><span class="brand-word"><span class="bwd-main">SPARK ASTROLOGY</span><span class="bwd-tag">together we shine</span></span></a>
+  <a class="brand-name brand-wheel" href="#/dashboard" tabindex="-1" aria-hidden="true"><span class="bw-spin"><img src="/static/img/hero-wheel.svg" alt=""></span><span class="bw-core bw-spark"><img src="/static/img/spark-mark.svg" alt=""></span></a>
   <div class="profile-bar">
     <details class="menu" id="top-menu">
       <summary class="menu-btn" aria-label="Menu" title="Menu">⋯</summary>
       <div class="menu-pop" role="menu">
         <a id="profile-add" href="#/profiles/new" role="menuitem">＋ Add profile</a>
         <button id="profile-remove" type="button" role="menuitem" class="danger-text">− Remove this profile</button>
+        <a href="#/profiles" role="menuitem">Profiles</a>
+        <a href="#/learn" role="menuitem">Learn</a>
         <a href="#/about" role="menuitem">About us</a>
         <a href="#/contact" role="menuitem">Contact us</a>
         <a href="#/methods" role="menuitem">Methods</a>
@@ -32,14 +34,13 @@
 </header>
 <nav class="tabs" id="nav" aria-label="Main">
   <div class="tabs-list" id="nav-list">
-    <a href="#/dashboard" data-route="dashboard">Dashboard</a>
-    <a href="#/charts" data-route="charts">Charts</a>
-    <a href="#/predictions" data-route="predictions">Predictions</a>
-    <a href="#/panchang" data-route="panchang">Panchang</a>
-    <a href="#/graha" data-route="graha">Navagraha</a>
-    <a href="#/profiles" data-route="profiles">Profiles</a>
-    <a href="#/learn" data-route="learn">Learn</a>
-    <a href="#/journal" data-route="journal">Journal</a>
+    <a href="#/dashboard" data-route="dashboard"><span class="ni ni-deva" aria-hidden="true">ॐ</span><span class="nl">Home</span></a>
+    <a href="#/charts" data-route="charts"><span class="ni" aria-hidden="true">☸</span><span class="nl">Charts</span></a>
+    <a href="#/life" data-route="life"><span class="ni" aria-hidden="true">∿</span><span class="nl">Life River</span></a>
+    <a href="#/predictions" data-route="predictions"><span class="ni" aria-hidden="true">♃</span><span class="nl">Predictions</span></a>
+    <a href="#/panchang" data-route="panchang"><span class="ni" aria-hidden="true">☾</span><span class="nl">Panchang</span></a>
+    <a href="#/graha" data-route="graha"><span class="ni" aria-hidden="true">☉</span><span class="nl">Navagraha</span></a>
+    <a href="#/journal" data-route="journal"><span class="ni" aria-hidden="true">✍︎</span><span class="nl">Journal</span></a>
   </div>
   <details class="menu nav-more" id="nav-more" hidden>
     <summary class="more-btn">More <span aria-hidden="true">▾</span></summary>
