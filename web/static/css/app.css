@@ -661,7 +661,7 @@ main.wide { max-width: 1400px; }
 .home > * { margin: 0; }
 .inv-strip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: .5rem 1rem 0; text-align: center; }
 .inv-strip .om-seal { margin: 0; flex: none; }
-.ganesha-art { position: relative; display: grid; place-items: center; width: clamp(150px, 16vw, 190px); aspect-ratio: 517 / 560; margin-block: 2rem 1.2rem; animation: ganesha-in 1.4s ease-out both; }
+.ganesha-art { position: relative; display: grid; place-items: center; width: clamp(100px, 10vw, 120px); aspect-ratio: 517 / 560; margin-block: 1.4rem 0.8rem; animation: ganesha-in 1.4s ease-out both; }
 .ganesha-aura { position: absolute; left: 50%; top: 46%; width: 190%; max-width: 92vw; transform: translate(-50%, -50%); pointer-events: none; }
 .ganesha-aura img { display: block; width: 100%; height: auto; }
 .ganesha-fig { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 10px rgba(140, 80, 0, .25)); }
