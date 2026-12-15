@@ -826,8 +826,6 @@
     if (!state.pid) return needProfile();
     const data = await getChart(state.overlay ? state.transitDate : undefined);
     const { chart } = data;
-    const [spanLo, spanHi] = lifeSpan(chart);
-    const dateInput = datePicker({ value: state.transitDate || today(), min: spanLo, max: spanHi, ariaLabel: "Transit date" });
     if (!state.chartView) state.chartView = chart.lagna.reliable ? "D1" : "MOON";
     const hl = state.chartHL || { houses: new Set(), planets: new Set() };
     let live = data;
@@ -851,14 +849,7 @@
           .map(([k, v]) => h("option", { value: k, selected: state.chartView === k }, `${k} ${v.name}: ${v.area}`))),
       h("span", { class: "muted" }, " | "),
       chip("North", state.style === "north", () => { state.style = "north"; localStorage.setItem("chartStyle", "north"); route(); }),
-      chip("South", state.style === "south", () => { state.style = "south"; localStorage.setItem("chartStyle", "south"); route(); }),
-      h("span", { class: "small muted" }, "Transits on"), dateInput);
-    dateInput.addEventListener("change", () => {
-      if (!dateInput.value) return;
-      if (scrubber && scrubber.jump(dateInput.value)) return;
-      state.transitDate = dateInput.value; route();
-    });
-    if (scrubber) scrubber.onDate = iso => { dateInput.value = iso; };
+      chip("South", state.style === "south", () => { state.style = "south"; localStorage.setItem("chartStyle", "south"); route(); }));
 
     const setHL = tokens => { state.chartHL = tokensToHighlight(tokens, chart, "lagna"); draw(); };
     const planetRows = chart.planets.map(p => h("tr", { class: ["click", hl.planets.has(p.name) ? "hl" : ""], onclick: () => { setHL([`planet:${p.name}`, `aspects:${p.name}`]); explain("planet", p.name); } },
