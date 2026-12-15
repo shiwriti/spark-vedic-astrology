@@ -933,7 +933,7 @@
     const st = state.life && state.life.pid === state.pid ? state.life
       : (state.life = { pid: state.pid, zoom: "life", center: NOW, sel: { k: "ad", i: curMd, j: curAd }, area: "all" });
 
-    const ZOOM = { life: null, decade: 12 * YR, year: 2 * YR };
+    const ZOOM = { life: null, decade: 10 * YR, year: 1 * YR };
     const win = () => {
       if (st.zoom === "life") return [B, END];
       const w = ZOOM[st.zoom];
@@ -1004,8 +1004,9 @@
       const ticks = [];
       if (st.zoom === "life") for (let ag = 0; ag <= L.years; ag += 10) ticks.push([B + ag * YR, `${ag}`, `${new Date(B + ag * YR).getUTCFullYear()}`]);
       else if (st.zoom === "decade") for (let y = new Date(a).getUTCFullYear() + 1; ms(`${y}-01-01`) < b; y++) ticks.push([ms(`${y}-01-01`), `${y}`, ""]);
-      else { const d0 = new Date(a); for (let k = 1; k < 30; k++) { const t = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 1); if (t >= b) break;
-        const m = new Date(t).getUTCMonth(); if (m % 3 === 0) ticks.push([t, new Date(t).toLocaleString("en", { month: "short", timeZone: "UTC" }) + " " + new Date(t).getUTCFullYear(), ""]); } }
+      else { const d0 = new Date(a); for (let k = 1; k < 15; k++) { const t = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 1); if (t >= b) break;
+        const m = new Date(t).getUTCMonth(), mon = new Date(t).toLocaleString("en", { month: "short", timeZone: "UTC" });
+        ticks.push([t, m === 0 || k === 1 ? `${mon} ${new Date(t).getUTCFullYear()}` : mon, ""]); } }
       const g = s("g", { "clip-path": `url(#${uid}-c)` });
       ticks.forEach(([t, l1, l2]) => {
         g.appendChild(s("line", { x1: x(t), x2: x(t), y1: LANE.axis + 6, y2: H - 6, class: "lr-grid" }));
@@ -1174,7 +1175,7 @@
       const pan = d => { st.center += d * ZOOM[st.zoom] / 2; render(); };
       clear(zoomSlot).append(
         h("div", { class: "lr-seg", role: "group", "aria-label": "Zoom" },
-          ...[["life", "Whole life", "100 yrs"], ["decade", "Decade", "12 yrs"], ["year", "Year", "2 yrs"]].map(([k, t, sub]) =>
+          ...[["life", "Whole life", "100 yrs"], ["decade", "Decade", "10 yrs"], ["year", "Year", "1 yr"]].map(([k, t, sub]) =>
             h("button", { class: ["lr-seg-b", st.zoom === k ? "on" : ""], "aria-pressed": st.zoom === k ? "true" : "false",
               onclick: () => { st.zoom = k; render(); } }, h("b", null, t), h("small", null, sub)))),
         h("div", { class: ["lr-panbox", life ? "off" : ""], role: "group", "aria-label": "Move along the timeline" },
