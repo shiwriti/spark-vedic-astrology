@@ -492,6 +492,9 @@
   }
   function invocation() {
     return h("section", { class: "invocation inv-strip" },
+      h("picture", { class: "ganesha-art" },
+        h("source", { srcset: "/static/img/ganesha-still.svg", media: "(prefers-reduced-motion: reduce)" }),
+        h("img", { src: "/static/img/ganesha.svg", alt: "Lord Ganesha", width: "180", height: "180" })),
       h("div", { class: "inv-text" },
         h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
         h("p", { class: "deva", lang: "sa" }, M.GANESHA.deva.split("\n").map((l, i) => [i ? " " : null, l])),
