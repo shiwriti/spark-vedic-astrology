@@ -830,11 +830,25 @@
     const hl = state.chartHL || { houses: new Set(), planets: new Set() };
     let live = data;
     const chartSlot = h("div"), dashaSlot = h("div"), trSlot = h("div"), readSlot = h("div");
+    const synCache = new Map();
+    let synTok = 0, synTimer = null;
     const draw = () => clear(chartSlot).appendChild(chartWidget(live, { view: state.chartView, highlight: state.chartHL, transits: state.overlay }));
     const paintLive = () => {
       draw();
       clear(dashaSlot).appendChild(dashaTree(live.chart));
-      if (live.transits) clear(readSlot).appendChild(transitReading(chart, live));
+      if (live.transits) {
+        const d = live.transits.date, cached = synCache.get(d);
+        clear(readSlot).appendChild(transitReading(chart, live, cached));
+        if (!cached) {
+          const tok = ++synTok;
+          clearTimeout(synTimer);
+          // The slider fires often, so wait for it to settle before resolving the synthesis for this date.
+          synTimer = setTimeout(() => api(`/api/profiles/${state.pid}/synthesis?date=${d}`).then(S => {
+            synCache.set(d, S);
+            if (tok === synTok && live.transits && live.transits.date === d) clear(readSlot).appendChild(transitReading(chart, live, S));
+          }).catch(() => {}), 150);
+        }
+      }
       clear(trSlot);
       if (live.transits && state.overlay) trSlot.appendChild(card(`Transits on ${live.transits.date}`, transitTable(live.transits)));
     };
@@ -936,7 +950,8 @@
     7: "partnership & marriage", 8: "change, research & shared money", 9: "fortune, teachers & beliefs",
     10: "career & public role", 11: "gains, friends & networks", 12: "expenses, rest & distant places" };
   const TR_DOES = { Jupiter: "expands and protects", Saturn: "tests, slows and builds structure in", Rahu: "amplifies and unsettles", Ketu: "detaches you from" };
-  function transitReading(natal, live) {
+  const SYN_TONE = { supported: "well supported", mixed: "mixed", effort: "asks effort" };
+  function transitReading(natal, live, S) {
     const t = live.transits, cur = live.chart.dasha.current || {}, useLagna = natal.lagna.reliable;
     const P = Object.fromEntries(natal.planets.map(p => [p.name, p]));
     const ref = useLagna ? "house_from_lagna" : "house_from_moon", from = useLagna ? "" : " from the Moon";
@@ -947,18 +962,18 @@
     const area = n => `${fmtOrd(n)}${from} (${AREA[n]})`;
     const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
     const dig = d => !d || d === "-" ? "" : /sign$/.test(d) ? `, in ${/^own/.test(d) ? "its" : "a"} ${d}` : `, ${d}`;
+    const SP = S && S.planets ? S.planets : {};
     const dashaItems = lords.map((l, i) => {
-      const hs = [...new Set([natalH(l), ...ownsH(l)])];
+      const hs = [...new Set([natalH(l), ...ownsH(l)])], sp = SP[l];
       return h("li", null, h("strong", null, `${l} ${i ? "antardasha" : "mahadasha"}: `),
+        sp ? [badge(/benefic|yogakaraka/.test(sp.role) ? "supportive" : /malefic/.test(sp.role) ? "challenging" : "", sp.role), " ", badge("", sp.strength && sp.strength.label || sp.strength), " "] : "",
         `brings ${hs.map(x => AREA[x]).join("; ")} to the front. `,
         h("span", { class: "muted" }, `Why: ${l} sits in your ${fmtOrd(natalH(l))}${from}` + (ownsH(l).length ? ` and rules the ${ownsH(l).map(fmtOrd).join(" and ")}` : "") + dig(P[l].dignity.label) + "."));
     });
-    let good = 0, hard = 0;
     const trItems = ["Jupiter", "Saturn", "Rahu", "Ketu"].map(p => {
       const r = t.rows.find(x => x.planet === p);
       if (!r) return null;
       const hN = r[ref], fav = r.gochara.includes("favourable");
-      fav ? good++ : hard++;
       const why = [`${fmtOrd(r.house_from_moon)} from your Moon, which tradition counts as ${fav ? "favourable" : "difficult"} for ${p}`];
       if (r.conjunct_natal.length) why.push(`it passes over your natal ${and(r.conjunct_natal.map(c => c.planet))}`);
       const linked = lordHouses.has(hN);
@@ -969,9 +984,18 @@
         h("div", { class: "small muted" }, "Why: " + why.join("; ") + "."));
     });
     const ss = t.sade_sati;
-    const tone = good > hard ? ["supportive", "Mostly supportive"] : hard > good ? ["challenging", "More testing than easy"] : ["", "Mixed"];
+    // Resolved per-area view from the engine. Only areas the dasha or a double transit actually touches are listed.
+    const order = { "in focus": 0, building: 1, stirring: 2, quiet: 3 };
+    const live_areas = S ? [...S.areas].filter(a => a.state !== "quiet").sort((x, y) => order[x.state] - order[y.state]) : [];
+    const areaList = S ? (live_areas.length ? h("ul", { class: "rd-list" }, live_areas.map(a => h("li", null,
+        h("strong", null, a.title, " "), h("span", { class: "lr-st" }, a.state), " ",
+        a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, SYN_TONE[a.tone]) : "",
+        h("div", { class: "small" }, a.text))))
+      : h("p", { class: "small muted" }, "No life area is strongly switched on by the dasha or a double transit on this date."))
+      : h("p", { class: "small muted" }, "Working out which areas are active…");
     return card(`What ${dmy(t.date)} brings`,
-      h("p", null, badge(tone[0], tone[1]), " ", h("span", { class: "small muted" }, `From the dasha you are running and where the slow planets are on this date. Move the slider to see it change.`)),
+      S ? h("p", null, S.summary) : h("p", { class: "small muted" }, "From the dasha you are running and where the slow planets are on this date."),
+      h("h4", { class: "rd-h" }, "Active areas"), areaList,
       lords.length ? [h("h4", { class: "rd-h" }, "Your period"), h("ul", { class: "rd-list" }, dashaItems)] : "",
       h("h4", { class: "rd-h" }, "Slow planets"), h("ul", { class: "rd-list" }, trItems),
       ss && ss.active ? notice("warn", `${ss.status}. Tradition reads this as a stretch of pressure and responsibility that tends to build maturity. It isn't a prediction of misfortune.`) : "",
@@ -1510,8 +1534,9 @@
           a.note ? h("p", { class: "small muted" }, a.note) : "")),
           h("details", { class: "lr-sa method" }, h("summary", null, h("b", null, "How this is worked out")), h("ol", null, S.method.map(m => h("li", null, m.replace(/^\d\. /, ""))))));
       };
-      if (sk) (st.deep[sk] ? Promise.resolve(st.deep[sk]) : api(`/api/profiles/${state.pid}/synthesis?md=${md.lord}&ad=${ad ? ad.lord : md.lord}&date=${rd}`).then(r => (st.deep[sk] = r)))
-        .then(S => { if (selKey(st.sel) === curKey) fillSyn(S); }).catch(() => {});
+      const synPr = !sk ? Promise.resolve(null) : st.deep[sk] ? Promise.resolve(st.deep[sk])
+        : api(`/api/profiles/${state.pid}/synthesis?md=${md.lord}&ad=${ad ? ad.lord : md.lord}&date=${rd}`).then(r => (st.deep[sk] = r)).catch(() => null);
+      synPr.then(S => { if (selKey(st.sel) === curKey) fillSyn(S); });
       const journal = () => {
         state.journalDraft = { title: `River of Life: ${D.title}`,
           prediction: [D.lead, synOf() ? synOf().summary : syn, ...(synOf() ? synOf().areas.filter(a => a.state === "in focus" || a.state === "building").map(a => `${a.title}: ${a.text}`) : []), ...ov.map(o => o.label)].join("\n"), source: "app-rules",
@@ -1565,8 +1590,11 @@
       const tok = (st.chartTok = (st.chartTok || 0) + 1);
       Promise.all([getChart(rd),
         st.deep[kI] || api(`/api/profiles/${state.pid}/interpret?${q}&date=${rd}`).then(r => (st.deep[kI] = r)),
-        st.deep[kT] || api(`/api/profiles/${state.pid}/timeline?${q}&date=${rA}&months=${months}&pd=1`).then(r => (st.deep[kT] = r))])
-      .then(([data, r, tl]) => {
+        st.deep[kT] || api(`/api/profiles/${state.pid}/timeline?${q}&date=${rA}&months=${months}&pd=1`).then(r => (st.deep[kT] = r)), synPr])
+      .then(([data, r, tl, S]) => {
+        // The resolved synthesis for the focus area leads; the rule-by-rule notes stay available underneath.
+        const sa = S && S.areas.find(x => x.id === focusArea);
+        const combText = sa ? [sa.text] : r.combined.text;
         if (tok !== st.chartTok) return;
         const C = data.chart;
         const lords = ["md", "ad", "pd"].filter(k => r.period[k]).map(k => r.period[k].lord);
@@ -1612,7 +1640,7 @@
         const focused = st.area !== "all";
         const rows = focused && !st.allEv ? inWin.filter(x => (x.themes || []).includes(r.title)) : inWin;
         const save = () => {
-          state.journalDraft = { title: `${r.title} (as of ${r.as_of})`, prediction: r.combined.text.join("\n"), source: "app-rules",
+          state.journalDraft = { title: `${r.title} (as of ${r.as_of})`, prediction: combText.join("\n"), source: "app-rules",
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
           location.hash = "#/journal";
         };
@@ -1705,7 +1733,12 @@
           L.lagna_reliable ? "" : notice("warn", "Birth time is not exact, so the ascendant, houses and divisional charts may be wrong."),
           h("div", { class: "lr-wb-read" },
             h("div", { class: "lr-wb-comb" }, h("h3", null, "Combined reading ", h("span", { class: "badge prov synthesis" }, "Synthesis")),
-              r.combined.text.map(t => h("p", null, t)), (r.warnings || []).map(w => notice("warn", w)),
+              sa ? h("p", { class: "lr-comb-chips" }, h("span", { class: "lr-st" }, sa.state),
+                sa.tone !== "background" ? h("span", { class: ["lr-tn", sa.tone] }, { supported: "well supported", mixed: "mixed", effort: "asks effort" }[sa.tone]) : "",
+                h("span", { class: "lr-pr" }, "Natal: ", sa.promise.signal), tip("Resolved from chart state, natal promise and dasha plus double transit timing. See How this is worked out above.")) : "",
+              combText.map(t => h("p", null, t)),
+              sa ? h("details", { class: "lr-comb-rules" }, h("summary", null, "Rule-by-rule notes"), r.combined.text.map(t => h("p", { class: "small" }, t))) : "",
+              (r.warnings || []).map(w => notice("warn", w)),
               h("button", { onclick: save }, "✍︎ Record this reading")),
             h("div", { class: "lr-wb-layers" },
               layer("Dasha themes", r.dasha, true),

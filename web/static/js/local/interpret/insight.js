@@ -7,6 +7,7 @@ import { DUSTHANAS, KENDRAS, SIGN_LORDS, SIGNS, TRIKONAS, house_from, ordinal } 
 import { aspected_signs, natural_relation } from "../engine/analysis.js";
 import { fmtDate } from "../util.js";
 import * as AV from "../engine/ashtakavarga.js";
+import { chart_state, functional_role } from "../engine/chart_state.js";
 
 export const HOUSE_AREAS = {
   1: "self, health & life direction", 2: "family, speech & savings", 3: "courage, skills & initiative",
@@ -40,7 +41,7 @@ export function context(chart, fr, settings, startUtc, ings, vargaPlace) {
     segs[p] = out;
   }
   segs.Ketu = segs.Rahu.map((s) => ({ ...s, sign: (s.sign + 6) % 12 }));
-  return { chart, fr, settings, segs, vargaPlace, av: AV.forChart(chart) };
+  return { chart, fr, settings, segs, vargaPlace, av: AV.forChart(chart), S: chart_state(chart) };
 }
 
 const overlaps = (s, a, b) => s.from < (b ?? "9999") && (s.to ?? "9999") > a;
@@ -66,9 +67,12 @@ function lordFactors(ctx, lord) {
   const { fr, chart } = ctx;
   const P = fr.P[lord], h = fr.house_of[lord], owns = fr.owns[lord];
   const F = factors(), { plus, minus } = F, add = F.add;
-  const d = P.dignity || {};
+  const d = P.dignity || {}, cs = ctx.S.planets[lord];
   if (["exalted", "moolatrikona", "own sign"].includes(d.label)) add(plus, 2, `${lord} is ${DIG[d.label]}, strong enough to deliver what it promises.`);
-  else if (d.label === "debilitated") add(minus, 2, `${lord} is debilitated, so its results usually need more effort or come later.`);
+  else if (d.label === "debilitated") {
+    if (cs.strength.tags.some((t) => t.includes("neecha bhanga"))) add(minus, 0.5, `${lord} is debilitated, but neecha bhanga (cancellation) applies, so the weakness is largely repaired and can turn to strength with effort.`);
+    else add(minus, 2, `${lord} is debilitated, so its results usually need more effort or come later.`);
+  }
   else if (["great friend", "friend"].includes(d.compound)) add(plus, (d.compound === "great friend" ? 1 : 0.75), `${lord} sits in a ${d.compound}'s sign (compound relationship) and is at ease there.`);
   else if (["great enemy", "enemy"].includes(d.compound)) add(minus, (d.compound === "great enemy" ? 1 : 0.75), `${lord} sits in an ${d.compound === "enemy" ? "enemy" : "great enemy"}'s sign (compound relationship) and is less at ease.`);
 
@@ -84,12 +88,15 @@ function lordFactors(ctx, lord) {
     else add(minus, 1, `Placed in the ${ordinal(h)}, a dusthana. Results come through effort, change or letting go.`);
   }
 
-  const kendraOwn = owns.filter((x) => KENDRAS.includes(x) && x !== 1), trineOwn = owns.filter((x) => [5, 9].includes(x));
-  if (kendraOwn.length && trineOwn.length) add(plus, 2, `Rules both an angle and a trine (${ords(owns)}). That makes it a yogakaraka for this ${fr.label}, traditionally the most helpful lord.`);
-  else if (trineOwn.length) add(plus, 1, `Rules the ${ords(trineOwn)}, a trine. This lordship is traditionally auspicious.`);
-  if (owns.includes(1)) add(plus, 0.5, `Rules the ${fr.label} itself, so the period centres on you and your own choices.`);
-  const dus = owns.filter((x) => DUSTHANAS.includes(x));
-  if (dus.length && dus.length === owns.length && !DUSTHANAS.includes(h)) add(minus, 1, `Rules only dusthana house(s) (${ords(dus)}), so it brings their effort and obstacles into play.`);
+  // Functional role for this frame (chart_state.js): what the lord's house rulership makes it for this Lagna or Moon.
+  const disp = SIGN_LORDS[P.sign], node = NODES.includes(lord);
+  const role = functional_role(node ? disp : lord, fr.ref_sign);
+  const who = node ? `${lord} acts for its sign lord ${disp}, which` : lord;
+  if (role.role === "yogakaraka") add(plus, 2, `${who} rules both an angle and a trine (${ords(role.owns)}), so it is a yogakaraka for this ${fr.label}, traditionally the most helpful lord.`);
+  else if (role.role === "benefic") add(plus, 1.5, `${who} is a functional benefic for this ${fr.label}: it rules the ${ords(role.owns)}.`);
+  else if (role.role === "malefic") add(minus, 1.5, `${who} is a functional malefic for this ${fr.label}: it rules the ${ords(role.owns)}, so the period carries the effort side of those houses.`);
+  else if (role.role === "mixed") add(plus, 0.5, `${who} has a mixed functional role: it rules a trine and a harder house (${ords(role.owns)}), so results come with some effort.`);
+  if (cs.strength.tags.some((t) => t.startsWith("dig bala"))) add(plus, 1, `${lord} has dig bala (directional strength) in the ${ordinal(cs.house)} from the Lagna, which strengthens its results.`);
 
   if (P.combustion?.combust) add(minus, 1, `${lord} is combust (within ${P.combustion.orb}° of the Sun), so its significations can feel overshadowed.`);
 
