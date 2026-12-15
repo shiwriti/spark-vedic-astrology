@@ -1245,3 +1245,8 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .lr-ev-do ul { list-style: none; margin: 0; padding: 0; }
 .lr-ev-do li { display: flex; gap: .35rem; margin: .12rem 0; }
 .lr-ev-do li i { font-style: normal; flex: 0 0 1.1rem; }
+
+/* Charts: "What this date brings" reading */
+.rd-h { margin: .8rem 0 .3rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.rd-list { margin: 0; padding-left: 1.1rem; }
+.rd-list li { margin: .35rem 0; line-height: 1.45; }

@@ -830,11 +830,12 @@
     if (!state.chartView) state.chartView = chart.lagna.reliable ? "D1" : "MOON";
     const hl = state.chartHL || { houses: new Set(), planets: new Set() };
     let live = data;
-    const chartSlot = h("div"), dashaSlot = h("div"), trSlot = h("div");
+    const chartSlot = h("div"), dashaSlot = h("div"), trSlot = h("div"), readSlot = h("div");
     const draw = () => clear(chartSlot).appendChild(chartWidget(live, { view: state.chartView, highlight: state.chartHL, transits: state.overlay }));
     const paintLive = () => {
       draw();
       clear(dashaSlot).appendChild(dashaTree(live.chart));
+      if (live.transits) clear(readSlot).appendChild(transitReading(chart, live));
       clear(trSlot);
       if (live.transits && state.overlay) trSlot.appendChild(card(`Transits on ${live.transits.date}`, transitTable(live.transits)));
     };
@@ -896,17 +897,18 @@
             ["Nakshatra", chart.panchanga.nakshatra.name], ["Yoga", chart.panchanga.yoga.name], ["Karana", chart.panchanga.karana.name],
             ["Sunrise / sunset", `${chart.panchanga.sunrise_local.slice(-5)} / ${chart.panchanga.sunset_local.slice(-5)}`]]))),
         h("div", null,
-          card("Planets", h("div", { class: "table-wrap" }, h("table", null,
-            h("thead", null, h("tr", null, ["Planet", "Sign", "Degree", "House", "Nakshatra·pada", "Nak lord", "Dignity", "R", "Combust", "D9"].map(x => h("th", null, x)))),
-            h("tbody", null, planetRows))),
-            h("p", { class: "small muted" }, `Lagna ${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · D9 Lagna ${chart.lagna.d9_sign_name}`,
-              chart.lagna.reliable ? "" : " (not reliable)", " · ★ vargottama · tap a row to highlight")),
+          readSlot,
           card("Houses & lordships", chart.lagna.reliable ? "" : notice("warn", "Not valid without a birth time."),
             h("div", { class: "table-wrap" }, h("table", null, h("thead", null, h("tr", null, ["House", "Sign", "Lord", "Lord placed", "Occupants", "Aspected by"].map(x => h("th", null, x)))),
               h("tbody", null, houseRows)))),
           card(`Yogas (${present.length})`, present.length ? h("div", { class: "yoga-list" }, present.map(yogaEl)) : h("p", null, "None of the supported yogas were found."),
             h("p", { class: "small muted" }, `Tap a yoga for its conditions. ${absent.length} more checked and not present.`)))),
       h("div", { class: "ch-more-grid" },
+        more("Planet details (birth chart)", h("div", { class: "table-wrap" }, h("table", null,
+            h("thead", null, h("tr", null, ["Planet", "Sign", "Degree", "House", "Nakshatra·pada", "Nak lord", "Dignity", "R", "Combust", "D9"].map(x => h("th", null, x)))),
+            h("tbody", null, planetRows))),
+          h("p", { class: "small muted" }, `Lagna ${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · D9 Lagna ${chart.lagna.d9_sign_name}`,
+            chart.lagna.reliable ? "" : " (not reliable)", " · ★ vargottama · tap a row to highlight")),
         more("Birth-time sensitivity", sensSlot),
         more(`Bhava Chalit shifts (${chart.chalit.shifted.length})`, chart.chalit.shifted.length ? h("ul", null, chart.chalit.shifted.map(sh => h("li", null, `${sh.planet}: rashi house ${sh.rashi_house} → bhava ${sh.bhava}`)))
             : h("p", null, "No planet changes house between the Rashi and Chalit charts."),
@@ -919,6 +921,56 @@
   }
 
   // Drag through dates and watch transits move over the natal chart. Charts are computed locally (~4 ms each).
+  // Plain reading of the selected date: running dasha + slow-planet transits, each with its reason.
+  // Deterministic: built only from calculated positions and named traditional rules.
+  const AREA = { 1: "self, health & direction", 2: "family, speech & savings", 3: "courage, skills & initiative",
+    4: "home, mother & peace of mind", 5: "learning, creativity & children", 6: "daily work, health habits & competition",
+    7: "partnership & marriage", 8: "change, research & shared money", 9: "fortune, teachers & beliefs",
+    10: "career & public role", 11: "gains, friends & networks", 12: "expenses, rest & distant places" };
+  const TR_DOES = { Jupiter: "expands and protects", Saturn: "tests, slows and builds structure in", Rahu: "amplifies and unsettles", Ketu: "detaches you from" };
+  function transitReading(natal, live) {
+    const t = live.transits, cur = live.chart.dasha.current || {}, useLagna = natal.lagna.reliable;
+    const P = Object.fromEntries(natal.planets.map(p => [p.name, p]));
+    const ref = useLagna ? "house_from_lagna" : "house_from_moon", from = useLagna ? "" : " from the Moon";
+    const natalH = p => useLagna ? P[p].house : ((SIGNS.indexOf(P[p].sign_name) - SIGNS.indexOf(P.Moon.sign_name) + 12) % 12) + 1;
+    const ownsH = p => useLagna ? P[p].owns_houses : [];
+    const lords = [cur.md && cur.md.lord, cur.ad && cur.ad.lord].filter(Boolean);
+    const lordHouses = new Set(lords.flatMap(l => [natalH(l), ...ownsH(l)]));
+    const area = n => `${fmtOrd(n)}${from} (${AREA[n]})`;
+    const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+    const dig = d => !d || d === "-" ? "" : /sign$/.test(d) ? `, in ${/^own/.test(d) ? "its" : "a"} ${d}` : `, ${d}`;
+    const dashaItems = lords.map((l, i) => {
+      const hs = [...new Set([natalH(l), ...ownsH(l)])];
+      return h("li", null, h("strong", null, `${l} ${i ? "antardasha" : "mahadasha"}: `),
+        `brings ${hs.map(x => AREA[x]).join("; ")} to the front. `,
+        h("span", { class: "muted" }, `Why: ${l} sits in your ${fmtOrd(natalH(l))}${from}` + (ownsH(l).length ? ` and rules the ${ownsH(l).map(fmtOrd).join(" and ")}` : "") + dig(P[l].dignity.label) + "."));
+    });
+    let good = 0, hard = 0;
+    const trItems = ["Jupiter", "Saturn", "Rahu", "Ketu"].map(p => {
+      const r = t.rows.find(x => x.planet === p);
+      if (!r) return null;
+      const hN = r[ref], fav = r.gochara.includes("favourable");
+      fav ? good++ : hard++;
+      const why = [`${fmtOrd(r.house_from_moon)} from your Moon, which tradition counts as ${fav ? "favourable" : "difficult"} for ${p}`];
+      if (r.conjunct_natal.length) why.push(`it passes over your natal ${and(r.conjunct_natal.map(c => c.planet))}`);
+      const linked = lordHouses.has(hN);
+      if (linked) why.push(`this house is tied to your running ${lords.join("/")} period, so it is more likely to be felt`);
+      return h("li", null, h("strong", null, `${p} in ${r.sign}${r.retro && !["Rahu", "Ketu"].includes(p) ? " (retrograde)" : ""}: `),
+        hN ? `${TR_DOES[p]} your ${area(hN)}. ` : "",
+        badge(fav ? "supportive" : "challenging", fav ? "favourable" : "testing"), linked ? [" ", badge("rule", "linked to dasha")] : "",
+        h("div", { class: "small muted" }, "Why: " + why.join("; ") + "."));
+    });
+    const ss = t.sade_sati;
+    const tone = good > hard ? ["supportive", "Mostly supportive"] : hard > good ? ["challenging", "More testing than easy"] : ["", "Mixed"];
+    return card(`What ${dmy(t.date)} brings`,
+      h("p", null, badge(tone[0], tone[1]), " ", h("span", { class: "small muted" }, `From the dasha you are running and where the slow planets are on this date. Move the slider to see it change.`)),
+      lords.length ? [h("h4", { class: "rd-h" }, "Your period"), h("ul", { class: "rd-list" }, dashaItems)] : "",
+      h("h4", { class: "rd-h" }, "Slow planets"), h("ul", { class: "rd-list" }, trItems),
+      ss && ss.active ? notice("warn", `${ss.status}. Tradition reads this as a stretch of pressure and responsibility that tends to build maturity. It isn't a prediction of misfortune.`) : "",
+      useLagna ? "" : notice("info", "Birth time unknown, so houses are counted from the Moon."),
+      h("p", { class: "small muted" }, "These are traditional readings, not certainties. Faster planets (Sun to Mars) move within weeks. See the transit table below and Planet details for the birth chart."));
+  }
+
   function transitScrubber(natal, getLive, onData) {
     const DAY = 864e5, SLOW = ["Saturn", "Jupiter", "Rahu", "Ketu"];
     const toDay = iso => Math.round(Date.parse(iso + "T00:00:00Z") / DAY);
