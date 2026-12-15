@@ -1301,3 +1301,12 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .lr-sa li { margin: .15rem 0; }
 .lr-sa li .lr-w { margin-left: .4rem; }
 @media (max-width: 760px) { .lr-sa-cols { grid-template-columns: 1fr; } .lr-pr { margin-left: 0; } }
+
+/* Header stability: a live backdrop blur over the animated sky (and filters on spinning or
+   text-clipped elements) forces repaints every frame, which shows up as flicker. The bars are
+   already near opaque, so drop the blur and keep the moving parts on their own layers. */
+.topbar, .tabs { backdrop-filter: none; -webkit-backdrop-filter: none; transform: translateZ(0); isolation: isolate; }
+.brand-wheel { contain: paint; transform: translateZ(0); }
+.bw-spin, .bw-sky { will-change: transform; backface-visibility: hidden; }
+.bwd-main { filter: none; }
+.cosmos .nebula, .cosmos .stars, .cosmos .mandala-bg, .shoot { will-change: transform, opacity; }
