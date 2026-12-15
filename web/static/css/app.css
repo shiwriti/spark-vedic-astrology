@@ -16,6 +16,7 @@
   --serif: "Cinzel", Georgia, "Times New Roman", serif; --deva: "Tiro Devanagari Sanskrit", "Kohinoor Devanagari", "Noto Serif Devanagari", serif;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
 }
+@font-face { font-family: "Tangerine"; font-weight: 700; font-display: swap; src: url("/static/fonts/tangerine-latin-700-normal.woff2") format("woff2"); }
 @font-face { font-family: "Cinzel"; font-weight: 400; font-display: swap; src: url("/static/fonts/cinzel-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Cinzel"; font-weight: 600 700; font-display: swap; src: url("/static/fonts/cinzel-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Tiro Devanagari Sanskrit"; font-display: swap; unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+25CC, U+A830-A839, U+A8E0-A8FF;
@@ -1189,3 +1190,13 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
   .match-swap { justify-self: center; transform: rotate(90deg); }
   .match-score strong { font-size: 2.5rem; }
 }
+
+/* script display face (Tangerine) for brand and headings */
+:root { --script: "Tangerine", "Cinzel", Georgia, serif; }
+.bwd-main, .brand-title, h1, h2, .hero-title { font-family: var(--script); font-weight: 700; text-transform: none; letter-spacing: .01em; line-height: 1.1; }
+.bwd-main { font-size: 3.4rem; padding: 0 .15em; }
+h1 { font-size: 2.8rem; }
+h2 { font-size: 2.1rem; }
+.hero-title { font-size: clamp(2.8rem, 6vw, 4.6rem); }
+@media (max-width: 900px) { .bwd-main { font-size: 2.6rem; } }
+@media (max-width: 640px) { .bwd-main { font-size: 1.9rem; letter-spacing: 0; } h1 { font-size: 2.3rem; } h2 { font-size: 1.8rem; } }
