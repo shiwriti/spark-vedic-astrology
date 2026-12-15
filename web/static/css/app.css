@@ -1074,4 +1074,6 @@ h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 .lr-ev-focus { margin: 1rem 0 .7rem; padding: .55rem .7rem; border-radius: 12px; background: rgba(226, 102, 27, .06); border: 1px solid var(--line); }
 .lr-ev-focus .lr-focus-chips { flex-wrap: wrap; }
 .lr-ev-focus .lr-ev-filter { margin: .45rem 0 0; }
-.lr-ev-focus .lr-ref-chips { margin-top: .4rem; }
+.lr-ev-focus-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; }
+.lr-ev-focus .lr-ref-chips { margin-left: auto; padding-left: .8rem; border-left: 1px solid var(--line); }
+@media (max-width: 640px) { .lr-ev-focus .lr-ref-chips { margin-left: 0; padding-left: 0; border-left: 0; } }

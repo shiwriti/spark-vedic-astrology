@@ -1377,7 +1377,7 @@
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
               h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"))) : "",
-            h("div", { class: "lr-ev-focus" }, focusChips(), refChips(), focused ? h("div", { class: "lr-ev-filter" },
+            h("div", { class: "lr-ev-focus" }, h("div", { class: "lr-ev-focus-top" }, focusChips(), refChips()), focused ? h("div", { class: "lr-ev-filter" },
               h("span", { class: "small muted" }, st.allEv ? `All ${inWin.length} events` : `${rows.length} of ${inWin.length} events relevant to ${areaName(r.title)}`,
                 tip(`Shows events tagged ${areaName(r.title)}: a dasha whose lord rules or sits in the ${areaName(r.title)} houses or is its significator, or a transit that moves through or aspects those houses.`)),
               chip(st.allEv ? "Only relevant" : "Show all", false, () => { st.allEv = !st.allEv; render(); })) : ""),
