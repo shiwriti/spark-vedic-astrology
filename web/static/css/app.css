@@ -914,8 +914,6 @@ main.wide { max-width: 1400px; }
 .lr-a-ic { font-size: 1.6rem; line-height: 1; }
 .lr-tone { font-size: .8rem; color: var(--muted); font-weight: 600; }
 .lr-area p { margin: .4rem 0; line-height: 1.5; font-size: .94rem; }
-.lr-facts summary { cursor: pointer; font-size: .85rem; color: var(--accent); font-weight: 600; margin-top: .3rem; }
-.lr-facts ul { margin: .4rem 0; padding-left: 1.1rem; font-size: .88rem; }
 .lr-note { font-size: .85rem !important; padding: .45rem .6rem; border-radius: 10px; background: var(--warn-soft); color: var(--ink); }
 .lr-method summary { cursor: pointer; font-weight: 600; }
 .lr-disclaimer { text-align: center; margin: 1rem auto 2rem; max-width: 52rem; }
@@ -977,3 +975,12 @@ main.wide { max-width: 1400px; }
 .lr-cur h2 { margin: .1rem 0; font-size: 1.25rem; }
 .lr-cur .lr-d-orbs { transform: scale(.7); margin: -.6rem -.5rem; }
 @media (max-width: 640px) { .lr-cur h2 { font-size: 1.05rem; } .lr-cur .lr-d-orbs { display: none; } }
+
+/* Life River: shared charts for the selected period */
+.lr-charts-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.lr-charts-head h2 { margin: 0 0 .2rem; }
+.lr-charts-head p { margin: 0; }
+.lr-charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.lr-charts-grid figure { margin: 0; min-width: 0; }
+.lr-charts-grid figcaption { margin-top: .4rem; text-align: center; }
+@media (max-width: 760px) { .lr-charts-grid { grid-template-columns: 1fr; } }

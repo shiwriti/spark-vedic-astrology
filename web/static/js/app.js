@@ -900,6 +900,10 @@
   // ------------------------------------------------------------ life river --
   // Whole-life map of Vimshottari periods and slow-planet cycles (all dates calculated in engine/life.js).
   let lifeKeyStep = null, lifeKeyBound = false;
+  // Life area -> divisional chart traditionally consulted for it.
+  const LR_VARGA = { career: ["D10", "Dashamsha D10", "career and public role"], money: ["D2", "Hora D2", "wealth"],
+    home: ["D4", "Chaturthamsha D4", "home, property, fixed assets"], spirit: ["D20", "Vimshamsha D20", "spiritual practice"],
+    love: ["D9", "Navamsa D9", "marriage and partnership"] };
   // Life River area -> Predictions theme (rules.THEMES).
   const LR_THEME = { career: "career", love: "relationships", money: "finances", home: "education", wellbeing: "personality", spirit: "growth" };
   const LR_THEME_NOTE = { home: "Predictions has no separate home theme yet; this uses its closest one, Education & learning (4th and 5th houses).",
@@ -1146,7 +1150,7 @@
       return t;
     }
 
-    const detailSlot = h("div"), areaSlot = h("div"), riverSlot = h("div", { class: "lr-scroll" }), zoomSlot = h("div", { class: "lr-zoom" });
+    const detailSlot = h("div"), chartsSlot = h("div"), areaSlot = h("div"), riverSlot = h("div", { class: "lr-scroll" }), zoomSlot = h("div", { class: "lr-zoom" });
 
     function render() {
       const keep = riverSlot.scrollLeft;
@@ -1247,6 +1251,32 @@
       };
 
       const show = L.areas.filter(x => st.area === "all" || st.area === x.id);
+      // Charts for this period: D1 + transits on the reading date, beside D9 or the selected area's varga.
+      const tok = (st.chartTok = (st.chartTok || 0) + 1);
+      getChart(rd).then(data => {
+        if (tok !== st.chartTok) return;
+        const C = data.chart, lords = [md && md.lord, ad && ad.lord].filter(Boolean);
+        const hl = { houses: new Set(), planets: new Set(lords) };
+        const opts = [["D9", "Navamsa D9", "marriage, dharma, inner strength"]];
+        const av = LR_VARGA[st.area];
+        if (av && av[0] !== "D9" && C.charts[av[0]]) opts.push(av);
+        if (!opts.some(o => o[0] === st.chart2)) st.chart2 = opts[opts.length - 1][0];
+        const left = C.lagna.reliable ? "D1" : "MOON";
+        clear(chartsSlot).append(h("section", { class: "card lr-charts" },
+          h("div", { class: "lr-charts-head" },
+            h("div", null, h("h2", null, "Charts for this period"),
+              h("p", { class: "small muted" }, lords.length ? `Highlighted: ${(lords[1] && lords[1] !== lords[0] ? `${lords[0]} (Mahadasha), ${lords[1]} (sub-period)` : `${lords[0]} (Mahadasha and sub-period)`)} · transits as of ${dmy(rd)}` : `Transits as of ${dmy(rd)}`)),
+            h("div", { class: "row" },
+              opts.map(([k, t, why]) => chip(t, st.chart2 === k, () => { st.chart2 = k; render(); })),
+              h("a", { class: "btn", href: "#/charts", onclick: () => { state.chartView = st.chart2; state.chartHL = hl; } }, "Open in Charts →"))),
+          h("div", { class: "lr-charts-grid" },
+            h("figure", null, chartWidget(data, { view: left, highlight: hl, transits: true }),
+              h("figcaption", { class: "small muted" }, left === "D1" ? "Rashi D1 — the whole life; outer markers show where planets transit on this date." : "Moon chart (birth time unknown) with transits.")),
+            h("figure", null, chartWidget(data, { view: st.chart2, highlight: hl }),
+              h("figcaption", { class: "small muted" }, `${opts.find(o => o[0] === st.chart2)[1]} — ${opts.find(o => o[0] === st.chart2)[2]}. Divisional charts are natal; transits are not overlaid.`))),
+          C.lagna.reliable ? "" : notice("warn", "Birth time is not exact, so divisional-chart ascendants may be wrong.")));
+      }).catch(() => clear(chartsSlot).append(notice("warn", "Could not load charts for this date.")));
+
       clear(areaSlot).append(
         h("div", { class: "lr-areas-head" }, h("h2", null, md ? `Life areas in ${md.lord}${ad && ad.lord !== md.lord ? " – " + ad.lord : ""} period` : "Life areas"),
           h("div", { class: "row" }, chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
@@ -1258,9 +1288,6 @@
               h("div", null, h("h3", null, x.title), h("span", { class: "lr-tone" }, rm.tone_label, ra ? ` · ${ad.lord}: ${ra.tone_label.toLowerCase()}` : ""))),
             h("p", null, rm.text),
             ra && ra.tone !== "background" ? h("p", { class: "small" }, h("strong", null, `${ad.lord} sub-period: `), ra.text) : null,
-            h("details", { class: "lr-facts" }, h("summary", null, "Chart factors ", badge("fact", "calculated"), " ", badge("rule", "traditional rule")),
-              h("ul", null, rm.facts.map(f => h("li", null, f)), ra ? ra.facts.map(f => h("li", null, `${ad.lord}: ${f}`)) : null),
-              h("p", { class: "small muted" }, rm.rule)),
             deep(x),
             x.note ? h("p", { class: "lr-note" }, x.note) : null);
         })) : h("p", { class: "muted" }, "No dasha period at this date."));
@@ -1295,6 +1322,7 @@
         h("p", { class: "lr-hint" }, "Tap any band, ring or marker to read what changes · use ← → keys to step between changes.")),
       L.lagna_reliable ? null : notice("warn", "Birth time is unknown: life-area readings count houses from the Moon. Dasha dates depend on the Moon's exact position and may shift by months."),
       detailSlot,
+      chartsSlot,
       areaSlot,
       h("details", { class: "card lr-method" }, h("summary", null, "How this is calculated"), h("ul", null, L.method.map(m => h("li", { class: "small" }, m)))),
       h("p", { class: "lr-disclaimer small muted" }, "Themes, not events or certainties. Astrology is a traditional symbolic system, not an established science. " +
