@@ -621,14 +621,14 @@ html[data-theme="sandalwood"] .om-seal span { color: #fff6ea; }
   box-shadow: 0 6px 22px rgba(255, 150, 20, .4); }
 @media (max-width: 760px) { .hero-copy { padding: 1.8rem 1.2rem; } }
 @media (prefers-reduced-motion: reduce) { .hero-nebula, .hero-stars, .bw-spin, .bw-sky { animation: none; } }
-/* ---- Header medallion: spinning zodiac wheel around the pole-star sky ---- */
+/* ---- Header medallion: spinning zodiac wheel around Vasishtha and Arundhati ---- */
 .brand-wheel { position: relative; width: 88px; height: 88px; display: block; filter: drop-shadow(0 0 14px rgba(255, 170, 40, .45)); }
 .bw-spin { position: absolute; inset: 0; animation: spin 90s linear infinite; }
 .bw-spin img { width: 100%; height: 100%; display: block; }
-/* centre: Dhruva (pole star) with the Saptarishi circling it, Vasishtha beside Arundhati */
+/* centre: Vasishtha and Arundhati revolving around each other */
 .bw-hub, .bw-sky { position: absolute; inset: 25%; }
 .bw-hub img, .bw-sky img { width: 100%; height: 100%; display: block; }
-.bw-sky { animation: spin 150s linear infinite reverse; }
+.bw-sky { animation: spin 24s linear infinite reverse; }
 .brand-wheel:hover .bw-spin { animation-duration: 12s; }
 /* ---- Nav: graha-glyph pills with a gold shine ---- */
 .tabs-list { gap: .45rem; padding: .1rem 0; }

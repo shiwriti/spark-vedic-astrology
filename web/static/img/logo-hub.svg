@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-250 -250 500 500">
-<defs><radialGradient id="sky"><stop offset="0" stop-color="#3a1206"/><stop offset=".82" stop-color="#2a0c05"/><stop offset="1" stop-color="#2a0c05" stop-opacity="0"/></radialGradient>
-<radialGradient id="halo"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/><stop offset=".4" stop-color="#ffb347" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a1a" stop-opacity="0"/></radialGradient></defs>
+<defs><radialGradient id="sky"><stop offset="0" stop-color="#3a1206"/><stop offset=".82" stop-color="#2a0c05"/><stop offset="1" stop-color="#2a0c05" stop-opacity="0"/></radialGradient></defs>
 <circle r="248" fill="url(#sky)"/>
 <circle r="232" fill="none" stroke="#e8b45a" stroke-width="3" opacity=".7"/>
-<circle r="70" fill="url(#halo)"/>
-<path d="M0 -46 L9 -9 L46 0 L9 9 L0 46 L-9 9 L-46 0 L-9 -9 Z" fill="#fff1c8"><title>Dhruva (Polaris)</title></path>
 </svg>
