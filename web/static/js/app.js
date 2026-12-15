@@ -936,6 +936,24 @@
       if (sel.k === "sat") { const w = L.saturn[sel.t][sel.i]; return [ms(w.start), ms(w.end)]; }
       const r = L[sel.planet].returns[sel.i]; return [ms(r.date), ms(r.date)];
     };
+    // Every change point on the river, in date order: Mahadasha starts, antardasha starts, Saturn cycles, returns.
+    const CAP = w => w[0].toUpperCase() + w.slice(1);
+    const EV = [];
+    MD.forEach((m, i) => {
+      EV.push({ t: ms(m.start), r: 0, sel: { k: "md", i }, label: `${m.lord} Mahadasha` });
+      m.ads.forEach((d, j) => { if (j) EV.push({ t: ms(d.start), r: 1, sel: { k: "ad", i, j }, label: `${m.lord}–${d.lord}` }); });
+    });
+    Object.entries({ sade_sati: "Sade Sati", ashtama: "Ashtama Shani", kantaka: "Kantaka Shani" }).forEach(([t, nm]) =>
+      L.saturn[t].forEach((w, i) => EV.push({ t: ms(w.start), r: 2, sel: { k: "sat", t, i }, label: nm })));
+    ["saturn", "jupiter", "rahu"].forEach(pl => L[pl].returns.forEach((x, i) => EV.push({ t: ms(x.date), r: 3, sel: { k: "ret", planet: pl, i }, label: `${CAP(pl)} return` })));
+    EV.sort((x, y) => x.t - y.t || x.r - y.r);
+    const sameSel = (x, y) => x.k === y.k && x.i === y.i && x.j === y.j && x.t === y.t && x.planet === y.planet;
+    const neighbours = sel => {
+      const k = EV.findIndex(e => sameSel(e.sel, sel));
+      if (k >= 0) return [EV[k - 1], EV[k + 1]];
+      const t = selRange(sel)[0];
+      return [[...EV].reverse().find(e => e.t < t), EV.find(e => e.t > t)];
+    };
     const select = sel => {
       st.sel = sel;
       const [a, b] = selRange(sel);
@@ -1156,7 +1174,17 @@
           window_start: new Date(D.a).toISOString().slice(0, 10), window_end: D.b > D.a ? new Date(D.b).toISOString().slice(0, 10) : "" };
         location.hash = "#/journal";
       };
+      const [pv, nx] = neighbours(st.sel);
+      const mon = e => new Date(e.t).toISOString().slice(0, 7);
+      const step = (e, dir) => h("button", { class: ["lr-step", dir], disabled: !e,
+        "aria-label": e ? `${dir === "prev" ? "Previous" : "Next"} change: ${e.label}, ${mon(e)}` : "No more changes",
+        onclick: () => e && select(e.sel) },
+        dir === "prev" ? h("span", { class: "lr-step-arrow", "aria-hidden": "true" }, "◀") : null,
+        h("span", { class: "lr-step-txt" }, h("small", null, dir === "prev" ? "Previous" : "Next", h("span", { class: "lr-step-w" }, " change")),
+          h("b", null, e ? e.label : "—"), h("em", null, e ? `${new Date(e.t).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })} · age ${ageAt(e.t).toFixed(1)}` : "")),
+        dir === "next" ? h("span", { class: "lr-step-arrow", "aria-hidden": "true" }, "▶") : null);
       clear(detailSlot).appendChild(h("section", { class: "lr-detail" },
+        h("nav", { class: "lr-steps", "aria-label": "Step through changes" }, step(pv, "prev"), step(nx, "next")),
         h("div", { class: "lr-d-head" },
           h("div", null, h("span", { class: "lr-kind" }, D.kind), h("h2", null, D.title),
             h("p", { class: "small muted" }, D.b > D.a ? span(new Date(D.a).toISOString().slice(0, 10), new Date(D.b).toISOString().slice(0, 10)) : dmy(new Date(D.a).toISOString().slice(0, 10)), " · ", D.ages)),
