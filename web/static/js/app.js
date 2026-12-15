@@ -1372,14 +1372,15 @@
               h("div", null, h("h3", null, "Key events", tip("Dates are calculated: Vimshottari sub-periods and Saturn, Jupiter and Rahu/Ketu sign changes. Themes are traditional house associations. Tap a bar to find its event.")),
                 focused ? "" : h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit`),
                   months >= 240 && D.b - D.a > 240 * 30.44 * 864e5 ? " · first 20 years shown" : ""))),
-            focused ? h("div", { class: "lr-ev-filter" },
-              h("span", { class: "small muted" }, st.allEv ? `All ${inWin.length} events` : `${rows.length} of ${inWin.length} events relevant to ${areaName(r.title)}`,
-                tip(`Shows events tagged ${areaName(r.title)}: a dasha whose lord rules or sits in the ${areaName(r.title)} houses or is its significator, or a transit that moves through or aspects those houses.`)),
-              chip(st.allEv ? "Only relevant" : "Show all", false, () => { st.allEv = !st.allEv; render(); })) : "",
+            "",
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
               h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"))) : "",
+            h("div", { class: "lr-ev-focus" }, focusChips(), focused ? h("div", { class: "lr-ev-filter" },
+              h("span", { class: "small muted" }, st.allEv ? `All ${inWin.length} events` : `${rows.length} of ${inWin.length} events relevant to ${areaName(r.title)}`,
+                tip(`Shows events tagged ${areaName(r.title)}: a dasha whose lord rules or sits in the ${areaName(r.title)} houses or is its significator, or a transit that moves through or aspects those houses.`)),
+              chip(st.allEv ? "Only relevant" : "Show all", false, () => { st.allEv = !st.allEv; render(); })) : ""),
             rows.length ? h("ol", { class: "lr-ev-list" }, rows.map(evRow))
               : h("p", { class: "muted" }, focused && inWin.length ? `None of the ${inWin.length} changes in this window touch ${areaName(r.title)} directly.` : "No dasha or slow-planet changes in this window."),
             "");
@@ -1411,13 +1412,16 @@
         chartsSlot.querySelector(".lr-wb-period").after(buildShifts());
       }).catch(() => { if (tok === st.chartTok) { clear(readSlot); clear(chartsSlot).append(notice("warn", "Could not load the reading for this period.")); } });
 
-      // One focus selector drives the life-area cards, timeline relevance and the reading theme.
+      // One focus selector (shown above the Key events list) drives the event filter, life-area cards and reading theme.
       const focusArea = st.area !== "all" ? st.area : Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme);
-      clear(focusSlot).append(h("div", { class: "lr-focus", role: "group", "aria-label": "Focus" },
-        h("div", { class: "row lr-focus-chips" }, h("span", { class: "lr-focus-l" }, "Focus", tip(st.area !== "all" && LR_THEME_NOTE[st.area] ? LR_THEME_NOTE[st.area]
-            : `Filters the timeline, life areas and reading. With All areas, the timeline and reading follow ${focusArea ? LR_NAME[focusArea][1] : "the main theme"}.`)),
+      function focusChips() {
+        return h("div", { class: "row lr-focus-chips", role: "group", "aria-label": "Focus" },
+          h("span", { class: "lr-focus-l" }, "Focus", tip(st.area !== "all" && LR_THEME_NOTE[st.area] ? LR_THEME_NOTE[st.area]
+            : `Filters these events, the life-area cards and the reading. With All areas, the reading follows ${focusArea ? LR_NAME[focusArea][1] : "the main theme"}.`)),
           chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
-          L.areas.map(x => chip(LR_NAME[x.id].join(" "), st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; st.allEv = false; render(); }))),
+          L.areas.map(x => chip(LR_NAME[x.id].join(" "), st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; st.allEv = false; render(); })));
+      }
+      clear(focusSlot).append(h("div", { class: "lr-focus", role: "group", "aria-label": "Houses from" },
         h("span", { class: "lr-wb-ref" }, h("span", { class: "small muted" }, "Houses from", tip("Lagna is the default with an exact birth time. Moon (Chandra Lagna) is steadier when birth time is uncertain and is the traditional frame for transits.")),
           chip("Lagna", st.ref === "lagna", () => { st.ref = "lagna"; render(); }, { disabled: !L.lagna_reliable }),
           chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); }))));

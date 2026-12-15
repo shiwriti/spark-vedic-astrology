@@ -1070,3 +1070,7 @@ h1.page-title::after { margin-left: auto; margin-right: auto; background: linear
 .lr-prov .badge.prov { justify-self: start; }
 h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 @media (max-width: 600px) { .lr-prov { grid-template-columns: 1fr; gap: .3rem; font-size: .98rem; } }
+/* Focus chips live inside Key events, right above the lanes and list they filter */
+.lr-ev-focus { margin: 1rem 0 .7rem; padding: .55rem .7rem; border-radius: 12px; background: rgba(226, 102, 27, .06); border: 1px solid var(--line); }
+.lr-ev-focus .lr-focus-chips { flex-wrap: wrap; }
+.lr-ev-focus .lr-ev-filter { margin: .45rem 0 0; }
