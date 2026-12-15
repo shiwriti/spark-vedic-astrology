@@ -244,6 +244,8 @@ label.field .dp { display: block; }
 .dp-pop { position: absolute; z-index: 60; top: calc(100% + 6px); left: 0; width: 18.5rem; padding: .75rem;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 14px 36px rgba(20, 16, 30, .22); }
 .dp-pop[hidden] { display: none; }
+/* Cards use backdrop-filter (own stacking context); lift the one holding an open picker above its siblings. */
+.card:has(.dp-pop:not([hidden])), .panel:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .dp.dp-right .dp-pop { left: auto; right: 0; }
 .dp-head { display: flex; align-items: center; gap: .35rem; margin-bottom: .55rem; }
 .dp-head select { width: auto; min-height: 0; padding: .3rem .4rem; font-size: .92rem; font-weight: 600; background: var(--bg); }
