@@ -384,8 +384,12 @@
       const out = await routes[name](parts.slice(1));
       if (document.body.classList.contains("locked")) return;
       clear(view);
-      if (SCENES[name]) view.appendChild(h("div", { class: "scene scene-" + SCENES[name][0], role: "img", "aria-label": SCENES[name][1] }));
       [].concat(out).forEach(n => n && view.appendChild(n));
+      if (SCENES[name]) {
+        const sc = h("div", { class: "scene scene-" + SCENES[name][0], role: "img", "aria-label": SCENES[name][1] });
+        const title = name !== "dashboard" && view.querySelector("h1");
+        if (title) { title.classList.add("page-title"); title.after(sc); } else view.prepend(sc);
+      }
     } catch (e) {
       if (document.body.classList.contains("locked")) return;  // sign-in screen already shown
       clear(view).appendChild(errBox(e));

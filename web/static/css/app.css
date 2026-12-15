@@ -1043,3 +1043,5 @@ main.wide { max-width: 1400px; }
 .scene-navagraha { background-image: url("/static/img/scenes/navagraha.svg"); }
 .scene-journal { background-image: url("/static/img/scenes/journal.svg"); }
 @media (max-width: 600px) { .scene { height: 150px; border-radius: 12px; } }
+h1.page-title { text-align: center; margin-left: auto; margin-right: auto; }
+h1.page-title::after { margin-left: auto; margin-right: auto; background: linear-gradient(90deg, transparent, rgb(var(--g) / .7), transparent); }
