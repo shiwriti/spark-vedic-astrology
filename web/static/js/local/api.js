@@ -8,6 +8,7 @@ import { analyse } from "./engine/sensitivity.js";
 import { loadTz, utc_to_wall, valid_tz } from "./engine/timeutil.js";
 import * as T from "./engine/transits.js";
 import { life_river } from "./engine/life.js";
+import { matchCharts } from "./engine/matching.js";
 import * as geo from "./geo.js";
 import * as kb from "./interpret/kb.js";
 import * as rules from "./interpret/rules.js";
@@ -242,6 +243,16 @@ async function route(method, pathname, args, body, ctx) {
       themes: Object.fromEntries(Object.entries(rules.THEMES).map(([k, v]) => [k, v.title])), planets: PLANETS, signs: SIGNS,
       ai: { available: false, model: null, base_url: null, consent: false },
       references: Object.values(kb.references()) };
+  }
+  if (pathname === "/api/match") {
+    const a = Number(args.get("a")), g = Number(args.get("b"));
+    if (!Number.isInteger(a) || !Number.isInteger(g) || a <= 0 || g <= 0) throw badInput("Pick two profiles");
+    if (a === g) throw badInput("Pick two different profiles");
+    const pa = await profile_or_404(ctx, a), pb = await profile_or_404(ctx, g);
+    const when = _when(new URLSearchParams());
+    const res = matchCharts(chart_for(pa, when), chart_for(pb, when), pa, pb);
+    return { bride: { id: pa.id, name: pa.name, time_accuracy: pa.time_accuracy },
+      groom: { id: pb.id, name: pb.name, time_accuracy: pb.time_accuracy }, ...res };
   }
   if (pathname === "/api/geo") return { results: await geo.search(_text(args.get("q"), 100, "query")) };
   if (pathname === "/api/tz") {

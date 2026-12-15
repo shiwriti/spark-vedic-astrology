@@ -371,7 +371,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && navMore.open) { navMore.open = false; navMore.querySelector("summary").focus(); } });
 
   // --------------------------------------------------------------- router --
-  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods, accounts };
+  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods, accounts, match: matchPage };
   const SCENES = {
     charts: ["charts", "A jyotishi's desk with a hand-drawn kundali"],
     panchang: ["panchang", "Temple gopuram beneath an arc of moon phases"],
@@ -1726,6 +1726,78 @@
           msg.appendChild(notice("good", `Imported ${r.profiles} profile(s) and ${r.journal_entries} journal entr${r.journal_entries === 1 ? "y" : "ies"}.`));
         } catch (e) { msg.appendChild(errBox(e)); }
       } }, "Import file")), msg);
+  }
+
+  // ------------------------------------------------------------ matching --
+  // Ashtakoota Guna Milan from the two Moons, plus a Mangal dosha check. Computed in the browser engine.
+  async function matchPage(args) {
+    const head = [h("h1", null, "Kundali matching"),
+      h("p", { class: "muted" }, "The traditional Guna Milan compares two birth Moons across eight factors (kootas) for a score out of 36. It is one old tool for starting a conversation about a match. It does not read either full chart, and nothing here decides whether two people belong together.")];
+    const ps = state.profiles;
+    if (ps.length < 2) return [...head, card(null, h("p", null, "You need two profiles to compare. "), h("a", { class: "btn primary", href: "#/profiles/new" }, "Add a profile"))];
+    const ok = id => ps.some(p => p.id === id);
+    let a = +args[0], b = +args[1];
+    if (!ok(a)) a = ok(state.pid) ? state.pid : ps[0].id;
+    if (!ok(b) || b === a) b = ps.find(p => p.id !== a).id;
+    const go = (x, y) => { location.hash = `#/match/${x}/${y}`; };
+    const pick = (cur, other, onch) => h("select", { onchange: e => onch(+e.target.value) },
+      ps.map(p => h("option", { value: p.id, selected: p.id === cur, disabled: p.id === other }, p.name)));
+    const picker = h("section", { class: "card match-pick" },
+      h("label", { class: "field" }, h("span", null, "Bride"), pick(a, b, v => go(v, b))),
+      h("button", { class: "match-swap", title: "Swap bride and groom", "aria-label": "Swap bride and groom", onclick: () => go(b, a) }, "⇄"),
+      h("label", { class: "field" }, h("span", null, "Groom"), pick(b, a, v => go(a, v))),
+      h("p", { class: "small muted match-pick-note" }, "Three kootas (Varna, Vashya and Gana) score differently when the roles are swapped. ", h("a", { href: "#/profiles/new" }, "Add someone new")));
+
+    const M = await api(`/api/match?a=${a}&b=${b}`);
+    const K = M.ashtakoota;
+    const fmt = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+    const pct = n => Math.round((n / 36) * 100);
+
+    const hero = h("section", { class: ["card", "match-hero", "band-" + K.band.id] },
+      h("div", { class: "match-names" },
+        h("span", null, M.bride.name), h("span", { class: "match-amp", "aria-hidden": "true" }, "⚭"), h("span", null, M.groom.name)),
+      h("div", { class: "match-score" }, h("strong", null, fmt(K.total)), h("span", null, " / 36")),
+      h("div", { class: "match-meter", role: "img", "aria-label": `${fmt(K.total)} of 36` },
+        h("span", { class: ["match-fill", "mw" + Math.round(pct(K.total) / 5) * 5] })),
+      h("p", { class: "match-band" }, h("strong", null, K.band.label), ". ", K.band.text),
+      h("p", { class: "small muted" }, `Bride's Moon in ${K.bride_moon.nakshatra} pada ${K.bride_moon.pada}, ${K.bride_moon.sign_name}. Groom's Moon in ${K.groom_moon.nakshatra} pada ${K.groom_moon.pada}, ${K.groom_moon.sign_name}.`));
+
+    const warn = [];
+    for (const [who, c] of [["bride", M.certainty.bride], ["groom", M.certainty.groom]]) {
+      const name = M[who].name;
+      if (c.sign_may_change) warn.push(notice("warn", `${name}'s birth time is uncertain by about ${fmt(c.hours)} hours. The Moon could have been in a different sign, so most of this score could change.`));
+      else if (c.nakshatra_may_change) warn.push(notice("warn", `${name}'s birth time is uncertain by about ${fmt(c.hours)} hours. The Moon is only ${c.margin_deg}° from a nakshatra edge and could move ${c.reach_deg}° in that time, so Tara, Yoni, Gana and Nadi might be different.`));
+      else if (c.hours > 0) warn.push(notice("info", `${name}'s birth time is not exact, but the Moon stays in the same nakshatra across the whole range, so the score holds.`));
+    }
+
+    const rows = K.rows.map(r => h("div", { class: ["koota", r.score === 0 ? "k-zero" : r.score === r.max ? "k-full" : "k-part"] },
+      h("div", { class: "k-head" },
+        h("span", { class: "k-name" }, r.name), tip(r.looks_at),
+        h("span", { class: "k-score" }, h("strong", null, fmt(r.score)), ` / ${r.max}`)),
+      h("div", { class: "k-bar" }, h("span", { class: ["match-fill", "mw" + Math.round((r.score / r.max) * 20) * 5] })),
+      h("div", { class: "k-pair" },
+        h("span", null, h("em", null, "Bride "), r.bride), h("span", null, h("em", null, "Groom "), r.groom)),
+      h("p", { class: "k-why" }, r.reason)));
+
+    const notes = K.notes.length ? card("Exceptions some astrologers apply",
+      h("ul", { class: "match-notes" }, K.notes.map(n => h("li", null, n.text))),
+      h("p", { class: "small muted" }, "These are shown for learning. The score above does not change because of them, since schools disagree on which exceptions count.")) : null;
+
+    const mangalSide = (who, m) => h("div", { class: "mangal-side" },
+      h("h3", null, M[who].name, h("span", { class: ["badge", m.present ? "mixed" : "supportive"] }, m.present ? `Mangal dosha (${m.count})` : "No Mangal dosha")),
+      h("p", { class: "small muted" }, `Mars in ${m.mars_sign}`),
+      h("ul", { class: "mangal-checks" }, m.checks.map(c => h("li", { class: c.present ? "on" : "" },
+        `From ${c.from}: house ${c.house}`, c.present ? (c.north_only ? " (counts only where the 2nd house is used)" : " (counts)") : ""))),
+      m.lagna_used ? null : h("p", { class: "small muted" }, "Lagna skipped because the birth time is not exact enough."));
+    const mangal = card("Mangal dosha", h("p", null, M.mangal.summary),
+      h("div", { class: "mangal-grid" }, mangalSide("bride", M.mangal.bride), mangalSide("groom", M.mangal.groom)),
+      h("p", { class: "small muted" }, "Mars in the 1st, 2nd, 4th, 7th, 8th or 12th house is the traditional test. Cancellation rules are not applied here."));
+
+    const method = h("details", { class: "card method" }, h("summary", null, "How this is calculated"),
+      h("ul", null, M.conventions.map(t => h("li", null, t))),
+      h("p", { class: "small muted" }, "Positions come from the same Swiss Ephemeris engine as the charts, with each profile's own settings. Astrology is a traditional practice, not an established science, so read this as a cultural lens and not a verdict."));
+
+    return [...head, picker, hero, ...warn, card("The eight kootas", h("div", { class: "koota-list" }, rows)), notes, mangal, method];
   }
 
   // --------------------------------------------------------------- accounts --

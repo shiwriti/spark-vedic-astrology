@@ -65,6 +65,9 @@ If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushi
 - **Panchang** — daily almanac for any place and date: tithi, nakshatra, yoga, karana and Moon sign with end times,
   sunrise/sunset/moonrise, Rahu Kaal, Yamaganda, Gulika, Abhijit and Brahma muhurta, day/night Choghadiya and Hora,
   with the current period highlighted. A summary card sits on the Dashboard. Spot-checked against DrikPanchang.
+- **Kundali matching**: Ashtakoota Guna Milan (36 points) for any two saved profiles, with each koota's values and
+  reasoning, dosha exceptions shown as notes only, Mangal dosha from Lagna, Moon and Venus, and a warning when an
+  uncertain birth time could move the Moon into another nakshatra. Tests cover hand-checked pairs.
 - **Predictions** — six life themes, each split into natal → dasha → transit layers and a combined reading.
   Every factor is labelled *fact* (calculated), *rule* (traditional interpretive rule) or *synthesis*, with its basis and
   a chart highlight. 36-month timeline of dasha changes and slow-planet ingresses.
