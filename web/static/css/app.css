@@ -768,9 +768,9 @@ main.wide { max-width: 1400px; }
 .topbar > * { grid-row: 1; }
 /* ---- Life River: whole-life timeline (dark river band, any theme) ---- */
 .lr-band { position: relative; overflow: hidden; isolation: isolate; border-radius: 22px; margin: .4rem 0 1.2rem; padding: 1.4rem 1.4rem 1rem;
-  /* Illustrated river scene (dawn → moonlit sea) under a scrim that keeps the timeline readable */
-  background: linear-gradient(180deg, rgba(8, 6, 22, .38) 0%, rgba(8, 6, 22, .62) 22%, rgba(8, 6, 22, .7) 60%, rgba(8, 6, 22, .5) 100%),
-    #0b0812 url("/static/img/scenes/life.svg") 50% 32% / cover no-repeat;
+  /* Cosmic solar-system scene under a scrim that keeps the timeline readable */
+  background: linear-gradient(180deg, rgba(4, 4, 16, .45) 0%, rgba(4, 4, 16, .58) 25%, rgba(4, 4, 16, .66) 55%, rgba(4, 4, 16, .55) 100%),
+    #05050f url("/static/img/scenes/life-cosmos.jpg") 50% 50% / cover no-repeat;
   color: #fff4e0; box-shadow: 0 24px 60px rgba(60, 14, 0, .3), inset 0 0 0 1px rgba(255, 200, 120, .18); }
 .lr-top { display: flex; justify-content: flex-end; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: .6rem; }
 .lr-zoom { display: flex; gap: .6rem; flex-wrap: wrap; align-items: stretch; justify-content: flex-end; }
