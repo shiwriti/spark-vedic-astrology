@@ -1061,7 +1061,7 @@ main.wide { max-width: 1400px; }
 h1.page-title { text-align: center; margin-left: auto; margin-right: auto; }
 h1.page-title::after { margin-left: auto; margin-right: auto; background: linear-gradient(90deg, transparent, rgb(var(--g) / .7), transparent); }
 
-/* Provenance labels (Dates / Synthesis): solid, legible on every theme */
+/* Provenance labels used elsewhere: solid, legible on every theme */
 .lr-prov { display: grid; grid-template-columns: 9.2rem 1fr; align-items: baseline; gap: .7rem; font-size: 1.02rem; line-height: 1.6; color: var(--ink); margin: .55rem 0; }
 .badge.prov { flex: none; font-size: .78rem; font-weight: 600; letter-spacing: .03em; padding: .2rem .65rem;
   border: none; color: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
@@ -1100,3 +1100,19 @@ h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 /* The page-entry animation leaves a transform on each top-level section, so a later card would paint over an open picker. */
 main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .lr-areas-head { margin-top: 2rem; }
+
+/* Period notes: calculated timing and the interpretive reading, told apart by icon, label and rule colour */
+.lr-notes { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; margin: 1rem 0 .4rem; }
+.lr-note { display: flex; gap: .75rem; align-items: flex-start; padding: .85rem 1rem; border-radius: 12px;
+  background: rgba(255, 255, 255, .45); border: 1px solid var(--line); border-left: 4px solid; }
+.lr-note.timing { border-left-color: #1f5f8b; }
+.lr-note.reading { border-left-color: #8a4fc4; }
+.lr-note-ico { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; font-size: 1rem; }
+.lr-note.timing .lr-note-ico { background: rgba(31, 95, 139, .12); color: #1f5f8b; }
+.lr-note.reading .lr-note-ico { background: rgba(138, 79, 196, .13); color: #6b3fa0; }
+.lr-note-l { font-variant: small-caps; letter-spacing: .06em; font-weight: 700; font-size: .95rem; margin-bottom: .15rem; }
+.lr-note.timing .lr-note-l { color: #1f5f8b; }
+.lr-note.reading .lr-note-l { color: #6b3fa0; }
+.lr-note p { margin: 0; font-size: 1rem; line-height: 1.55; color: var(--ink); }
+.lr-note.reading p { font-style: italic; }
+@media (max-width: 760px) { .lr-notes { grid-template-columns: 1fr; } }

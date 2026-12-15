@@ -1162,16 +1162,17 @@
 
     const R = L.readings.by_lord;
     const toneOrder = { supported: 0, mixed: 1, effort: 2, background: 3 };
+    const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
     function synthesis(md, ad) {
       const rm = R[md], act = rm.filter(r => r.tone !== "background").sort((x, y) => toneOrder[x.tone] - toneOrder[y.tone]);
       const name = id => L.areas.find(a => a.id === id).title.split(" ")[0].replace("&", "").toLowerCase();
-      let t = act.length ? `${md} activates ${act.map(r => name(r.area)).join(", ")} in this chart` : `${md} has no direct links to the six life areas, so transits and sub-periods matter more`;
+      let t = act.length ? `${md} activates ${and(act.map(r => name(r.area)))} in this chart` : `${md} has no direct links to the six life areas, so transits and sub-periods matter more`;
       const bg = rm.filter(r => r.tone === "background").map(r => name(r.area));
-      if (act.length && bg.length) t += `, while ${bg.join(", ")} ${bg.length === 1 ? "sits" : "sit"} more in the background`;
+      if (act.length && bg.length) t += `, while ${and(bg)} ${bg.length === 1 ? "sits" : "sit"} more in the background`;
       t += ".";
       if (ad && ad !== md) {
         const ra = R[ad].filter(r => r.tone !== "background").map(r => name(r.area));
-        t += ra.length ? ` The ${ad} sub-period brings ${ra.join(", ")} forward.` : ` The ${ad} sub-period has few direct links, so it is a quieter chapter.`;
+        t += ra.length ? ` The ${ad} sub-period brings ${and(ra)} forward.` : ` The ${ad} sub-period has few direct links, so it is a quieter chapter.`;
       }
       return t;
     }
@@ -1249,8 +1250,15 @@
               ov.length ? h("div", { class: "lr-ov" }, h("span", null, "Overlaps"),
                 ov.map(o => h("button", { class: "chip", onclick: () => swapTo(o) }, o.label))) : "")),
           step(nx, "next")),
-        h("p", { class: "lr-prov" }, h("span", { class: "badge prov fact" }, "Dates"), D.lead),
-        syn ? h("p", { class: "lr-prov" }, h("span", { class: "badge prov synthesis" }, "Synthesis"), syn) : null,
+        h("div", { class: "lr-notes" },
+          h("div", { class: "lr-note timing" },
+            h("span", { class: "lr-note-ico", "aria-hidden": "true" }, "⏳"),
+            h("div", null, h("div", { class: "lr-note-l" }, "The timing", tip("Worked out from your birth data with the Vimshottari dasha system. These dates are calculated, not interpreted.")),
+              h("p", null, D.lead))),
+          syn ? h("div", { class: "lr-note reading" },
+            h("span", { class: "lr-note-ico", "aria-hidden": "true" }, "✦"),
+            h("div", null, h("div", { class: "lr-note-l" }, "What it suggests", tip("An interpretation that combines the period lords with how each life area is placed in your chart. Treat it as a lens for reflection, not a certainty.")),
+              h("p", null, syn))) : null),
         h("div", { class: "row lr-d-act" },
           h("button", { class: "primary", onclick: journal }, "✍︎ Record in journal"),
           h("a", { class: "btn", href: `#/learn/lesson/${D.teach}` }, "Teach me this"),
