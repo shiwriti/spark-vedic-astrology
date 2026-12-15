@@ -539,7 +539,6 @@
     const pos = n => sky && sky.planets.find(p => p.name === n);
     return [
       h("section", { class: "graha-hero" },
-        h("div", { class: "om-seal small-seal", "aria-hidden": "true" }, h("span", null, "ॐ")),
         h("h1", null, "The Navagraha"),
         h("p", { class: "tagline" }, "Nine celestial powers who shape time — their stories, their verses, and where they stand today."),
         h("p", { class: "muted small" }, "In Jyotisha the grahas are “seizers”: forces that grasp the mind and the moment. Tap any graha to read its tale and its verse from the Navagraha Stotram.")),
