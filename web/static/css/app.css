@@ -810,6 +810,11 @@ main.wide { max-width: 1400px; }
 .lr-svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: inherit; }
 .lr-lane { fill: #d9b98c; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
 .lr-tick { fill: #e8cfa8; font-size: 11px; } .lr-tick.sub { fill: #9e8a70; font-size: 10px; }
+.lr-tick.yr { font-family: var(--serif); font-size: 15px; font-weight: 700; letter-spacing: .06em; fill: #ffcf7a;
+  paint-order: stroke; stroke: rgba(30, 12, 4, .65); stroke-width: 3px; }
+.lr-tick.age { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; fill: #d9b98c; }
+.lr-tick.mo { font-size: 12px; font-weight: 600; fill: #f0d6ad; }
+.lr-grid-tick { stroke: rgba(255, 207, 122, .7); stroke-width: 1.5; }
 .lr-grid { stroke: rgba(255, 220, 170, .09); stroke-width: 1; }
 .lr-river { opacity: .9; filter: drop-shadow(0 0 10px rgba(255, 190, 90, .35)); }
 .lr-shine { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.2; }

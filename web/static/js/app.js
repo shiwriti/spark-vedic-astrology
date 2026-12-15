@@ -1025,8 +1025,11 @@
       const g = s("g", { "clip-path": `url(#${uid}-c)` });
       ticks.forEach(([t, l1, l2]) => {
         g.appendChild(s("line", { x1: x(t), x2: x(t), y1: LANE.axis + 6, y2: H - 6, class: "lr-grid" }));
-        g.appendChild(s("text", { x: x(t) + 3, y: LANE.axis, class: "lr-tick" }, st.zoom === "life" ? `age ${l1}` : l1));
-        if (l2) g.appendChild(s("text", { x: x(t) + 3, y: LANE.axis - 12, class: "lr-tick sub" }, l2));
+        g.appendChild(s("line", { x1: x(t), x2: x(t), y1: LANE.axis - 20, y2: LANE.axis + 6, class: "lr-grid-tick" }));
+        if (st.zoom === "life") {
+          g.appendChild(s("text", { x: x(t) + 5, y: LANE.axis - 7, class: "lr-tick yr" }, l2));
+          g.appendChild(s("text", { x: x(t) + 5, y: LANE.axis + 6, class: "lr-tick age" }, `age ${l1}`));
+        } else g.appendChild(s("text", { x: x(t) + 5, y: LANE.axis, class: ["lr-tick", st.zoom === "decade" ? "yr" : "mo"].join(" ") }, l1));
       });
 
       // selected band
