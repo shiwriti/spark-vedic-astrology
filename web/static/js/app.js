@@ -1278,12 +1278,55 @@
         const nudge = m => { const d = new Date(rd + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + m); const v = isoD(d.getTime());
           st.rdo = v < rA ? rA : v > rB ? rB : v; st.tokens = null; render(); };
         const inRow = x => x.start <= rd && (!x.end || rd < x.end);
-        const rows = tl.rows.filter(x => (!st.tlAll ? x.relevant : true) && x.start <= rB);
+        const rows = tl.rows.filter(x => (!st.tlAll ? x.relevant : true) && x.start <= rB && (!x.end || x.end > rA));
         const note = Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme && st.area === a && LR_THEME_NOTE[a]);
         const save = () => {
           state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
           location.hash = "#/journal";
+        };
+        const readAt = x => { st.rdo = x.start < rA ? rA : x.start; st.tokens = null; render(); };
+        const buildShifts = () => {
+          const t0 = ms(rA), t1 = ms(rB) + 864e5, span = t1 - t0;
+          const pct = d => Math.max(0, Math.min(100, ((d == null ? t1 : ms(d)) - t0) / span * 100));
+          const kindOf = x => x.type === "transit" ? "Transit" : x.type === "dasha" ? "Antardasha" : "Pratyantar";
+          const yrs = []; for (let y = new Date(t0).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < t1; y++) yrs.push(y);
+          const lanes = [["Antardasha", rows.filter(x => x.type === "dasha")], ["Pratyantar", rows.filter(x => x.type === "sub-period")],
+            ...["Saturn", "Jupiter", "Rahu"].map(pl => [pl, rows.filter(x => x.type === "transit" && x.lord === pl)])].filter(([, l]) => l.length);
+          const seg = x => h("button", { class: ["lr-sh-seg", `t-${x.type}`, inRow(x) ? "on" : ""],
+            style: `left:${pct(x.start)}%;width:${Math.max(.8, pct(x.end) - pct(x.start))}%`,
+            title: `${x.title} · ${dmy(x.start)}${x.end ? " → " + dmy(x.end) : ""}`, onclick: () => readAt(x) },
+            x.type === "transit" ? x.title.split(" (")[0].replace(/^\w+ enters /, "") : x.lord);
+          const mark = (d, cls, label) => d >= rA && d <= rB ? h("span", { class: ["lr-sh-mark", cls], style: `left:${pct(d)}%` }, h("i", null, label)) : "";
+          const today = isoD(NOW);
+          const card = x => {
+            const now = inRow(x), past = (x.end && x.end <= rd) && !now;
+            return h("article", { class: ["lr-sh-card", `t-${x.type}`, now ? "now" : "", past ? "past" : ""] },
+              h("header", null, h("span", { class: "lr-sh-kind" }, kindOf(x)), now ? h("span", { class: "lr-sh-now" }, "Reading now") : ""),
+              h("div", { class: "lr-sh-when" }, dmy(x.start < rA ? rA : x.start), x.end ? h("span", null, ` → ${dmy(x.end)}`) : h("span", null, " onward")),
+              h("h4", null, x.type === "transit" ? x.title : x.title.replace(/ period$/, "")),
+              h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "" }, t))),
+              x.varga ? h("p", { class: "lr-sh-varga" }, x.varga) : "",
+              h("p", { class: "lr-sh-basis" }, x.basis),
+              h("button", { class: "lr-sh-go", disabled: now, onclick: () => readAt(x) }, now ? "Shown above" : "Read this →"));
+          };
+          const nD = rows.filter(x => x.type !== "transit").length;
+          return h("section", { class: "lr-sh" },
+            h("div", { class: "lr-sh-head" },
+              h("div", null, h("h3", null, "What shifts inside this period"),
+                h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"} · ${nD} dasha · ${rows.length - nD} transit`,
+                  st.tlAll ? "" : ` · relevant to ${r.title}`, months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " · first 5 years shown" : "")),
+              h("div", { class: "row" },
+                chip(`Relevant to ${r.title.split(" ")[0]}`, !st.tlAll, () => { st.tlAll = false; render(); }),
+                chip("All", !!st.tlAll, () => { st.tlAll = true; render(); }),
+                chip("+ Pratyantar", !!st.tlPD, () => { st.tlPD = !st.tlPD; render(); }))),
+            rows.length ? h("div", { class: "lr-sh-lanes" },
+              h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
+              lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
+              h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"), mark(rd, "read", "Reading"))) : "",
+            rows.length ? h("div", { class: "lr-sh-cards" }, rows.map(card))
+              : h("p", { class: "muted" }, st.tlAll ? "No dasha or slow-planet changes in this window." : `Nothing in this window touches ${r.title} directly. Try "All".`),
+            h("p", { class: "small muted" }, "Dates are calculated (Vimshottari sub-periods; Saturn, Jupiter and Rahu/Ketu sign changes). Themes are traditional house associations. Tap a bar or card to read that date."));
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
@@ -1320,21 +1363,11 @@
               layer("Transit timing", r.transit, true, "No slow transit touches these houses on this date."),
               r.varga ? layer(`Divisional chart ${r.varga} ${r.varga_info.name}`, r.varga_factors, false) : "",
               layer(`Natal tendencies (D1, from ${r.frame})`, r.natal, false))),
-          h("details", { class: "lr-layer lr-wb-tl", open: !!st.tlOpen, ontoggle: e => { st.tlOpen = e.target.open; } },
-            h("summary", null, `Changes inside this period (${rows.length})`),
-            h("div", { class: "row" },
-              h("label", { class: "row small" }, h("input", { type: "checkbox", checked: !st.tlAll, style: "width:auto", onchange: e => { st.tlAll = !e.target.checked; render(); } }), `Only relevant to ${r.title}`),
-              h("label", { class: "row small" }, h("input", { type: "checkbox", checked: !!st.tlPD, style: "width:auto", onchange: e => { st.tlPD = e.target.checked; render(); } }), "Include pratyantardashas")),
-            h("p", { class: "small muted" }, tl.note, months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " Showing the first 5 years of this period." : ""),
-            rows.length ? h("div", { class: "table-wrap" }, h("table", null,
-              h("thead", null, h("tr", null, ["From", "To", "Change", r.varga ? `In ${r.varga}` : "", "Themes", ""].map(x => h("th", null, x)))),
-              h("tbody", null, rows.map(x => h("tr", { class: inRow(x) && x.type !== "transit" ? "hl" : "" },
-                h("td", null, dmy(x.start < rA ? rA : x.start)), h("td", null, x.end ? dmy(x.end) : "—"),
-                h("td", null, badge(x.type === "transit" ? "fact" : "rule", x.type), " ", x.title, h("div", { class: "small muted" }, x.basis)),
-                h("td", { class: "small" }, x.varga ? x.varga.replace(/^D\d+: /, "") : ""),
-                h("td", { class: "small" }, x.themes.join(", ")),
-                h("td", null, h("button", { onclick: () => { st.rdo = x.start < rA ? rA : x.start; st.tokens = null; render(); toWb(); } }, "Read")))))))
-              : h("p", { class: "muted" }, "No changes in this window."))));
+          ""));
+        // "What shifts inside this period": visual lanes + cards, built from rules.timeline (calculated dates).
+        chartsSlot.querySelector(".lr-wb-period").after(buildShifts());
+        const cur = chartsSlot.querySelector(".lr-sh-card.now");
+        if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - cur.parentElement.offsetLeft - 12;
       }).catch(() => { if (tok === st.chartTok) clear(chartsSlot).append(notice("warn", "Could not load the reading for this date.")); });
 
       clear(areaSlot).append(
