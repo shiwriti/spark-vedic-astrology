@@ -808,7 +808,9 @@ main.wide { max-width: 1400px; }
 @media (prefers-reduced-motion: reduce) { .lr-now-dot { animation: none !important; } }
 .lr-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .lr-svg { display: block; width: 100%; min-width: 860px; height: auto; font-family: inherit; }
-.lr-lane { fill: #d9b98c; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.lr-lane { fill: #ffd889; font-family: var(--serif); font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; font-weight: 700;
+  paint-order: stroke; stroke: rgba(30, 12, 4, .6); stroke-width: 2.5px; }
+.lr-lane-pill { fill: rgba(28, 12, 6, .72); stroke: rgba(255, 207, 122, .55); stroke-width: 1; }
 .lr-tick { fill: #e8cfa8; font-size: 11px; } .lr-tick.sub { fill: #9e8a70; font-size: 10px; }
 .lr-tick.yr { font-family: var(--serif); font-size: 15px; font-weight: 700; letter-spacing: .06em; fill: #ffcf7a;
   paint-order: stroke; stroke: rgba(30, 12, 4, .65); stroke-width: 3px; }

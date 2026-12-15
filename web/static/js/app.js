@@ -1013,7 +1013,8 @@
 
       // lane labels
       [["Mahadasha", LANE.md], ["Antardasha", LANE.ad], ["Saturn", LANE.sat], ["Jupiter", LANE.jup], ["Rahu–Ketu", LANE.rah]].forEach(([t, [y1, y2]]) =>
-        kids.push(s("text", { x: 8, y: (y1 + y2) / 2 + 4, class: "lr-lane" }, t)));
+        kids.push(s("rect", { x: 4, y: (y1 + y2) / 2 - 11, width: X0 - 14, height: 22, rx: 11, class: "lr-lane-pill" }),
+          s("text", { x: (X0 - 10) / 2, y: (y1 + y2) / 2 + 4, "text-anchor": "middle", class: "lr-lane" }, t)));
 
       // axis ticks
       const ticks = [];
