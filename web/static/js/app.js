@@ -1249,7 +1249,7 @@
               ov.length ? h("div", { class: "lr-ov" }, h("span", null, "Overlaps"),
                 ov.map(o => h("button", { class: "chip", onclick: () => swapTo(o) }, o.label))) : "")),
           step(nx, "next")),
-        h("p", { class: "lr-prov" }, h("span", { class: "badge prov fact" }, "Calculated Dates"), D.lead),
+        h("p", { class: "lr-prov" }, h("span", { class: "badge prov fact" }, "Dates"), D.lead),
         syn ? h("p", { class: "lr-prov" }, h("span", { class: "badge prov synthesis" }, "Synthesis"), syn) : null,
         h("div", { class: "row lr-d-act" },
           h("button", { class: "primary", onclick: journal }, "✍︎ Record in journal"),
