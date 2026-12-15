@@ -75,6 +75,9 @@ for (const group of ["charts", "interpret", "timeline", "practice", "lessons", "
         const ok = resp.house >= 1 && resp.house <= 12 && resp.id === `house-lord-${resp.house}`;
         resp = { keys: Object.keys(resp), ok }; want = { keys: Object.keys(want), ok: true };
       }
+      // row.insight is a JS-only enrichment (interpret/insight.js) with no Python counterpart.
+      if (c.path.includes("/timeline") && status === 200 && Array.isArray(resp.rows))
+        resp = { ...resp, rows: resp.rows.map(({ insight, ...x }) => x) };
       const out = [];
       if (status !== c.status) out.push(`status py=${c.status} js=${status}`);
       if (c.status !== 201 && (c.status === 200 || status === c.status)) {

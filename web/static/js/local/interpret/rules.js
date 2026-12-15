@@ -6,6 +6,7 @@ import { DEBILITATION, DUSTHANAS, EXALTATION, KENDRAS, NATURAL_BENEFICS, NATURAL
 import { Settings } from "../engine/ephemeris.js";
 import { aspected_signs } from "../engine/analysis.js";
 import * as kb from "./kb.js";
+import * as I from "./insight.js";
 import { fmtDate, MS_DAY, imod, pyFloatStr, truthy } from "../util.js";
 
 export const THEMES = {
@@ -405,8 +406,10 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
   const settings = Settings.from_dict(chart.settings);
   const rows = [];
   const themeList = Object.values(THEMES);
+  const ings = T.find_ingresses(start, end, settings, ["Saturn", "Jupiter", "Rahu"]);
+  const ictx = I.context(chart, fr, settings, start, ings, varga_place);
 
-  const dashaRow = (kind, chain, lord, a0, a1) => {
+  const dashaRow = (kind, chain, lord, a0, a1, parents) => {
     const houses = sortedNums([...fr.owns[lord], fr.house_of[lord]]);
     const aspected = range12().filter((h) => fr.houses[h].aspected_by.includes(lord));
     const themes = themeList.filter((t) => intersects(t.houses, houses) || t.karakas.includes(lord)).map((t) => t.title);
@@ -422,6 +425,7 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
         row.varga_house = vp.house;
       }
     }
+    row.insight = I.dashaInsight(ictx, lord, parents, a0, a1);
     rows.push(row);
   };
 
@@ -429,17 +433,22 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
   for (const md of chart.dasha.mahadashas) {
     for (const ad of md.sub) {
       if (ad.end < s0 || ad.start > s1) continue;
-      dashaRow("dasha", `${md.lord} – ${ad.lord}`, ad.lord, ad.start, ad.end);
+      dashaRow("dasha", `${md.lord} – ${ad.lord}`, ad.lord, ad.start, ad.end, [md.lord]);
       if (includePd) {
         for (const pd of ad.sub || []) {
           if (pd.end < s0 || pd.start > s1) continue;
-          dashaRow("sub-period", `${md.lord} – ${ad.lord} – ${pd.lord}`, pd.lord, pd.start, pd.end);
+          dashaRow("sub-period", `${md.lord} – ${ad.lord} – ${pd.lord}`, pd.lord, pd.start, pd.end, [md.lord, ad.lord]);
         }
       }
     }
   }
 
-  const ings = T.find_ingresses(start, end, settings, ["Saturn", "Jupiter", "Rahu"]);
+  const dashaAt = (d) => {
+    const md = chart.dasha.mahadashas.find((x) => x.start <= d && d < x.end);
+    const ad = md?.sub.find((x) => x.start <= d && d < x.end);
+    const pd = ad?.sub?.find((x) => x.start <= d && d < x.end);
+    return { md: md?.lord, ad: ad?.lord, pd: pd?.lord };
+  };
   const nxt = {};
   for (const ing of [...ings].sort((a, b) => b.utc - a.utc)) {
     ing.until = nxt[ing.planet] ?? null;
@@ -466,6 +475,7 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
       basis: `${ordinal(h)} house from the ${fr.label}; aspects ${asp.map(ordinal).join(", ")}; ` +
         `${ordinal(house_from(to, fr.P.Moon.sign))} from the Moon.${extra}`, themes };
     if (theme) row.relevant = theme.houses.some((x) => touched.has(x));
+    row.insight = I.transitInsight(ictx, ing, dashaAt);
     rows.push(row);
   }
   const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);

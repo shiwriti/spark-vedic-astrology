@@ -1007,6 +1007,24 @@ main.wide { max-width: 1400px; }
 .lr-ev-title { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .lr-ev-kind { font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
 .lr-ev-basis { margin: .15rem 0 .3rem; font-size: .78rem; opacity: .8; }
+.lr-ev-head { margin: .25rem 0 .1rem; font-size: .9rem; line-height: 1.4; font-weight: 600; }
+.lr-tone { display: inline-block; margin-right: .45rem; padding: .02rem .45rem; border-radius: 999px; font-size: .64rem;
+  font-weight: 700; letter-spacing: .03em; vertical-align: .1em; background: rgba(120, 70, 30, .1); }
+.lr-tone:is(.t-supportive, .t-lean-supportive) { background: rgba(21, 128, 61, .14); color: #166534; }
+.lr-tone:is(.t-challenging, .t-lean-challenging) { background: rgba(185, 28, 28, .12); color: #991b1b; }
+.lr-tone.t-mixed { background: rgba(180, 120, 20, .16); color: #854d0e; }
+.lr-why { margin-top: .4rem; border-top: 1px dashed rgba(120, 70, 30, .25); padding-top: .3rem; }
+.lr-why > summary { cursor: pointer; font-size: .76rem; font-weight: 700; color: var(--accent, #9a3412); }
+.lr-why-sec { margin: .5rem 0 0; }
+.lr-why-sec h4 { margin: 0 0 .2rem; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.lr-why-sec ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+.lr-why-sec li { display: flex; gap: .4rem; font-size: .8rem; line-height: 1.4; }
+.lr-why-sec li > i { font-style: normal; font-weight: 800; flex: 0 0 .9rem; text-align: center; }
+.lr-why-sec li.p-supportive > i { color: #15803d; }
+.lr-why-sec li.p-challenging > i { color: #b91c1c; }
+.lr-why-sec li.p-mixed > i { color: #b45309; }
+.lr-why-note { margin: .5rem 0 0; }
+.lr-why-sec > p { margin: 0; }
 .lr-ev-varga { color: #6d28d9; }
 .lr-sh-seg { min-height: 0; height: auto; margin: 0; }
 @media (max-width: 760px) { .lr-sh { padding: .8rem .7rem; } .lr-sh-lanes { --ln: 64px; } .lr-sh-ln { font-size: .6rem; } .lr-ev { grid-template-columns: 1fr; gap: .2rem; } .lr-ev-when { flex-direction: row; gap: .4rem; } .lr-sh-axis > span { display: none; } .lr-sh-lane { height: 26px; } .lr-sh-seg { font-size: .6rem; padding: 0 .2rem; } }

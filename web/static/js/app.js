@@ -1307,6 +1307,25 @@
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
           location.hash = "#/journal";
         };
+        // Rule-based reasoning for one timeline row (interpret/insight.js): calculated positions + named traditional rules.
+        const TONE = { supportive: "Mostly supportive", challenging: "More challenging", mixed: "Mixed", neutral: "Few strong signals", "lean-supportive": "Leans supportive", "lean-challenging": "Leans challenging" };
+        const whyBox = x => {
+          const I = x.insight, mk = { supportive: "↑", challenging: "↓", mixed: "↕", neutral: "•" };
+          const li = (pol, t) => h("li", { class: `p-${pol}` }, h("i", { "aria-hidden": "true" }, mk[pol]), t);
+          const sec = (title, items, empty) => h("div", { class: "lr-why-sec" }, h("h4", null, title),
+            items.length ? h("ul", null, items) : h("p", { class: "small muted" }, empty));
+          const isT = x.type === "transit";
+          return h("details", { class: "lr-why" },
+            h("summary", null, `Why · ${I.plus.length} supporting · ${I.minus.length} challenging`),
+            sec(isT ? "This transit" : `${x.lord} as period lord`, [...I.plus.map(t => li("supportive", t)), ...I.minus.map(t => li("challenging", t))],
+              "No strong dignity, placement or lordship factors either way."),
+            isT ? (I.natal.length ? sec("Natal planets touched", [h("li", { class: "p-neutral" }, h("i", null, "•"), `${x.lord} ${I.natal.join(", ")}.`)]) : "")
+              : I.pairs.length ? sec("How the period lords combine", I.pairs.map(p => li(p.polarity, p.text))) : "",
+            sec(h("span", null, "Double transit", tip(I.rule_dt)), I.double.map(d => li("supportive", d.text)),
+              isT ? "This move does not complete a Jupiter–Saturn double transit." : "Jupiter and Saturn do not jointly reach this lord's houses during this period."),
+            sec(isT ? "Link to your running dasha" : "Transits during this period", I.overlap.map(o => li(o.planet == null ? "neutral" : o.reinforce ? "supportive" : "mixed", o.text)), "—"),
+            h("p", { class: "small muted lr-why-note" }, "Calculated positions read with traditional Parashari rules. These describe tendencies to watch, not certain events."));
+        };
         const buildShifts = () => {
           const t0 = ms(rA), t1 = ms(rB) + 864e5, span = t1 - t0;
           const pct = d => Math.max(0, Math.min(100, ((d == null ? t1 : ms(d)) - t0) / span * 100));
@@ -1331,8 +1350,10 @@
               h("div", { class: "lr-ev-body" },
                 h("div", { class: "lr-ev-title" }, h("span", { class: "lr-ev-kind" }, kindOf(x)),
                   h("b", null, x.type === "transit" ? x.title : x.title.replace(/ period$/, "")), now ? h("span", { class: "lr-sh-now" }, "Now") : ""),
+                x.insight ? h("p", { class: "lr-ev-head" }, h("span", { class: ["lr-tone", `t-${x.insight.tone}`] }, TONE[x.insight.tone]), x.insight.headline) : "",
                 h("p", { class: "lr-ev-basis" }, x.basis, x.varga ? h("span", { class: "lr-ev-varga" }, ` · ${x.varga}`) : ""),
-                h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "" }, t)))));
+                h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "" }, t))),
+                x.insight ? whyBox(x) : ""));
           };
           const nD = rows.filter(x => x.type !== "transit").length;
           return h("section", { class: "lr-sh" },
