@@ -40,7 +40,7 @@ def dignity(p: str, lon: float, signs: dict, settings) -> dict:
                 return {"label": "exalted", "convention": "node-dignity: taurus-scorpio"}
             if s == (ex + 6) % 12:
                 return {"label": "debilitated", "convention": "node-dignity: taurus-scorpio"}
-        return {"label": "—", "note": "No dignity assigned to nodes under current settings."}
+        return {"label": "-", "note": "No dignity assigned to nodes under current settings."}
     mt = MOOLATRIKONA[p]
     ex_sign, ex_deg = EXALTATION[p]
     deb_sign, _ = DEBILITATION[p]
@@ -129,15 +129,15 @@ def detect_yogas(signs: dict, lons: dict, lagna: int, dign: dict, comb: dict, d9
         mods.append("Jupiter is combust, which many authors say weakens the yoga.")
     add("gajakesari-yoga", "Gajakesari Yoga", jh in KENDRAS,
         [f"Jupiter is in the {ordinal(jh)} house from the Moon (needs 1st, 4th, 7th or 10th)."] + mods,
-        "A common combination; some authors add strength conditions (Jupiter not debilitated, combust or "
+        "A common combination. Some authors add strength conditions (Jupiter not debilitated, combust or "
         "in an enemy sign). Read it as a supportive factor, not a standalone result.", category="Moon-based")
 
     # Budhaditya
     present = signs["Sun"] == signs["Mercury"]
     facts = [f"Sun in {SIGNS[signs['Sun']]}, Mercury in {SIGNS[signs['Mercury']]}."]
     if present and comb["Mercury"]["combust"]:
-        facts.append(f"Mercury is combust ({comb['Mercury']['distance']}° from the Sun); "
-                     "many authors consider the yoga stronger when Mercury is not combust.")
+        facts.append(f"Mercury is combust ({comb['Mercury']['distance']}° from the Sun). "
+                     "Many authors consider the yoga stronger when Mercury is not combust.")
     add("budhaditya-yoga", "Budha-Aditya Yoga", present, facts,
         "Very common because Mercury never moves more than about 28° from the Sun.")
 
@@ -150,13 +150,13 @@ def detect_yogas(signs: dict, lons: dict, lagna: int, dign: dict, comb: dict, d9
         add(yid, f"{yname} Yoga (Pancha Mahapurusha)", present,
             [f"{planet} is in the {ordinal(H[planet])} house ({SIGNS[signs[planet]]}), dignity: {dign[planet]['label']}.",
              "Needs: own sign, moolatrikona or exaltation AND a kendra (1, 4, 7, 10) from the Lagna."],
-            "Some authors also count kendras from the Moon; this app uses the Lagna (BPHS).",
+            "Some authors also count kendras from the Moon, but this app uses the Lagna (BPHS).",
             refs=("bphs", "raman-300"), glossary=yid, category="Pancha Mahapurusha")
 
     # Chandra-Mangala
     add("chandra-mangala-yoga", "Chandra-Mangala Yoga", signs["Moon"] == signs["Mars"],
         [f"Moon in {SIGNS[signs['Moon']]}, Mars in {SIGNS[signs['Mars']]} (needs the same sign)."],
-        "Some authors also accept a mutual 7th-house aspect; this app checks conjunction only.",
+        "Some authors also accept a mutual 7th-house aspect, but this app checks conjunction only.",
         category="Moon-based")
 
     # Sunapha / Anapha / Durudhara / Kemadruma (exclude Sun and nodes)
@@ -183,7 +183,7 @@ def detect_yogas(signs: dict, lons: dict, lagna: int, dign: dict, comb: dict, d9
     yk = [p for p in SEVEN if set(houses_owned(p, lagna)) & {4, 7, 10} and set(houses_owned(p, lagna)) & {5, 9}]
     for p in yk:
         add(f"yogakaraka-{p.lower()}", f"Yogakaraka: {p}", True,
-            [f"{p} rules houses {', '.join(map(str, houses_owned(p, lagna)))} — both a kendra and a trikona."],
+            [f"{p} rules houses {', '.join(map(str, houses_owned(p, lagna)))} (a kendra and a trikona)."],
             "A planet ruling both a kendra and a trikona is called a yogakaraka for this ascendant.",
             refs=("bphs",), glossary="raja-yoga", category="Raja yoga")
     seen = set()
@@ -202,7 +202,7 @@ def detect_yogas(signs: dict, lons: dict, lagna: int, dign: dict, comb: dict, d9
                         notes.append(f"{x} also rules dusthana house(s) {', '.join(map(str, sorted(bad)))}, "
                                      "which classical rules say mixes the result.")
                 add(f"raja-{a.lower()}-{b.lower()}", f"Raja Yoga: {a} + {b}", True,
-                    [f"{a} rules the {', '.join(ordinal(h) for h in houses_owned(a, lagna))}; "
+                    [f"{a} rules the {', '.join(ordinal(h) for h in houses_owned(a, lagna))}, and "
                      f"{b} rules the {', '.join(ordinal(h) for h in houses_owned(b, lagna))}.",
                      f"Association: {', '.join(ways)} ({a} in {ordinal(H[a])}, {b} in {ordinal(H[b])})."] + notes,
                     "Parashari kendra–trikona association. Results depend on the strength of both planets "
@@ -259,6 +259,6 @@ def detect_yogas(signs: dict, lons: dict, lagna: int, dign: dict, comb: dict, d9
             conds.append(f"{p} is exalted in the Navamsa.")
         add(f"neecha-bhanga-{p.lower()}", f"Neecha Bhanga: {p}", bool(conds),
             [f"{p} is debilitated in {SIGNS[signs[p]]}."] + (conds or ["None of the checked cancellation conditions are met."]),
-            "Only three commonly cited conditions are checked; texts list more and differ in detail.",
+            "Only three commonly cited conditions are checked. Texts list more and differ in detail.",
             refs=("phaladeepika", "raman-300"), glossary="neecha-bhanga", category="Dignity")
     return res

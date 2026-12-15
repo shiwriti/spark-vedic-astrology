@@ -27,11 +27,11 @@ THEMES = {
     "relationships": {"title": "Relationships & partnership", "houses": [7], "karakas": ["Venus"],
                       "yoga_categories": [], "varga": "D9",
                       "convention": "Some traditions also use Jupiter as a significator of the husband in "
-                                    "a woman's chart; this app uses Venus for everyone unless you add that "
+                                    "a woman's chart. This app uses Venus for everyone unless you add that "
                                     "convention in your own study."},
     "finances": {"title": "Finances & resources", "houses": [2, 11], "karakas": ["Jupiter"], "varga": "D2",
-                 "varga_note": "Parashari Hora (D2) only places planets in Leo (Sun's hora) or Cancer (Moon's hora); "
-                               "it is read for the overall flavour of resources, not house by house.",
+                 "varga_note": "Parashari Hora (D2) only places planets in Leo (Sun's hora) or Cancer (Moon's hora). "
+                               "It is read for the overall flavour of resources, not house by house.",
                  "yoga_categories": ["Dhana yoga"]},
     "growth": {"title": "Personal & spiritual growth", "houses": [9, 12], "karakas": ["Jupiter", "Ketu"], "varga": "D20",
                "yoga_categories": ["Viparita"]},
@@ -73,7 +73,7 @@ def _dignity_rule(p: str, pl: dict, role: str, hl):
                   "A planet in exaltation, moolatrikona or its own sign is traditionally considered strong.", hl, PARASHARI)
     if d == "debilitated":
         return _f("rule", "challenging", f"{role} {p} is debilitated in {pl['sign_name']}.",
-                  "A debilitated planet is traditionally considered weak; check Neecha Bhanga conditions.", hl, PARASHARI)
+                  "A debilitated planet is traditionally considered weak. Check Neecha Bhanga conditions.", hl, PARASHARI)
     if pl["dignity"].get("compound") in ("great enemy", "enemy"):
         return _f("rule", "challenging", f"{role} {p} is in the sign of a {pl['dignity']['compound']} ({pl['sign_name']}).",
                   "Placement in an inimical sign (compound relationship) is traditionally considered uncomfortable.",
@@ -103,8 +103,8 @@ def house_factors(fr: dict, h: int, yogas: list) -> list:
     elif lh in DUSTHANAS:
         if h in DUSTHANAS:
             out.append(_f("rule", "mixed", f"The {ordinal(h)} lord (a dusthana lord) is itself in a dusthana ({ordinal(lh)}).",
-                          "Viparita principle: a dusthana lord in a dusthana can reduce that house's difficulties; "
-                          "authors differ on the conditions.", [f"lord:{h}"], "Viparita Raja yoga (B. V. Raman)"))
+                          "Viparita principle: a dusthana lord in a dusthana can reduce that house's difficulties, "
+                          "though authors differ on the conditions.", [f"lord:{h}"], "Viparita Raja yoga (B. V. Raman)"))
         else:
             out.append(_f("rule", "challenging", f"The {ordinal(h)} lord is in a dusthana ({ordinal(lh)}).",
                           "Lords in the 6th, 8th or 12th are traditionally said to make their house's matters work "
@@ -158,7 +158,7 @@ def house_factors(fr: dict, h: int, yogas: list) -> list:
     if mal:
         out.append(_f("rule", "supportive" if h in UPACHAYAS else "challenging",
                       f"{' and '.join(mal)} aspect{'s' if len(mal) == 1 else ''} the {ordinal(h)}.",
-                      "Aspects of Saturn and Mars add discipline or pressure; in upachaya houses this is often read as helpful.",
+                      "Aspects of Saturn and Mars add discipline or pressure. In upachaya houses this is often read as helpful.",
                       [f"aspects:{p}" for p in mal], PARASHARI))
     return out
 
@@ -168,7 +168,7 @@ def karaka_factors(fr: dict, karakas: list) -> list:
     for k in karakas:
         pl = fr["P"][k]
         h = fr["house_of"][k]
-        out.append(_f("fact", "neutral", f"Significator (karaka) {k} — {', '.join(kb.planet_karakas(k)[:3])} — is in "
+        out.append(_f("fact", "neutral", f"Significator (karaka) {k} ({', '.join(kb.planet_karakas(k)[:3])}) is in "
                       f"{pl['sign_name']}, the {ordinal(h)} house from the {fr['label']}.", "Calculated.", [f"planet:{k}"]))
         r = _dignity_rule(k, pl, "Significator", [f"planet:{k}"])
         if r:
@@ -229,7 +229,7 @@ def varga_factors(chart: dict, theme: dict) -> list:
     else:
         lord = SIGN_LORDS[vl]
         lp = varga_place(chart, vk, lord)
-        out.append(_f("fact", "neutral", f"{tag}: the ascendant is {SIGNS[vl]} (lord {lord}); {lord} sits in "
+        out.append(_f("fact", "neutral", f"{tag}: the ascendant is {SIGNS[vl]} (lord {lord}). {lord} sits in "
                       f"{lp['sign_name']}, the {ordinal(lp['house'])} of the {vk}.",
                       f"Calculated: {info['method']}", [f"varga:{vk}", f"vhouse:1", f"vplanet:{lord}"]))
         for h in theme["houses"]:
@@ -238,7 +238,7 @@ def varga_factors(chart: dict, theme: dict) -> list:
             hp = varga_place(chart, vk, hl)
             occ = [p for p in PLANETS if v["bodies"][p] == sg]
             out.append(_f("fact", "neutral", f"{vk} house {h} is {SIGNS[sg]}, lord {hl} (in the {ordinal(hp['house'])} of the {vk})"
-                          + (f"; occupied by {', '.join(occ)}." if occ else "; no occupants."),
+                          + (f", occupied by {', '.join(occ)}." if occ else ", with no occupants."),
                           "Calculated.", [f"varga:{vk}", f"vhouse:{h}", f"vplanet:{hl}"] + [f"vplanet:{o}" for o in occ]))
             if hp["house"] in (6, 8, 12):
                 out.append(_f("rule", "mixed", f"In the {vk}, the {ordinal(h)} lord {hl} falls in a dusthana ({ordinal(hp['house'])}).",
@@ -253,15 +253,15 @@ def varga_factors(chart: dict, theme: dict) -> list:
         same = kp["sign"] == chart["charts"]["D1"]["bodies"][k]
         out.append(_f("fact", "neutral", f"Significator {k} is in {kp['sign_name']} in the {vk}"
                       + ("" if theme.get("varga_note") else f", the {ordinal(kp['house'])} from the {vk} ascendant")
-                      + (" — same sign as in D1." if same else "."), "Calculated.", [f"varga:{vk}", f"vplanet:{k}"]))
+                      + (", the same sign as in D1." if same else "."), "Calculated.", [f"varga:{vk}", f"vplanet:{k}"]))
         if kp["dignity"] in ("exalted", "own sign"):
             out.append(_f("rule", "supportive", f"{k} is {kp['dignity']} in the {vk}.",
                           "A significator dignified in the relevant varga is traditionally read as strengthening the theme.",
                           [f"varga:{vk}", f"vplanet:{k}"], VARGA_RULE))
         elif kp["dignity"] == "debilitated":
             out.append(_f("rule", "challenging", f"{k} is debilitated in the {vk}.",
-                          "Traditionally read as this significator needing more effort to deliver in this area; "
-                          "check for cancellation factors in D1.", [f"varga:{vk}", f"vplanet:{k}"], VARGA_RULE))
+                          "Traditionally read as this significator needing more effort to deliver in this area. "
+                          "Check for cancellation factors in D1.", [f"varga:{vk}", f"vplanet:{k}"], VARGA_RULE))
     return out
 
 
@@ -288,7 +288,7 @@ def dasha_factors(chart: dict, fr: dict, theme: dict) -> list:
                    "challenging" if vp["dignity"] == "debilitated" else "mixed" if vp["house"] in (6, 8, 12) else "neutral"
             out.append(_f("fact", vpol, f"In the {vk} ({chart['vargas'][vk]['name']}), {label.lower()} lord {lord} is in "
                           f"{vp['sign_name']}, the {ordinal(vp['house'])} house" + (f", {vp['dignity']}" if vp["dignity"] else "") + ".",
-                          "Calculated; kendra/trikona placement or dignity in the theme's varga is traditionally read as "
+                          "Calculated. Kendra/trikona placement or dignity in the theme's varga is traditionally read as "
                           "the period delivering more fully in this area.", [f"varga:{vk}", f"vplanet:{lord}"], VARGA_RULE))
         if links or is_karaka or aspects:
             why = []
@@ -301,12 +301,12 @@ def dasha_factors(chart: dict, fr: dict, theme: dict) -> list:
             pol = _lean([f for f in [_dignity_rule(lord, fr["P"][lord], "", [])] if f])[0]
             out.append(_f("rule", "supportive" if pol == "mostly supportive" else
                           "challenging" if pol.startswith("more") else "mixed",
-                          f"This theme is activated during the {label.lower()} because {lord} {'; '.join(why)}.",
+                          f"This theme is activated during the {label.lower()} because {lord} {', and '.join(why)}.",
                           "A dasha lord is traditionally said to bring forward the houses it rules, occupies and aspects, "
                           "coloured by its own strength.", ["dasha"], "Vimshottari (BPHS)"))
         else:
             out.append(_f("rule", "neutral", f"{lord} has no direct link to this theme's houses or significators.",
-                          "Indirect links (nakshatra lord, conjunctions) may still matter; not evaluated here.", ["dasha"], "Vimshottari (BPHS)"))
+                          "Indirect links (nakshatra lord, conjunctions) may still matter but are not evaluated here.", ["dasha"], "Vimshottari (BPHS)"))
     return out
 
 
@@ -326,7 +326,7 @@ def transit_factors(chart: dict, fr: dict, theme: dict, when: dt.datetime) -> li
         if touched:
             pol, rule = notes[p]
             how = "transits" if h in touched else "aspects"
-            out.append(_f("fact", "neutral", f"On {when:%Y-%m-%d}, {p} is in {SIGNS[s]} — the {ordinal(h)} from your {fr['label']} — and {how} "
+            out.append(_f("fact", "neutral", f"On {when:%Y-%m-%d}, {p} is in {SIGNS[s]} (the {ordinal(h)} from your {fr['label']}) and {how} "
                           f"house(s) {', '.join(map(str, touched))}.", "Calculated: current sidereal positions.", ["transit"]))
             out.append(_f("rule", pol, f"{p} in transit over/aspecting this theme's houses.", rule, ["transit"], "Gochara"))
     return out
@@ -353,7 +353,7 @@ def interpret(chart: dict, theme_id: str, ref: str, when: dt.datetime, sensitivi
 
     sig = kb.house_significations(theme["houses"][0])
     combined = [f"Natal indications for {theme['title'].lower()} look {lean} "
-                f"({s} supportive and {c} challenging factors listed; counting factors is a teaching aid, not a probability)."]
+                f"({s} supportive and {c} challenging factors listed, but counting factors is a teaching aid, not a probability)."]
     if active:
         combined.append(f"The current dasha period links to this theme, so tradition would say these natal indications are "
                         f"'switched on' now ({dlean}).")
@@ -369,16 +369,16 @@ def interpret(chart: dict, theme_id: str, ref: str, when: dt.datetime, sensitivi
     if vk and not theme.get("varga_note") and cur.get("ad"):
         places = [f"{cur[k]['lord']} in the {ordinal(varga_place(chart, vk, cur[k]['lord'])['house'])}"
                   for k in ("md", "ad", "pd") if k in cur]
-        combined.append(f"In the {vk} ({chart['vargas'][vk]['name']}) — the divisional chart for this theme — the period "
+        combined.append(f"In the {vk} ({chart['vargas'][vk]['name']}), the divisional chart for this theme, the period "
                         f"lords sit as follows: {', '.join(places)}.")
     if trans:
-        combined.append(f"Slow transits currently touch this theme's houses ({tlean}); transits are read as timing that "
+        combined.append(f"Slow transits currently touch this theme's houses ({tlean}). Transits are read as timing that "
                         "operates within what the natal chart and dasha allow.")
     else:
         combined.append("No slow transit (Jupiter, Saturn, Rahu, Ketu) is touching these houses at the moment.")
     conflicts = [f["text"] for f in natal if f["polarity"] == "challenging"]
     if s and c:
-        combined.append("Supporting and challenging indications coexist — a typical traditional reading is that "
+        combined.append("Supporting and challenging indications coexist. A typical traditional reading is that "
                         f"{sig[0]} develops through effort around the challenging points listed below.")
     warnings = []
     if ref == "moon":
@@ -388,10 +388,10 @@ def interpret(chart: dict, theme_id: str, ref: str, when: dt.datetime, sensitivi
         lag = next((i for i in sensitivity["items"] if i["key"] == "lagna"), None)
         if lag and not lag["stable"] and ref == "lagna":
             warnings.append("Your ascendant changes within the birth-time uncertainty window "
-                            f"({' / '.join(lag['values'])}); house-based factors here may not apply.")
+                            f"({' / '.join(lag['values'])}), so house-based factors here may not apply.")
     if vk and chart["time"]["accuracy"] != "exact":
         warnings.append(f"The {vk} ascendant changes roughly every {chart['vargas'][vk]['lagna_part_minutes_approx']} minutes of "
-                        "birth time; with an approximate or unknown time, the varga houses here may not apply.")
+                        "birth time. With an approximate or unknown time, the varga houses here may not apply.")
     if theme.get("missing"):
         warnings.append(theme["missing"])
     if theme.get("convention"):
@@ -406,7 +406,7 @@ def interpret(chart: dict, theme_id: str, ref: str, when: dt.datetime, sensitivi
             "period": period, "sky": sky,
             "transit": trans, "combined": {"kind": "synthesis", "text": combined, "challenging_points": conflicts},
             "warnings": warnings, "as_of": when.strftime("%Y-%m-%d"),
-            "disclaimer": "Guidance for reflection, not prediction — your choices shape your path."}
+            "disclaimer": "Guidance for reflection, not prediction. Your choices shape your path."}
 
 
 def timeline(chart: dict, ref: str, start: dt.datetime, months: int = 36, theme_id: str | None = None,
@@ -429,7 +429,7 @@ def timeline(chart: dict, ref: str, start: dt.datetime, months: int = 36, theme_
         themes = [t["title"] for t in THEMES.values() if set(t["houses"]) & set(houses) or lord in t["karakas"]]
         row = {"type": kind, "start": a0, "end": a1, "lord": lord, "title": f"{chain} period",
                "basis": f"{lord} rules {', '.join(map(str, fr['owns'][lord])) or 'no houses'} and sits in the "
-                        f"{ordinal(fr['house_of'][lord])} from the {fr['label']}; dignity: "
+                        f"{ordinal(fr['house_of'][lord])} from the {fr['label']}, with dignity "
                         f"{fr['P'][lord]['dignity']['label']}.", "themes": themes}
         if theme:
             row["relevant"] = bool(set(theme["houses"]) & (set(houses) | set(aspected))) or lord in theme["karakas"]
@@ -473,8 +473,8 @@ def timeline(chart: dict, ref: str, start: dt.datetime, months: int = 36, theme_
                 extra = f" {ss['status']}."
         row = {"type": "transit", "start": ing["utc"].strftime("%Y-%m-%d"), "end": ing["until"], "lord": ing["planet"],
                "title": title,
-               "basis": f"{ordinal(h)} house from the {fr['label']}; aspects {', '.join(ordinal(x) for x in asp)}; "
-                        f"{ordinal(house_from(to, fr['P']['Moon']['sign']))} from the Moon.{extra}",
+               "basis": f"{ordinal(h)} house from the {fr['label']}, and it aspects the {', '.join(ordinal(x) for x in asp)}. "
+                        f"It is {ordinal(house_from(to, fr['P']['Moon']['sign']))} from the Moon.{extra}",
                "themes": themes}
         if theme:
             row["relevant"] = bool(set(theme["houses"]) & touched)

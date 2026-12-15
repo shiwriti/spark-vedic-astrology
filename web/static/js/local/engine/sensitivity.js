@@ -52,7 +52,7 @@ export function analyse(b, s) {
     values: [`Dasha dates shift by up to ${pyFixed(spreadDays, 0)} days across the window`] });
   const always = b.time_accuracy !== "exact"
     ? ["House-based readings, house lordships and the Bhava Chalit depend on the ascendant.",
-      "Sensitive divisional charts (e.g. D9 ascendant; D10, D60 when added) change within minutes."] : [];
+      "Sensitive divisional charts (e.g. the D9 ascendant, and D10 or D60 when added) change within minutes."] : [];
   return { window_local: [fmtDateTime(start), fmtDateTime(end)], step_minutes: step, accuracy: b.time_accuracy,
     items, notes: always,
     method: "The chart is recomputed across the birth-time window and each result is checked for change." };

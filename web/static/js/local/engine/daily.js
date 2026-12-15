@@ -18,11 +18,11 @@ export const METHOD = {
   Day: "The Vedic day runs from local sunrise to the next sunrise. Sunrise/sunset: Sun's upper limb, standard refraction, sea level.",
   Limbs: "Tithi = (Moon − Sun)/12°, karana = 6°, nitya yoga = (Sun + Moon)/13°20′, nakshatra = Moon/13°20′ " +
     "(sidereal, profile-independent Lahiri). Each limb is listed with its end time until the next sunrise.",
-  "Rahu Kaal, Yamaganda, Gulika": "Daytime split into 8 equal parts; the weekday decides which part (common North/South Indian table).",
+  "Rahu Kaal, Yamaganda, Gulika": "Daytime split into 8 equal parts. The weekday decides which part (common North/South Indian table).",
   Abhijit: "8th of 15 equal daytime muhurtas. Many traditions do not use it on Wednesdays.",
   "Brahma muhurta": "14th of 15 equal night muhurtas (previous sunset → sunrise), i.e. two muhurtas before sunrise ending one muhurta before it.",
-  Choghadiya: "Day and night each split into 8 parts; sequence starts from the weekday lord's choghadiya (Gujarati/North Indian usage).",
-  Hora: "Day and night each split into 12 unequal hours; the first day hora belongs to the weekday lord, then the Chaldean order.",
+  Choghadiya: "Day and night each split into 8 parts. The sequence starts from the weekday lord's choghadiya (Gujarati/North Indian usage).",
+  Hora: "Day and night each split into 12 unequal hours. The first day hora belongs to the weekday lord, then the Chaldean order.",
 };
 export const NOT_INCLUDED = ["Lunar month (amanta/purnimanta) and samvat", "Durmuhurta and Varjyam",
   "Tarabala/Chandrabala for a person", "Muhurta selection for specific activities"];
@@ -83,9 +83,9 @@ export function daily_panchang(date, lat, lon, tzName, settings = null, nowUtc =
     { name: "Yamaganda", quality: "avoid", ...seg(rise, dayLen, 8, YAMAGANDA[weekday]),
       note: "Traditionally avoided for auspicious beginnings." },
     { name: "Gulika Kaal", quality: "mixed", ...seg(rise, dayLen, 8, GULIKA[weekday]),
-      note: "Said to make actions repeat; avoided for funerary matters, sometimes favoured for recurring good acts." },
+      note: "Said to make actions repeat, so it is avoided for funerary matters, sometimes favoured for recurring good acts." },
     { name: "Abhijit muhurta", quality: "good", ...seg(rise, dayLen, 15, 8),
-      note: "Midday muhurta; " + (weekday === 3 ? "many traditions skip it on Wednesdays." : "widely considered auspicious.") },
+      note: "Midday muhurta, " + (weekday === 3 ? "though many traditions skip it on Wednesdays." : "widely considered auspicious.") },
     { name: "Brahma muhurta", quality: "good", ...seg(prevSet, rise - prevSet, 15, 14),
       note: "Pre-dawn period traditionally recommended for study and meditation." },
   ];

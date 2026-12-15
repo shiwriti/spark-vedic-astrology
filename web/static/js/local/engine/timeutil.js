@@ -150,7 +150,7 @@ export function resolve_local_time(date, time, tz_name, manual_offset_hours = nu
   } else {
     probe = utc;
     if (offA !== offB) warnings.push("This local time occurred twice (clocks went back, e.g. DST end). " +
-      `Using the first occurrence (${fmt_offset(h(offA))}); the second would be ${fmt_offset(h(offB))}. Override the offset if needed.`);
+      `Using the first occurrence (${fmt_offset(h(offA))}). The second would be ${fmt_offset(h(offB))}. Override the offset if needed.`);
   }
   if (date.y < 1970) warnings.push("Time-zone history before 1970 is best-effort in the IANA database. Verify the offset " +
     "(war time, local mean time, regional times such as Bombay Time) and override it if needed.");

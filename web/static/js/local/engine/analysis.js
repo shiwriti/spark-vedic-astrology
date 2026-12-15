@@ -25,7 +25,7 @@ export function dignity(p, lon, signs, settings) {
       if (s === ex) return { label: "exalted", convention: "node-dignity: taurus-scorpio" };
       if (s === (ex + 6) % 12) return { label: "debilitated", convention: "node-dignity: taurus-scorpio" };
     }
-    return { label: "—", note: "No dignity assigned to nodes under current settings." };
+    return { label: "-", note: "No dignity assigned to nodes under current settings." };
   }
   const mt = MOOLATRIKONA[p];
   const [exSign, exDeg] = EXALTATION[p];
@@ -100,14 +100,14 @@ export function detect_yogas(signs, lons, lagna, dign, comb, d9, settings) {
   if (comb.Jupiter && comb.Jupiter.combust) mods.push("Jupiter is combust, which many authors say weakens the yoga.");
   add("gajakesari-yoga", "Gajakesari Yoga", KENDRAS.includes(jh),
     [`Jupiter is in the ${ordinal(jh)} house from the Moon (needs 1st, 4th, 7th or 10th).`, ...mods],
-    "A common combination; some authors add strength conditions (Jupiter not debilitated, combust or " +
+    "A common combination. Some authors add strength conditions (Jupiter not debilitated, combust or " +
     "in an enemy sign). Read it as a supportive factor, not a standalone result.", { category: "Moon-based" });
 
   let present = signs.Sun === signs.Mercury;
   const facts = [`Sun in ${SIGNS[signs.Sun]}, Mercury in ${SIGNS[signs.Mercury]}.`];
   if (present && comb.Mercury.combust)
-    facts.push(`Mercury is combust (${pyFloatStr(comb.Mercury.distance)}° from the Sun); ` +
-      "many authors consider the yoga stronger when Mercury is not combust.");
+    facts.push(`Mercury is combust (${pyFloatStr(comb.Mercury.distance)}° from the Sun). ` +
+      "Many authors consider the yoga stronger when Mercury is not combust.");
   add("budhaditya-yoga", "Budha-Aditya Yoga", present, facts,
     "Very common because Mercury never moves more than about 28° from the Sun.");
 
@@ -117,13 +117,13 @@ export function detect_yogas(signs, lons, lagna, dign, comb, d9, settings) {
     add(yid, `${yname} Yoga (Pancha Mahapurusha)`, strong && KENDRAS.includes(H[planet]),
       [`${planet} is in the ${ordinal(H[planet])} house (${SIGNS[signs[planet]]}), dignity: ${dign[planet].label}.`,
         "Needs: own sign, moolatrikona or exaltation AND a kendra (1, 4, 7, 10) from the Lagna."],
-      "Some authors also count kendras from the Moon; this app uses the Lagna (BPHS).",
+      "Some authors also count kendras from the Moon, but this app uses the Lagna (BPHS).",
       { refs: ["bphs", "raman-300"], glossary: yid, category: "Pancha Mahapurusha" });
   }
 
   add("chandra-mangala-yoga", "Chandra-Mangala Yoga", signs.Moon === signs.Mars,
     [`Moon in ${SIGNS[signs.Moon]}, Mars in ${SIGNS[signs.Mars]} (needs the same sign).`],
-    "Some authors also accept a mutual 7th-house aspect; this app checks conjunction only.", { category: "Moon-based" });
+    "Some authors also accept a mutual 7th-house aspect, but this app checks conjunction only.", { category: "Moon-based" });
 
   const others = ["Mars", "Mercury", "Jupiter", "Venus", "Saturn"];
   const second = others.filter((p) => house_from(signs[p], moon) === 2);
@@ -146,7 +146,7 @@ export function detect_yogas(signs, lons, lagna, dign, comb, d9, settings) {
   const yk = SEVEN.filter((p) => inter(houses_owned(p, lagna), [4, 7, 10]).length && inter(houses_owned(p, lagna), [5, 9]).length);
   for (const p of yk) {
     add(`yogakaraka-${p.toLowerCase()}`, `Yogakaraka: ${p}`, true,
-      [`${p} rules houses ${houses_owned(p, lagna).join(", ")} — both a kendra and a trikona.`],
+      [`${p} rules houses ${houses_owned(p, lagna).join(", ")} (a kendra and a trikona).`],
       "A planet ruling both a kendra and a trikona is called a yogakaraka for this ascendant.",
       { refs: ["bphs"], glossary: "raja-yoga", category: "Raja yoga" });
   }
@@ -165,7 +165,7 @@ export function detect_yogas(signs, lons, lagna, dign, comb, d9, settings) {
             "which classical rules say mixes the result.");
         }
         add(`raja-${a.toLowerCase()}-${b.toLowerCase()}`, `Raja Yoga: ${a} + ${b}`, true,
-          [`${a} rules the ${houses_owned(a, lagna).map(ordinal).join(", ")}; ` +
+          [`${a} rules the ${houses_owned(a, lagna).map(ordinal).join(", ")}, and ` +
             `${b} rules the ${houses_owned(b, lagna).map(ordinal).join(", ")}.`,
           `Association: ${ways.join(", ")} (${a} in ${ordinal(H[a])}, ${b} in ${ordinal(H[b])}).`, ...notes],
           "Parashari kendra–trikona association. Results depend on the strength of both planets " +
@@ -226,7 +226,7 @@ export function detect_yogas(signs, lons, lagna, dign, comb, d9, settings) {
     if (d9[p] === EXALTATION[p][0]) conds.push(`${p} is exalted in the Navamsa.`);
     add(`neecha-bhanga-${p.toLowerCase()}`, `Neecha Bhanga: ${p}`, conds.length > 0,
       [`${p} is debilitated in ${SIGNS[signs[p]]}.`, ...(conds.length ? conds : ["None of the checked cancellation conditions are met."])],
-      "Only three commonly cited conditions are checked; texts list more and differ in detail.",
+      "Only three commonly cited conditions are checked. Texts list more and differ in detail.",
       { refs: ["phaladeepika", "raman-300"], glossary: "neecha-bhanga", category: "Dignity" });
   }
   return res;

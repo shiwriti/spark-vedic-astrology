@@ -7,7 +7,7 @@
   const T = "\uFE0E"; // text (not emoji) presentation for astro glyphs
 
   const STOTRA_SOURCE = "Navagraha Stotram, traditionally attributed to Veda Vyasa (public-domain devotional text). " +
-    "Spellings vary slightly between editions; the English line is our own plain gist, not a scholarly translation.";
+    "Spellings vary slightly between editions. The English line is our own plain gist, not a scholarly translation.";
   const STORY_NOTE = "A short retelling. These stories appear in several Puranas and regional traditions, and details differ between them.";
 
   const GRAHAS = [
@@ -74,14 +74,14 @@
     { name: "Saturn", sa: "शनि", iast: "Śani", glyph: "♄", color: "#7f95ff", core: "#d8deff", day: "Saturday (Shanivara)",
       title: "The slow teacher of karma", karaka: "Time, discipline, service, endurance, longevity",
       story: [
-        "Shani is the son of Surya and Chhaya, and so the brother of Yama. He moves slowly; one story says his leg was hurt in a quarrel with Yama, and that is why he is called Shanaishchara, 'the slow-moving one'. His vehicle is the crow.",
+        "Shani is the son of Surya and Chhaya, and so the brother of Yama. He moves slowly. One story says his leg was hurt in a quarrel with Yama, and that is why he is called Shanaishchara, 'the slow-moving one'. His vehicle is the crow.",
         "His gaze is said to be very powerful. He is not cruel, though. He is the impartial judge who returns to each person the fruit of their own actions.",
         "In Jyotisha, Saturn teaches patience, humility, hard work and the long view, and his rewards come late but last.",
       ],
       stotra: { deva: "नीलाञ्जनसमाभासं रविपुत्रं यमाग्रजम् ।\nछायामार्तण्डसम्भूतं तं नमामि शनैश्चरम् ॥",
         iast: "nīlāñjana samābhāsaṃ raviputraṃ yamāgrajam |\nchāyā mārtaṇḍa sambhūtaṃ taṃ namāmi śanaiścaram ||",
         gist: "I bow to Shanaishchara: dark as blue collyrium, son of Ravi, elder brother of Yama, born of Chhaya and Martanda." } },
-    { name: "Rahu", sa: "राहु", iast: "Rāhu", glyph: "☊", color: "#a58cff", core: "#e6dcff", day: "—",
+    { name: "Rahu", sa: "राहु", iast: "Rāhu", glyph: "☊", color: "#a58cff", core: "#e6dcff", day: "-",
       title: "The head that swallows light", karaka: "Desire, ambition, the foreign and unconventional, obsession",
       story: [
         "At the churning of the ocean the devas and asuras together drew out amrita, the nectar of immortality. Vishnu took the form of Mohini to share it among the gods. The asura Svarbhanu, son of Simhika, disguised himself and sat between the Sun and the Moon.",
@@ -91,7 +91,7 @@
       stotra: { deva: "अर्धकायं महावीर्यं चन्द्रादित्यविमर्दनम् ।\nसिंहिकागर्भसम्भूतं तं राहुं प्रणमाम्यहम् ॥",
         iast: "ardhakāyaṃ mahāvīryaṃ candrāditya vimardanam |\nsiṃhikā garbha sambhūtaṃ taṃ rāhuṃ praṇamāmyaham ||",
         gist: "I bow to Rahu: the half-bodied one of great might, tormentor of the Moon and Sun, born of Simhika's womb." } },
-    { name: "Ketu", sa: "केतु", iast: "Ketu", glyph: "☋", color: "#ffa36b", core: "#ffe1cc", day: "—",
+    { name: "Ketu", sa: "केतु", iast: "Ketu", glyph: "☋", color: "#ffa36b", core: "#ffe1cc", day: "-",
       title: "The headless seeker", karaka: "Detachment, intuition, past-life skill, liberation (moksha)",
       story: [
         "Ketu is the body of Svarbhanu, which kept the gift of immortality after the head was severed. With no head, Ketu has no worldly appetite, only what remains: instinct, memory and an inward turn.",
@@ -176,7 +176,7 @@
     spin.appendChild(s("circle", { class: "orbit", r: 92 }));
     spin.appendChild(s("circle", { class: "orbit", r: 64 }));
 
-    // planets — stagger radius when close together so labels don't collide
+    // planets: stagger radius when close together so labels don't collide
     const placed = [];
     [...sky.planets].sort((a, b) => a.lon - b.lon).forEach(p => {
       let r = 100;

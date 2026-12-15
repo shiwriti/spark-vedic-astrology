@@ -17,9 +17,9 @@ GOCHARA_GOOD = {"Sun": [3, 6, 10, 11], "Moon": [1, 3, 6, 7, 10, 11], "Mars": [3,
 
 def sade_sati(sat_sign: int, moon_sign: int) -> dict:
     h = house_from(sat_sign, moon_sign)
-    phases = {12: "Sade Sati — first phase (Saturn in the 12th from the Moon)",
-              1: "Sade Sati — peak phase (Saturn over the natal Moon sign)",
-              2: "Sade Sati — final phase (Saturn in the 2nd from the Moon)",
+    phases = {12: "Sade Sati, first phase (Saturn in the 12th from the Moon)",
+              1: "Sade Sati, peak phase (Saturn over the natal Moon sign)",
+              2: "Sade Sati, final phase (Saturn in the 2nd from the Moon)",
               8: "Ashtama Shani (Saturn in the 8th from the Moon)",
               4: "Kantaka/Ardhashtama Shani (Saturn in the 4th from the Moon)"}
     return {"house_from_moon": h, "status": phases.get(h, "Not active"), "active": h in phases}

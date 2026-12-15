@@ -1,4 +1,4 @@
-/* Spark Vedic Astrology — single-page app. All user/chart data is rendered via textContent (DOM.h). */
+/* Spark Vedic Astrology: single-page app. All user/chart data is rendered via textContent (DOM.h). */
 (function () {
   "use strict";
   const { h, clear, paras } = window.DOM;
@@ -272,7 +272,7 @@
         transits ? " · t· = current transit" : "",
         v === "CHALIT" ? "Cells are bhavas (Chalit houses), not signs" : "",
         " · tap a planet or house to learn more"),
-      unreliable ? notice("warn", "Birth time unknown — the ascendant and houses of this chart are not valid. Use the Moon chart.") : null);
+      unreliable ? notice("warn", "Birth time unknown, so the ascendant and houses of this chart are not valid. Use the Moon chart.") : null);
   }
 
   // ---------------------------------------------------------------- drawer --
@@ -404,7 +404,7 @@
     const out = [];
     if (t.accuracy === "unknown") out.push(notice("warn", h("strong", null, "Birth time unknown. "),
       "Planet signs, nakshatras (mostly) and the Moon chart are usable. The ascendant, houses, house lordships, Bhava Chalit, ",
-      "D9 ascendant and exact dasha dates are not reliable. 12:00 local time is used only as a labelled reference — it is not your birth time."));
+      "D9 ascendant and exact dasha dates are not reliable. 12:00 local time is only a labelled reference, not your birth time."));
     else if (t.accuracy === "approximate") out.push(notice("info", h("strong", null, "Approximate birth time. "),
       "Check the birth-time sensitivity panel in Charts to see which results change within your uncertainty window."));
     (t.warnings || []).forEach(w => out.push(notice("warn", w)));
@@ -454,7 +454,7 @@
     const cur = chart.dasha.current;
     const time = p.time_accuracy === "unknown" ? "time unknown" : p.birth_time + (p.time_accuracy === "approximate" ? ` ±${p.uncertainty_minutes}m` : "");
     const stats = [
-      ["Lagna", chart.lagna.reliable ? chart.lagna.sign_name : "—", chart.lagna.reliable ? chart.lagna.nakshatra : "needs birth time"],
+      ["Lagna", chart.lagna.reliable ? chart.lagna.sign_name : "-", chart.lagna.reliable ? chart.lagna.nakshatra : "needs birth time"],
       ["Moon sign", P.Moon.sign_name, `${P.Moon.nakshatra} · pada ${P.Moon.pada}`],
       ["Sun sign", P.Sun.sign_name, P.Sun.dignity && P.Sun.dignity.label ? P.Sun.dignity.label : P.Sun.nakshatra],
       ["Birth tithi", chart.panchanga.tithi.name, chart.panchanga.nakshatra ? `${chart.panchanga.yoga ? chart.panchanga.yoga.name + " yoga" : ""}` : ""],
@@ -512,7 +512,7 @@
       h("div", { class: "sky-grid" },
         M.skyWheel(sky, { onPlanet: grahaDrawer, onSign: n => explain("sign", n) }),
         h("div", null, list,
-          h("p", { class: "small muted" }, "Real sidereal positions right now (", sky.settings, "). The wheel drifts slowly for beauty — hover or tap to pause; tap a graha for its story."))));
+          h("p", { class: "small muted" }, "Real sidereal positions right now (", sky.settings, "). The wheel turns slowly just for looks. Hover or tap to pause it, or tap a graha for its story."))));
   }
   function grahaDrawer(name) {
     const g = M.byName[name];
@@ -537,7 +537,7 @@
     return [
       h("section", { class: "graha-hero" },
         h("h1", null, "The Navagraha"),
-        h("p", { class: "tagline" }, "Nine celestial powers who shape time — their stories, their verses, and where they stand today."),
+        h("p", { class: "tagline" }, "Nine celestial powers who shape time: their stories, their verses, and where they stand today."),
         h("p", { class: "muted small" }, "In Jyotisha the grahas are “seizers”: forces that grasp the mind and the moment. Tap any graha to read its tale and its verse from the Navagraha Stotram.")),
       h("div", { class: "graha-grid" }, M.GRAHAS.map((g, i) => {
         const p = pos(g.name);
@@ -558,7 +558,7 @@
         el.style.setProperty("--i", i);
         return el;
       })),
-      h("p", { class: "small muted center-note" }, "Stories are brief retellings of Puranic narratives that vary between sources; verses are traditional public-domain texts with our own English gist."),
+      h("p", { class: "small muted center-note" }, "Stories are brief retellings of Puranic narratives that vary between sources. The verses are traditional public-domain texts with our own English gist."),
     ];
   }
 
@@ -571,10 +571,10 @@
       h("thead", null, h("tr", null, ["Planet", "Sign", "°", "From Moon", "From Lagna", "Gochara (classical)", "Over natal"].map(x => h("th", null, x)))),
       h("tbody", null, t.rows.map(r => h("tr", { class: "click", onclick: () => explain("planet", r.planet) },
         h("td", null, r.planet + (r.retro ? " ᴿ" : "")), h("td", null, r.sign), h("td", null, r.deg.toFixed(1)),
-        h("td", null, fmtOrd(r.house_from_moon)), h("td", null, r.house_from_lagna ? fmtOrd(r.house_from_lagna) : "—"),
+        h("td", null, fmtOrd(r.house_from_moon)), h("td", null, r.house_from_lagna ? fmtOrd(r.house_from_lagna) : "-"),
         h("td", null, badge(r.gochara.includes("favourable") ? "supportive" : "challenging", r.gochara.replace("traditionally ", ""))),
         h("td", null, r.conjunct_natal.map(c => `${c.planet} (${c.orb}°)`).join(", ")))))),
-      h("p", { class: "small muted" }, "Gochara is counted from the natal Moon using the classical table; vedha (obstruction) is not applied in this version."));
+      h("p", { class: "small muted" }, "Gochara is counted from the natal Moon using the classical table. Vedha (obstruction) is not applied in this version."));
   }
 
   // -------------------------------------------------------------- panchang --
@@ -590,7 +590,7 @@
   }
   const panchApi = (loc, date) => api(`/api/panchang?lat=${encodeURIComponent(loc.lat)}&lon=${encodeURIComponent(loc.lon)}&tz=${encodeURIComponent(loc.tz)}${date ? "&date=" + date : ""}`);
   const QUAL = { auspicious: "supportive", good: "supportive", inauspicious: "challenging", avoid: "challenging", neutral: "mixed", mixed: "mixed" };
-  const hm = (s, day) => !s ? "—" : s.slice(11, 16) + (day && s.slice(0, 10) !== day ? (s.slice(0, 10) > day ? " (next day)" : " (prev day)") : "");
+  const hm = (s, day) => !s ? "-" : s.slice(11, 16) + (day && s.slice(0, 10) !== day ? (s.slice(0, 10) > day ? " (next day)" : " (prev day)") : "");
   const span = (x, day) => day && x.start.slice(0, 10) === x.end.slice(0, 10) && x.start.slice(0, 10) !== day
     ? `${hm(x.start)} – ${hm(x.end, day)}` : `${hm(x.start, day)} – ${hm(x.end, day)}`;
 
@@ -695,8 +695,8 @@
       card(null, h("h2", null, termLink("choghadiya", "Choghadiya")), h("div", { class: "chog" }, chogTable(false), chogTable(true))),
       card(null, h("h2", null, termLink("hora", "Hora")), h("div", { class: "chog" }, horaTable(false), horaTable(true))),
       h("details", { class: "card" }, h("summary", null, "Method and limits"), kv(Object.entries(d.method)),
-        h("p", { class: "small" }, "Not included yet: " + d.not_included.join("; ") + "."),
-        h("p", { class: "small muted" }, "Times are rounded to the minute; almanacs that use the Sun's centre or a different refraction can differ by 1–2 minutes. Traditional notes describe customs, not proven effects.")),
+        h("p", { class: "small" }, "Not included yet: " + d.not_included.join(", ") + "."),
+        h("p", { class: "small muted" }, "Times are rounded to the minute. Almanacs that use the Sun's centre or a different refraction can differ by 1–2 minutes. Traditional notes describe customs, not proven effects.")),
     ];
   }
 
@@ -751,7 +751,7 @@
         results.forEach(r => geoBox.appendChild(h("button", { type: "button", onclick: () => {
           f.place.value = `${r.name}${r.admin ? ", " + r.admin : ""}, ${r.country}`;
           f.lat.value = r.lat; f.lon.value = r.lon; f.tz_name.value = r.tz; geoBox.hidden = true;
-        } }, `${r.name}${r.admin ? ", " + r.admin : ""}, ${r.country} — ${r.lat.toFixed(3)}, ${r.lon.toFixed(3)} · ${r.tz}`)));
+        } }, `${r.name}${r.admin ? ", " + r.admin : ""}, ${r.country} (${r.lat.toFixed(3)}, ${r.lon.toFixed(3)}) · ${r.tz}`)));
       }, 250);
     });
     const tzBtn = h("button", { type: "button", onclick: async () => {
@@ -771,7 +771,7 @@
       clear(accHelp).appendChild({
         exact: notice("good", "Exact: all calculations are shown. Even a few minutes' error can shift the D9 ascendant and dasha dates slightly."),
         approximate: notice("info", "Approximate: the app recomputes the chart across your window and flags anything that changes (ascendant, D9, Moon pada, dasha dates)."),
-        unknown: notice("warn", "Unknown: no birth time is invented. Ascendant, houses, lordships, Chalit and D9 ascendant are marked unreliable; readings use the Moon chart."),
+        unknown: notice("warn", "Unknown: no birth time is invented. Ascendant, houses, lordships, Chalit and D9 ascendant are marked unreliable, and readings use the Moon chart."),
       }[a]);
     };
     f.time_accuracy.addEventListener("change", syncAcc);
@@ -800,7 +800,7 @@
         h("div", { class: "form-grid" }, field("Latitude (° N +)", f.lat), field("Longitude (° E +)", f.lon), field("Time zone (IANA)", f.tz_name, "Historical offsets & DST come from the tz database.")),
         tzBtn,
         h("details", null, h("summary", null, "Manual UTC offset (advanced)"),
-          notice("info", "Use only if you know the official clock offset at birth differed from the tz database — e.g. pre-1955 Bombay Time (UTC+4:51) in parts of western India, or war time. Value in hours, e.g. 5.5 or 4.85."),
+          notice("info", "Use only if you know the official clock offset at birth differed from the tz database, for example pre-1955 Bombay Time (UTC+4:51) in parts of western India, or war time. Value in hours, e.g. 5.5 or 4.85."),
           field("UTC offset at birth (hours)", f.manual_offset))),
       card("Calculation settings (saved with this profile)", h("div", { class: "form-grid" }, settingsFields),
         h("p", { class: "small muted" }, "Fixed: sidereal zodiac, whole-sign Rashi houses, Parashari Navamsa. Lahiri is the default ayanamsha.")),
@@ -827,7 +827,7 @@
       h("select", { style: "width:auto", "aria-label": "More divisional charts", onchange: e => { if (e.target.value) { state.chartView = e.target.value; route(); } } },
         h("option", { value: "" }, "More vargas…"),
         Object.entries(chart.vargas).filter(([k]) => /^D\d+$/.test(k) && !["D1", "D9"].includes(k)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1))
-          .map(([k, v]) => h("option", { value: k, selected: state.chartView === k }, `${k} ${v.name} — ${v.area}`))),
+          .map(([k, v]) => h("option", { value: k, selected: state.chartView === k }, `${k} ${v.name}: ${v.area}`))),
       h("span", { class: "muted" }, " | "),
       chip("North", state.style === "north", () => { state.style = "north"; localStorage.setItem("chartStyle", "north"); route(); }),
       chip("South", state.style === "south", () => { state.style = "south"; localStorage.setItem("chartStyle", "south"); route(); }),
@@ -839,13 +839,13 @@
     const vinfo = chart.vargas[state.chartView];
     const planetRows = chart.planets.map(p => h("tr", { class: ["click", hl.planets.has(p.name) ? "hl" : ""], onclick: () => { setHL([`planet:${p.name}`, `aspects:${p.name}`]); explain("planet", p.name); } },
       h("td", null, p.name), h("td", null, p.sign_name), h("td", null, p.deg_fmt),
-      h("td", null, chart.lagna.reliable ? String(p.house) : "—"), h("td", null, `${p.nakshatra} ${p.pada}`), h("td", null, p.nak_lord),
+      h("td", null, chart.lagna.reliable ? String(p.house) : "-"), h("td", null, `${p.nakshatra} ${p.pada}`), h("td", null, p.nak_lord),
       h("td", null, p.dignity.label), h("td", null, ["Rahu", "Ketu"].includes(p.name) ? "(node)" : p.retro ? "R" : ""),
       h("td", null, p.combustion && p.combustion.combust ? `yes (${p.combustion.distance}°)` : ""),
       h("td", null, p.d9_sign_name + (p.vargottama ? " ★" : ""))));
     const houseRows = chart.houses.map(x => h("tr", { class: "click", onclick: () => { setHL([`house:${x.house}`, `lord:${x.house}`]); explain("house", String(x.house)); } },
       h("td", null, String(x.house)), h("td", null, x.sign_name), h("td", null, x.lord), h("td", null, `${fmtOrd(x.lord_house)} (${x.lord_sign})`),
-      h("td", null, x.occupants.join(", ") || "—"), h("td", null, x.aspected_by.join(", ") || "—")));
+      h("td", null, x.occupants.join(", ") || "-"), h("td", null, x.aspected_by.join(", ") || "-")));
 
     const present = chart.yogas.filter(y => y.present), absent = chart.yogas.filter(y => !y.present);
     const yogaEl = y => h("details", { class: "yoga-x" },
@@ -854,7 +854,7 @@
         y.notes ? h("div", { class: "basis" }, y.notes) : "", h("div", { class: "row small" }, badge("rule", y.convention),
           y.glossary ? h("button", { class: "linkish", onclick: () => explain("term", y.glossary) }, "What is this?") : "")));
 
-    const sensSlot = h("div", null, chart.time.accuracy === "exact" ? h("p", { class: "small muted" }, "Birth time marked exact; checking ±2 minutes.") : null);
+    const sensSlot = h("div", null, chart.time.accuracy === "exact" ? h("p", { class: "small muted" }, "Birth time marked exact. Checking ±2 minutes.") : null);
     getSens().then(sn => {
       clear(sensSlot).appendChild(h("div", null,
         h("p", { class: "small muted" }, `Window ${sn.window_local[0]} → ${sn.window_local[1]} (step ${sn.step_minutes} min). ${sn.method}`),
@@ -924,8 +924,8 @@
   const LR_NAME = { career: ["💼", "Career"], love: ["💞", "Love"], money: ["🪙", "Money"], home: ["🏡", "Home"], wellbeing: ["🌿", "Wellbeing"], spirit: ["🕉", "Spirit"] };
   const areaOfTheme = t => Object.keys(LR_THEME).find(a => LR_THEME[a] === t || (state.meta.themes || {})[LR_THEME[a]] === t);
   const areaName = (t, icon) => { const a = areaOfTheme(t); return a ? (icon ? LR_NAME[a].join(" ") : LR_NAME[a][1]) : t; };
-  const LR_THEME_NOTE = { home: "There is no separate home theme yet; this uses its closest one, Education & learning (4th and 5th houses).",
-    wellbeing: "Uses the Personality & temperament theme (1st house), which covers vitality and outlook — not health." };
+  const LR_THEME_NOTE = { home: "There is no separate home theme yet, so this uses the closest one, Education & learning (4th and 5th houses).",
+    wellbeing: "Uses the Personality & temperament theme (1st house), which covers vitality and outlook, not health." };
   async function lifePage() {
     if (!state.pid) return needProfile();
     const L = await api(`/api/profiles/${state.pid}/life`);
@@ -1108,7 +1108,7 @@
 
     // ---- detail + areas ----
     const TRANSIT_NOTE = {
-      sade_sati: "Sade Sati (Saturn passing the 12th, 1st and 2nd signs from the natal Moon) is traditionally read as a 7½-year phase of maturing — more responsibility, restructuring and patience. Results depend strongly on natal Saturn and on the running dasha; many people build lasting things in it.",
+      sade_sati: "Sade Sati (Saturn passing the 12th, 1st and 2nd signs from the natal Moon) is traditionally read as a 7½-year phase of maturing, with more responsibility, restructuring and patience. Results depend strongly on natal Saturn and on the running dasha, and many people build lasting things in it.",
       ashtama: "Saturn 8th from the Moon (Ashtama Shani) is traditionally read as a phase that asks for a slower pace, care with commitments and steady routines. It is not a prediction of harm.",
       kantaka: "Saturn 4th from the Moon (Kantaka Shani) is traditionally linked with home, comfort and peace of mind needing steady attention.",
       saturn: "Saturn returning to its natal sign (≈29.5 years) is traditionally a review of commitments, structure and responsibility.",
@@ -1142,7 +1142,7 @@
         mdI = sel.i; adJ = null; kind = "Major change";
         title = prev ? `${prev.lord} → ${m.lord} Mahadasha` : `${m.lord} Mahadasha (running at birth)`;
         lead = (prev ? `The background period shifts from ${prev.lord} to ${m.lord}. ` : `You were born during ${m.lord} Mahadasha${m.partial ? ` (it began ${m.true_start}, before birth)` : ""}. `) +
-          `For ${((b - a) / YR).toFixed(1)} years ${m.lord} colours the backdrop; its ${m.ads.length} antardashas set the shorter chapters, starting with ${m.ads[0].lord}.`;
+          `For ${((b - a) / YR).toFixed(1)} years ${m.lord} colours the backdrop. Its ${m.ads.length} antardashas set the shorter chapters, starting with ${m.ads[0].lord}.`;
       } else if (sel.k === "ad") {
         const m = MD[sel.i], d = m.ads[sel.j];
         mdI = sel.i; adJ = sel.j; kind = "Minor change";
@@ -1236,7 +1236,7 @@
         onclick: () => e && select(e.sel) },
         dir === "prev" ? h("span", { class: "lr-step-arrow", "aria-hidden": "true" }, "◀") : null,
         h("span", { class: "lr-step-txt" }, h("small", null, dir === "prev" ? "Previous" : "Next", h("span", { class: "lr-step-w" }, " change")),
-          h("b", null, e ? e.label : "—"), h("em", null, e ? `${new Date(e.t).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })} · age ${ageAt(e.t).toFixed(1)}` : "")),
+          h("b", null, e ? e.label : "-"), h("em", null, e ? `${new Date(e.t).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })} · age ${ageAt(e.t).toFixed(1)}` : "")),
         dir === "next" ? h("span", { class: "lr-step-arrow", "aria-hidden": "true" }, "▶") : null);
       clear(detailSlot).appendChild(h("section", { class: "lr-detail" },
         h("nav", { class: "lr-steps", "aria-label": "Step through changes" }, step(pv, "prev"),
@@ -1288,7 +1288,7 @@
           if (st.chart2 === r.varga) t.forEach(x => { const [k, v] = x.split(":"); if (k === "vplanet") vh.planets.add(v); if (k === "vhouse") vh.houses.add(+v); });
           clear(vSlot).append(chartWidget(data, { view: st.chart2, highlight: vh.planets.size || vh.houses.size ? vh : lordHL, noLegend: true }),
             h("figcaption", { class: "small muted" }, `${st.chart2} ${vInfo(st.chart2).name.split(" (")[0]}`,
-              tip(`${vInfo(st.chart2).area}. Natal divisional chart; period lords highlighted. Tap a planet or sign to learn more.`)));
+              tip(`${vInfo(st.chart2).area}. Natal divisional chart with the period lords highlighted. Tap a planet or sign to learn more.`)));
         };
         draw();
         const pick = (el, f) => {
@@ -1314,7 +1314,7 @@
         const focused = st.area !== "all";
         const rows = focused && !st.allEv ? inWin.filter(x => (x.themes || []).includes(r.title)) : inWin;
         const save = () => {
-          state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
+          state.journalDraft = { title: `${r.title} (as of ${r.as_of})`, prediction: r.combined.text.join("\n"), source: "app-rules",
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
           location.hash = "#/journal";
         };
@@ -1334,7 +1334,7 @@
               : I.pairs.length ? sec("How the period lords combine", I.pairs.map(p => li(p.polarity, p.text))) : "",
             sec(h("span", null, "Double transit", tip(I.rule_dt)), I.double.map(d => li("supportive", d.text)),
               isT ? "This move does not complete a Jupiter–Saturn double transit." : "Jupiter and Saturn do not jointly reach this lord's houses during this period."),
-            sec(isT ? "Link to your running dasha" : "Transits during this period", I.overlap.map(o => li(o.planet == null ? "neutral" : o.reinforce ? "supportive" : "mixed", o.text)), "—"),
+            sec(isT ? "Link to your running dasha" : "Transits during this period", I.overlap.map(o => li(o.planet == null ? "neutral" : o.reinforce ? "supportive" : "mixed", o.text)), "-"),
             h("p", { class: "small muted lr-why-note" }, "Calculated positions read with traditional Parashari rules. These describe tendencies to watch, not certain events."));
         };
         const buildShifts = () => {
@@ -1388,13 +1388,13 @@
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
             h("div", null, h("h2", null, "Events in this period"), h("p", { class: "small muted lr-wb-span" }, `${dmy(rA)} → ${dmy(rB)}`,
-              tip(`The period selected on the river. Dasha cards show what runs ${live ? "today" : "at its start"}; key events cover the whole window.`)))),
+              tip(`The period selected on the river. Dasha cards show what runs ${live ? "today" : "at its start"}. Key events cover the whole window.`)))),
           h("div", { class: "lr-wb-period" },
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
               h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))))));
         clear(readSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" }, h("div", null, h("h2", null, "Charts & reading", tip(`${areaName(r.title)} · ${D.title} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`)))),
-          h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart", tip("★ = the chart traditionally used for this theme. Tap any factor in the reading to light it up on the charts; tap again to return to the period lords.")),
+          h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart", tip("★ = the chart traditionally used for this theme. Tap any factor in the reading to light it up on the charts. Tap again to return to the period lords.")),
             vopts.map(k => chip(`${k} ${vInfo(k).name.split(" (")[0]}${k === r.varga ? " ★" : ""}`, st.chart2 === k, () => { st.chart2 = k; draw(); readSlot.querySelectorAll(".lr-wb-vopts .chip").forEach((c, i) => c.classList.toggle("on", vopts[i] === k)); })),
             h("a", { class: "btn small", href: "#/charts", onclick: () => { state.chartView = st.chart2; state.chartHL = lordHL; } }, "All charts →")),
           h("div", { class: "lr-charts-grid" }, d1Slot, vSlot),
@@ -1471,7 +1471,7 @@
       areaSlot,
       readSlot,
       h("details", { class: "card lr-method" }, h("summary", null, "How this is calculated"), h("ul", null, L.method.map(m => h("li", { class: "small" }, m)))),
-      h("p", { class: "lr-disclaimer small muted" }, "Guidance for reflection, not prediction — your choices shape your path."));
+      h("p", { class: "lr-disclaimer small muted" }, "Guidance for reflection, not prediction. Your choices shape your path."));
   }
 
   // ------------------------------------------------------------------ learn --
@@ -1543,7 +1543,7 @@
       l.chart_quiz.length ? h("h2", null, "Questions about your chart") : null, l.chart_quiz.map((q, i) => quizQ(q, l.quiz.length + i + 1)),
       scoreEl,
       card("Key terms", h("div", { class: "row" }, l.glossary.map(g => h("button", { class: "chip", onclick: () => explain("term", g.id) }, g.term)))),
-      l.references_full.length ? card("Further reading (book-level references)", h("ul", null, l.references_full.map(r => h("li", null, h("strong", null, r.title), ` — ${r.author}. `, h("span", { class: "small muted" }, r.edition_note || ""))))) : null,
+      l.references_full.length ? card("Further reading (book-level references)", h("ul", null, l.references_full.map(r => h("li", null, h("strong", null, r.title), `, ${r.author}. `, h("span", { class: "small muted" }, r.edition_note || ""))))) : null,
       h("div", { class: "row" }, h("button", { class: "primary", onclick: async () => {
         await api("/api/progress", { method: "POST", body: { lesson_id: l.id, score: answered ? score : null, total: answered ? total : null } });
         location.hash = "#/learn";
@@ -1603,8 +1603,8 @@
         const r = await api(`/api/profiles/${state.pid}/practice`, { method: "POST", body: { house: pr.house, answer: ta.value } });
         fb.appendChild(card("Guided feedback",
           r.uncertainty ? notice("warn", r.uncertainty) : null,
-          h("p", null, h("strong", null, "You considered: "), r.covered.join("; ") || "—"),
-          h("p", null, h("strong", null, "Also worth considering: "), r.missed.join("; ") || "nothing obvious — nice work"),
+          h("p", null, h("strong", null, "You considered: "), r.covered.join(", ") || "-"),
+          h("p", null, h("strong", null, "Also worth considering: "), r.missed.join(", ") || "nothing obvious. Nice work."),
           h("h3", null, "What the rule engine lists for this house"),
           r.factors.map(f => h("div", { class: "factor" }, badge(f.kind), f.polarity !== "neutral" ? badge(f.polarity) : null, h("div", null, f.text), f.basis ? h("div", { class: "basis" }, f.basis) : null)),
           h("h3", null, "Alternative readings & uncertainty"), h("ul", null, r.alternatives.map(a => h("li", null, a))),
@@ -1637,14 +1637,14 @@
         h("p", { class: "small muted" }, `Recorded ${e.created_at}` + (e.window_start ? ` · window ${e.window_start} → ${e.window_end || "?"}` : "") +
           (e.chart_snapshot.dasha_current && e.chart_snapshot.dasha_current.md ? ` · dasha then: ${e.chart_snapshot.dasha_current.md.lord}/${(e.chart_snapshot.dasha_current.ad || {}).lord || ""}` : "")),
         h("div", { class: "prediction" }, e.prediction), e.basis ? h("p", { class: "small" }, h("strong", null, "Basis: "), e.basis) : null,
-        h("p", { class: "small muted" }, "🔒 The original prediction can't be edited. Record outcomes below — they are appended, never overwritten."),
-        e.outcomes.map(o => h("div", { class: "small" }, badge(o.verdict), `${o.created_at} — ${o.note || ""}`)),
+        h("p", { class: "small muted" }, "🔒 The original prediction can't be edited. Outcomes you record below are appended, never overwritten."),
+        e.outcomes.map(o => h("div", { class: "small" }, badge(o.verdict), `${o.created_at}: ${o.note || ""}`)),
         h("div", { class: "row verdicts", style: "margin-top:.5rem" }, note,
           [["match", "Seemed to match"], ["partial", "Partly"], ["miss", "Missed"], ["ambiguous", "Ambiguous"], ["too-early", "Too early to tell"]].map(([v, t]) => h("button", { onclick: () => add(v) }, t)),
           h("button", { class: "danger", onclick: async () => { if (confirm("Delete this entry and its outcomes?")) { await api(`/api/journal/${e.id}`, { method: "DELETE" }); route(); } } }, "Delete")));
     };
     return [h("h1", null, "Journal"),
-      notice("info", "Write down readings before events happen, then record what occurred — misses and ambiguous outcomes are as valuable as matches for honest learning."),
+      notice("info", "Write down readings before events happen, then record what happened. Misses and ambiguous outcomes teach you as much as matches do."),
       card("New entry", h("label", { class: "field" }, h("span", null, "Title"), f.title), h("label", { class: "field" }, h("span", null, "Prediction / reading (cannot be edited after saving)"), f.prediction),
         h("label", { class: "field" }, h("span", null, "Astrological basis (optional)"), f.basis),
         h("div", { class: "form-grid" }, h("label", { class: "field" }, h("span", null, "Expected from"), f.ws), h("label", { class: "field" }, h("span", null, "Expected until"), f.we)), err,
@@ -1656,7 +1656,7 @@
           catch (ex) { err.appendChild(errBox(ex)); }
         } }, "Save entry")),
       entries.length ? card("Tally (latest outcome per entry)", h("div", { class: "row" }, ["open", "match", "partial", "miss", "ambiguous", "too-early"].map(k => badge(k, `${k}: ${counts[k] || 0}`))),
-        h("p", { class: "small muted" }, "A small personal sample can't validate astrology; treat this as a learning record.")) : null,
+        h("p", { class: "small muted" }, "A small personal sample can't validate astrology. Treat this as a learning record.")) : null,
       ...entries.map(entryEl)];
   }
 
@@ -1669,9 +1669,9 @@
         h("li", null, "Chart calculations run entirely in your browser (Swiss Ephemeris compiled to WebAssembly). Birth details are not sent anywhere for calculation."),
         h("li", null, "Profiles (birth details), journal entries, lesson progress and flashcard state are saved in a private Cloudflare D1 (SQLite) database that only this site can read, and only after you sign in."),
         h("li", null, "Your password never leaves the browser: it is stretched with scrypt locally and the server keeps only a SHA-256 of that result. Sessions use a secure, HttpOnly cookie. The password is never included in exports."),
-        h("li", null, "Place search is offline (bundled GeoNames data); no third-party map or analytics services are used."),
-        h("li", null, "The browser stores only your chart-style preference, the selected profile number and the Panchang location you picked (not part of export; cleared by delete-all)."),
-        h("li", null, "Cloudflare encrypts D1 data at rest. Cloudflare, as the host, can technically access stored data — export and delete are available below."))),
+        h("li", null, "Place search is offline (bundled GeoNames data). The app uses no third-party map or analytics services."),
+        h("li", null, "The browser stores only your chart-style preference, the selected profile number and the Panchang location you picked (not part of the export, and cleared by delete-all)."),
+        h("li", null, "Cloudflare encrypts D1 data at rest. Cloudflare, as the host, can technically access stored data. Export and delete are available below."))),
       card("AI provider disclosure", h("p", null, "This app does not send anything to an AI provider. Charts, predictions and lessons are all computed by rules in your browser.")),
       card("Export", h("p", null, "Download everything (profiles, journal, progress, flashcards) as JSON."), h("button", { onclick: async () => {
         const data = await api("/api/export");
@@ -1688,9 +1688,9 @@
           catch (e) { msg.appendChild(errBox(e)); }
         } }, "Delete all data")), msg),
       card("Licences & credits", h("ul", { class: "small" },
-        h("li", null, "Swiss Ephemeris © Astrodienst AG, via swisseph-wasm — AGPL-3.0. This app's full source code is public under AGPL-3.0."),
-        h("li", null, "Place data © GeoNames (CC BY 4.0); time-zone lookup via tz-lookup (CC0); IANA tz database. Password hashing via @noble/hashes (MIT)."),
-        h("li", null, "Knowledge-base text is original summary writing; references are to books, not quoted verses."))),
+        h("li", null, "Swiss Ephemeris © Astrodienst AG, via swisseph-wasm (AGPL-3.0). This app's full source code is public under AGPL-3.0."),
+        h("li", null, "Place data © GeoNames (CC BY 4.0). Time-zone lookup via tz-lookup (CC0) and the IANA tz database. Password hashing via @noble/hashes (MIT)."),
+        h("li", null, "Knowledge-base text is original summary writing. References point to books, not quoted verses."))),
     ];
   }
 
@@ -1768,7 +1768,7 @@
       h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
       h("h1", null, setup ? "Create your password" : "Enter the observatory"),
       h("p", { class: "muted small" }, setup
-        ? "Your birth details and journal are private. Choose a password of at least 10 characters — a short phrase works well. It is stored only as a salted hash on this computer."
+        ? "Your birth details and journal are private. Choose a password of at least 10 characters. A short phrase works well. It is stored only as a salted hash on this computer."
         : "Enter your password to open your charts and journal."),
       h("label", { class: "field" }, h("span", null, "Password"), pw),
       pw2 ? h("label", { class: "field" }, h("span", null, "Repeat password"), pw2) : null,
@@ -1819,7 +1819,7 @@
       h("div", { class: "card about-cta" },
         h("p", null, "Have a question about your chart or the app?"),
         h("a", { class: "btn primary", href: "#/contact" }, "Contact us")),
-      h("p", { class: "small muted about-note" }, "Guidance for reflection, not prediction — your choices shape your path. ",
+      h("p", { class: "small muted about-note" }, "Guidance for reflection, not prediction. Your choices shape your path. ",
         h("a", { href: "#/methods" }, "Methods"), " · ", h("a", { href: "#/privacy" }, "Privacy & data")));
   }
 
@@ -1841,12 +1841,12 @@
     const kids = [h("h1", null, "Methods & conventions"),
       notice("info", "Every number is computed deterministically by the engine. Nothing here is generated by an AI model.")];
     kids.push(card("Engine", kv([["Ephemeris", state.meta.engine.ephemeris], ["Engine version", state.meta.engine.version],
-      ["Zodiac", "Sidereal; ayanamsha selectable per profile (default Lahiri)"], ["Rashi houses", "Whole-sign from the ascendant"],
-      ["Ascendant", "Swiss Ephemeris houses_ex, sidereal"], ["Retrograde", "Negative daily longitude speed; mean nodes are always retrograde"],
+      ["Zodiac", "Sidereal, with the ayanamsha chosen per profile (default Lahiri)"], ["Rashi houses", "Whole-sign from the ascendant"],
+      ["Ascendant", "Swiss Ephemeris houses_ex, sidereal"], ["Retrograde", "Negative daily longitude speed. Mean nodes are always retrograde"],
       ["Combustion orbs", "Moon 12°, Mars 17°, Mercury 14° (12° retro), Jupiter 11°, Venus 10° (8° retro), Saturn 15°"],
       ["Dignity order", "Moolatrikona → exaltation → own sign → debilitation → compound (panchadha) relationship"],
-      ["Aspects", "All planets 7th; Mars 4/8, Jupiter 5/9, Saturn 3/10; nodes per setting"],
-      ["Time zones", "IANA tz database with DST checks; manual offset for pre-standard local times"]])));
+      ["Aspects", "All planets 7th, plus Mars 4/8, Jupiter 5/9 and Saturn 3/10. Nodes per setting"],
+      ["Time zones", "IANA tz database with DST checks, plus a manual offset for pre-standard local times"]])));
     if (state.pid) {
       const { chart } = await getChart();
       kids.push(card("Charts", Object.entries(chart.vargas).map(([k, v]) => h("p", null, h("strong", null, `${k} · ${v.name}: `), v.method))),

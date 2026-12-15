@@ -346,8 +346,8 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
         rows, sade, tp = transit_rows(c, when)
         return jsonify(date=when.strftime("%Y-%m-%d"), rows=rows, sade_sati=sade,
                        bodies={p: v["sign"] for p, v in tp.items()},
-                       method="Sidereal positions at 12:00 UTC on the selected date (current time if no date); "
-                              "classical gochara table counted from the natal Moon; vedha not applied.")
+                       method="Sidereal positions at 12:00 UTC on the selected date (current time if no date). "
+                              "Classical gochara table counted from the natal Moon. Vedha is not applied.")
 
     @app.get("/api/profiles/<int:pid>/interpret")
     def interpret(pid):
@@ -370,7 +370,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
             raise BadInput("Unknown theme")
         include_pd = request.args.get("pd") == "1"
         return jsonify(rows=rules.timeline(c, default_ref(c), when, months, theme, include_pd), ref=default_ref(c),
-                       note="Dates are calculated; theme tags are traditional associations, not forecasts of events.")
+                       note="Dates are calculated. Theme tags are traditional associations, not forecasts of events.")
 
     # ---- learning
     @app.get("/api/lessons")
@@ -480,7 +480,7 @@ def create_app(db_path: str | None = None, testing: bool = False) -> Flask:
                     grounded["ai_text"] = ai_provider.call(payload)
                 except Exception:
                     log.warning("AI provider call failed")
-                    grounded["ai_error"] = "The AI provider could not be reached; showing the grounded answer only."
+                    grounded["ai_error"] = "The AI provider could not be reached, so only the grounded answer is shown."
         return jsonify(grounded)
 
     # ---- auth

@@ -1,4 +1,4 @@
-/* North and South Indian chart renderers (SVG, built with DOM.s — no innerHTML). */
+/* North and South Indian chart renderers (SVG, built with DOM.s, no innerHTML). */
 (function () {
   "use strict";
   const { s } = window.DOM;
@@ -71,7 +71,7 @@
         const [c, r] = SOUTH[sg];
         const x = c * 100, y = r * 100, house = houseOfSign(sg);
         const rect = s("rect", { x, y, width: 100, height: 100, class: ["cell", hl.houses.has(house) ? "hl" : "", house === 1 ? "asc" : ""] },
-          s("title", null, `${SIGNS[sg]} — house ${house}`));
+          s("title", null, `${SIGNS[sg]}, house ${house}`));
         if (opts.onHouse) rect.addEventListener("click", () => opts.onHouse(house, sg));
         svg.appendChild(rect);
         svg.appendChild(s("text", { x: x + 5, y: y + 13, class: "signno" }, SIGNS[sg].slice(0, 3)));
@@ -92,7 +92,7 @@
         const sg = (opts.lagnaSign + house - 1) % 12;
         const poly = s("polygon", { points: pts.map(p => p.join(",")).join(" "),
           class: ["cell", hl.houses.has(house) ? "hl" : "", house === 1 ? "asc" : ""] },
-          s("title", null, `House ${house} — ${SIGNS[sg]}`));
+          s("title", null, `House ${house}: ${SIGNS[sg]}`));
         if (opts.onHouse) poly.addEventListener("click", () => opts.onHouse(house, sg));
         svg.appendChild(poly);
         const cen = centroid(pts);

@@ -57,7 +57,7 @@ export function panchanga(utc, lat, lon, tzOffsetHours, settings) {
     tithi: { index: tIdx + 1, name: tithi, paksha, elapsed: pyRound(pyMod(elong, 12) / 12, 3), ends_local: toLocal(tithiEnd) },
     vara: { name: WEEKDAYS[varaIdx], lord: WEEKDAY_LORDS[varaIdx],
       note: "Vedic day runs sunrise to sunrise" + (beforeSunrise
-        ? "; this moment is before local sunrise, so the previous weekday applies." : ".") },
+        ? ". This moment is before local sunrise, so the previous weekday applies." : ".") },
     nakshatra: { name: NAKSHATRAS[nIdx], index: nIdx + 1, ends_local: toLocal(nakEnd) },
     yoga: { name: NITYA_YOGAS[yIdx], index: yIdx + 1 },
     karana: { name: _karana_name(kIdx), index: kIdx + 1 },

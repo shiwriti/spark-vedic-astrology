@@ -89,7 +89,7 @@ class Settings:
             "Lunar nodes": NODE_TYPES[self.node_type],
             "Node aspects": NODE_ASPECTS[self.node_aspects],
             "Node dignity": NODE_DIGNITY[self.node_dignity],
-            "Navamsa (D9)": "Parashari: 9 equal parts of 3°20′; movable signs start from the same sign, fixed from the 9th, dual from the 5th",
+            "Navamsa (D9)": "Parashari: 9 equal parts of 3°20′. Movable signs start from the same sign, fixed from the 9th, dual from the 5th",
             "Dasha year": DASHA_YEARS_DAYS[self.dasha_year_days],
         }
 

@@ -94,7 +94,7 @@ export const AREAS = [
   { id: "love", icon: "💞", title: "Love & relationships", houses: [7, 5], karakas: ["Venus"],
     words: "partnership, romance and close bonds" },
   { id: "money", icon: "🪙", title: "Money & resources", houses: [2, 11], karakas: ["Jupiter"],
-    words: "earnings, savings and gains", note: "Not financial advice — use it as a reflection prompt only." },
+    words: "earnings, savings and gains", note: "Not financial advice. Use it only as a prompt for reflection." },
   { id: "home", icon: "🏡", title: "Home & family", houses: [4], karakas: ["Moon"],
     words: "home, mother, comfort and inner security" },
   { id: "wellbeing", icon: "🌿", title: "Wellbeing & energy", houses: [1, 6], karakas: ["Sun"],
@@ -131,7 +131,7 @@ function planet_reading(chart, ref, lord, area) {
     owns_houses: (raw.owns_houses || []).map((x) => house_from(x - 1 + chart.lagna.sign, ref)),
     aspects_houses: (raw.aspects_houses || []).map((x) => house_from(x - 1 + chart.lagna.sign, ref)) };
   let L = links(pl, area);
-  const facts = [`${lord} in ${raw.sign_name} ${raw.deg_fmt}, H${pl.house} (${raw.dignity?.label || "—"})` +
+  const facts = [`${lord} in ${raw.sign_name} ${raw.deg_fmt}, H${pl.house} (${raw.dignity?.label || "-"})` +
     (raw.retro && !["Rahu", "Ketu"].includes(lord) ? ", retrograde" : "") + (raw.combustion?.combust ? ", combust" : "")];
   let rule = null;
   if (lord === "Rahu" || lord === "Ketu") {
@@ -152,14 +152,14 @@ function planet_reading(chart, ref, lord, area) {
   let tone, text;
   if (!active) {
     tone = "background";
-    text = `${lord} has no direct link to ${area.words} in this chart, so this area stays more in the background — ` +
+    text = `${lord} has no direct link to ${area.words} in this chart, so this area stays more in the background, ` +
       `shaped mostly by its own house lord and by transits rather than by this period.`;
   } else {
     tone = strong && hType !== "dusthana" ? "supported" : weak || hType === "dusthana" ? "effort" : "mixed";
     const lead = `${lord} links to this area (${L.map((x) => x.kind).filter((v, i, a) => a.indexOf(v) === i).join(", ")}), ` +
       `so ${area.words} tend to come forward ${STYLE[lord]}.`;
     const dig = strong ? ` Its dignity (${raw.dignity.label}) is traditionally read as able to deliver its significations well.`
-      : weak ? ` Being debilitated, it is traditionally read as delivering through effort, learning and later rewards; check for cancellation (neecha-bhanga) factors.`
+      : weak ? ` Being debilitated, it is traditionally read as delivering through effort, learning and later rewards. Check for cancellation (neecha-bhanga) factors.`
       : "";
     const hs = hType === "angle" ? ` Placed in an angle/trine (H${pl.house}), its results are usually visible.`
       : hType === "dusthana" ? ` Placed in H${pl.house} (a dusthana), themes often come through challenge, service or inner work rather than ease.`
@@ -217,14 +217,14 @@ export function life_river(chart, settings, birthUtc, nowUtc, years = 100) {
     areas: AREAS.map(({ id, icon, title, houses, karakas, note, words }) => ({ id, icon, title, houses, karakas, note: note || null, words })),
     readings: readings(chart),
     method: [
-      `Vimshottari from the Moon's nakshatra (year = ${settings.dasha_year_days} days); the first period is shown from birth.`,
-      "Sade Sati = transiting Saturn in the 12th, 1st and 2nd sign from the natal Moon (rising / peak / setting); " +
-        "retrograde re-entries within 2 years are merged into one window.",
-      "Ashtama Shani = Saturn 8th from the Moon; Kantaka Shani = 4th from the Moon.",
-      "A return = the transiting planet first entering its natal sign each cycle (sign-based, not exact degree; retrograde re-entries are folded in). Saturn ≈ 29.5 y, Jupiter ≈ 12 y, Rahu ≈ 18.6 y.",
+      `Vimshottari from the Moon's nakshatra (year = ${settings.dasha_year_days} days). The first period is shown from birth.`,
+      "Sade Sati = transiting Saturn in the 12th, 1st and 2nd sign from the natal Moon (rising / peak / setting). " +
+        "Retrograde re-entries within 2 years are merged into one window.",
+      "Ashtama Shani = Saturn 8th from the Moon. Kantaka Shani = 4th from the Moon.",
+      "A return = the transiting planet first entering its natal sign each cycle (sign-based, not exact degree, with retrograde re-entries folded in). Saturn ≈ 29.5 y, Jupiter ≈ 12 y, Rahu ≈ 18.6 y.",
       `Sign changes are found on a ${STEP_DAYS}-day scan and refined by bisection, using your saved ayanamsha and node settings.`,
       chart.lagna.reliable ? "Life-area readings count houses from the Lagna."
-        : "Birth time unknown: life-area readings count houses from the Moon; Lagna-based readings are not shown.",
+        : "Birth time unknown: life-area readings count houses from the Moon, and Lagna-based readings are not shown.",
     ],
   };
 }

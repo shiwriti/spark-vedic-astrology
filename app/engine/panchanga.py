@@ -79,7 +79,7 @@ def panchanga(utc: dt.datetime, lat: float, lon: float, tz_offset_hours: float, 
                   "elapsed": round((elong % 12) / 12, 3), "ends_local": to_local(tithi_end)},
         "vara": {"name": WEEKDAYS[vara_idx], "lord": WEEKDAY_LORDS[vara_idx],
                  "note": "Vedic day runs sunrise to sunrise" + (
-                     "; this moment is before local sunrise, so the previous weekday applies." if before_sunrise else ".")},
+                     ". This moment is before local sunrise, so the previous weekday applies." if before_sunrise else ".")},
         "nakshatra": {"name": NAKSHATRAS[n_idx], "index": n_idx + 1, "ends_local": to_local(nak_end)},
         "yoga": {"name": NITYA_YOGAS[y_idx], "index": y_idx + 1},
         "karana": {"name": _karana_name(k_idx), "index": k_idx + 1},

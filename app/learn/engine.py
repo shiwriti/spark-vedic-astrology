@@ -128,7 +128,7 @@ def practice_prompt(chart: dict, seed: int | None = None) -> dict:
     h = rng.choice([1, 2, 4, 5, 7, 9, 10, 11])
     H = next(x for x in chart["houses"] if x["house"] == h)
     return {"id": f"house-lord-{h}", "house": h,
-            "prompt": f"Your {ordinal(h)} house is {H['sign_name']}; its lord {H['lord']} sits in the "
+            "prompt": f"Your {ordinal(h)} house is {H['sign_name']}, and its lord {H['lord']} sits in the "
                       f"{ordinal(H['lord_house'])} house ({H['lord_sign']}). How would you interpret this for "
                       f"{', '.join(kb.house_significations(h)[:3])}?",
             "highlight": [f"house:{h}", f"lord:{h}", f"house:{H['lord_house']}"]}
@@ -154,7 +154,7 @@ def practice_feedback(chart: dict, house: int, answer: str) -> dict:
     return {"covered": covered, "missed": missed, "factors": factors,
             "alternatives": [
                 "Some astrologers weigh the lord's nakshatra lord and its condition, which this exercise does not score.",
-                "Results also depend on dasha timing; a placement is described as most noticeable during its lord's periods.",
+                "Results also depend on dasha timing. A placement is described as most noticeable during its lord's periods.",
                 "Different schools (e.g. KP, Jaimini) would approach the same question with different techniques."],
             "uncertainty": None if chart["lagna"]["reliable"] else
             "Birth time is unknown, so houses are counted from the Moon for this exercise.",

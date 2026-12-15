@@ -4,7 +4,7 @@ Disabled unless BOTH:
   1. OPENAI_API_KEY is set in the environment (never stored by the app), and
   2. the user has turned on AI consent in Settings.
 
-Only the payload returned by build_payload() is sent — the user can preview it.
+Only the payload returned by build_payload() is sent, and the user can preview it.
 It contains the question, the selected profile's *calculated chart summary* and
 the rule-based answer. It never includes name, birth date, birth time,
 birthplace, coordinates or journal entries.
@@ -33,7 +33,7 @@ def config():
 
 
 def chart_summary(chart: dict) -> dict:
-    """Calculated facts only — no identity or birth data."""
+    """Calculated facts only, with no identity or birth data."""
     return {
         "lagna": None if not chart["lagna"]["reliable"] else
         {"sign": chart["lagna"]["sign_name"], "nakshatra": chart["lagna"]["nakshatra"]},

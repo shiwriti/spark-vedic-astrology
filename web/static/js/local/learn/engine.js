@@ -122,7 +122,7 @@ export function practice_prompt(chart, seed = null) {
   const h = rng.choice([1, 2, 4, 5, 7, 9, 10, 11]);
   const H = chart.houses.find((x) => x.house === h);
   return { id: `house-lord-${h}`, house: h,
-    prompt: `Your ${ordinal(h)} house is ${H.sign_name}; its lord ${H.lord} sits in the ` +
+    prompt: `Your ${ordinal(h)} house is ${H.sign_name}, and its lord ${H.lord} sits in the ` +
       `${ordinal(H.lord_house)} house (${H.lord_sign}). How would you interpret this for ` +
       `${kb.house_significations(h).slice(0, 3).join(", ")}?`,
     highlight: [`house:${h}`, `lord:${h}`, `house:${H.lord_house}`] };
@@ -149,7 +149,7 @@ export function practice_feedback(chart, house, answer) {
   return { covered, missed, factors,
     alternatives: [
       "Some astrologers weigh the lord's nakshatra lord and its condition, which this exercise does not score.",
-      "Results also depend on dasha timing; a placement is described as most noticeable during its lord's periods.",
+      "Results also depend on dasha timing. A placement is described as most noticeable during its lord's periods.",
       "Different schools (e.g. KP, Jaimini) would approach the same question with different techniques."],
     uncertainty: chart.lagna.reliable ? null : "Birth time is unknown, so houses are counted from the Moon for this exercise.",
     note: "Feedback is keyword-based and meant to prompt reflection, not to grade correctness." };

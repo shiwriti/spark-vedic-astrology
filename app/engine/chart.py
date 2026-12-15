@@ -118,7 +118,7 @@ def compute_chart(b: BirthData, s: E.Settings, now_utc: dt.datetime | None = Non
         "time": {**rt.as_dict(), "local_used": dt.datetime.combine(b.date, calc_time(b)).strftime("%Y-%m-%d %H:%M"),
                  "accuracy": b.time_accuracy,
                  "basis": ("recorded birth time" if lagna_reliable else
-                           "birth time UNKNOWN — 12:00 local used only as a reference for planetary positions; "
+                           "birth time UNKNOWN. 12:00 local is only a reference for planetary positions, so the "
                            "ascendant, houses and time-sensitive results are not valid")},
         "lagna": {"lon": round(asc, 4), "sign": lagna, "sign_name": SIGNS[lagna], "deg_fmt": fmt_deg(asc % 30),
                   "nakshatra": asc_nk["name"], "pada": asc_nk["pada"], "lord": SIGN_LORDS[lagna],
@@ -144,7 +144,7 @@ def compute_chart(b: BirthData, s: E.Settings, now_utc: dt.datetime | None = Non
                   "current": {k: {"lord": v["lord"], "start": v["start"].strftime("%Y-%m-%d"),
                                   "end": v["end"].strftime("%Y-%m-%d")} for k, v in cur.items()},
                   "as_of": now.strftime("%Y-%m-%d"),
-                  "method": f"Moon's nakshatra lord starts the sequence; balance = unelapsed fraction of the "
+                  "method": f"Moon's nakshatra lord starts the sequence. Balance = unelapsed fraction of the "
                             f"nakshatra × that lord's years. Year = {s.dasha_year_days} days."},
     }
     return chart

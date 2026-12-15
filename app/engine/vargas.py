@@ -12,7 +12,7 @@ from .constants import DASHA_ORDER, NAK_SPAN, NAKSHATRAS, PADA_SPAN, SIGNS, sign
 
 VARGAS = {
     "D1": {"name": "Rashi", "status": "implemented",
-           "method": "Sidereal sign of each body; whole-sign houses from the ascendant."},
+           "method": "Sidereal sign of each body, with whole-sign houses from the ascendant."},
     "D9": {"name": "Navamsa", "status": "implemented",
            "method": "Each sign split into nine 3°20′ parts. Movable signs count from themselves, fixed signs "
                      "from the 9th sign, dual signs from the 5th (equivalent to longitude × 9 mod 360)."},
@@ -28,7 +28,7 @@ VARGAS = {
 # n -> (name, area of life, rule text). Signs are 0=Aries. "Odd" = Aries, Gemini, ...
 _VARGA_DEFS = {
     2: ("Hora", "wealth and resources",
-        "15° halves. Odd signs: Sun's hora (Leo) then Moon's (Cancer); even signs: Moon's then Sun's."),
+        "15° halves. Odd signs: Sun's hora (Leo) then Moon's (Cancer). Even signs: Moon's then Sun's."),
     3: ("Drekkana", "siblings, courage, initiative",
         "10° parts: the sign itself, then the 5th, then the 9th from it."),
     4: ("Chaturthamsa", "home, property, fixed assets",

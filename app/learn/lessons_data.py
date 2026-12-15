@@ -25,7 +25,7 @@ LESSONS = [
             },
             {
                 "heading": "Element, modality and lord",
-                "text": "Each sign has an element (fire, earth, air or water), a modality (movable, fixed or dual) and an odd or even nature. Fire signs are Aries, Leo and Sagittarius; earth signs Taurus, Virgo and Capricorn; air signs Gemini, Libra and Aquarius; water signs Cancer, Scorpio and Pisces.\n\nMost importantly, each sign has a ruling planet. Mars rules Aries and Scorpio, Venus rules Taurus and Libra, Mercury rules Gemini and Virgo, the Moon rules Cancer, the Sun rules Leo, Jupiter rules Sagittarius and Pisces, and Saturn rules Capricorn and Aquarius.",
+                "text": "Each sign has an element (fire, earth, air or water), a modality (movable, fixed or dual) and an odd or even nature. Fire signs are Aries, Leo and Sagittarius. Earth signs are Taurus, Virgo and Capricorn, air signs are Gemini, Libra and Aquarius, and water signs are Cancer, Scorpio and Pisces.\n\nMost importantly, each sign has a ruling planet. Mars rules Aries and Scorpio, Venus rules Taurus and Libra, Mercury rules Gemini and Virgo, the Moon rules Cancer, the Sun rules Leo, Jupiter rules Sagittarius and Pisces, and Saturn rules Capricorn and Aquarius.",
             },
             {
                 "heading": "Why lords matter",
@@ -73,7 +73,7 @@ LESSONS = [
             },
             {
                 "heading": "Rahu and Ketu",
-                "text": "Rahu and Ketu are the two lunar nodes: the points where the Moon's orbit crosses the Sun's apparent path. They have no physical body and are called shadow planets.\n\nThey are always exactly opposite each other. Rahu is traditionally linked with desire and the unfamiliar, Ketu with detachment and insight. Software may use the mean node or the true node; conventions differ, and the two can be about a degree apart.",
+                "text": "Rahu and Ketu are the two lunar nodes: the points where the Moon's orbit crosses the Sun's apparent path. They have no physical body and are called shadow planets.\n\nThey are always exactly opposite each other. Rahu is traditionally linked with desire and the unfamiliar, Ketu with detachment and insight. Software may use the mean node or the true node. Conventions differ, and the two can be about a degree apart.",
             },
             {
                 "heading": "Benefic and malefic by nature",
@@ -91,7 +91,7 @@ LESSONS = [
             {"text": "Your Rahu is in {rahu_sign} (house {rahu_house}) and your Ketu is in {ketu_sign} (house {ketu_house}). Notice that they are always six signs apart.", "highlight": ["planet:Rahu", "planet:Ketu"]},
         ],
         "quiz": [
-            {"q": "Which of these is NOT one of the nine grahas?", "options": ["Rahu", "Uranus", "Ketu", "Saturn"], "answer": 1, "explain": "Uranus is not used in classical Parashari astrology; the nine grahas are the seven visible planets plus Rahu and Ketu."},
+            {"q": "Which of these is NOT one of the nine grahas?", "options": ["Rahu", "Uranus", "Ketu", "Saturn"], "answer": 1, "explain": "Uranus is not used in classical Parashari astrology. The nine grahas are the seven visible planets plus Rahu and Ketu."},
             {"q": "Rahu and Ketu are best described as:", "options": ["Moons of Jupiter", "Lunar nodes", "Fixed stars", "Asteroids"], "answer": 1, "explain": "They are the north and south lunar nodes, mathematical points where the Moon's path crosses the ecliptic."},
             {"q": "Which planet is traditionally the karaka of wisdom and teachers?", "options": ["Mercury", "Saturn", "Jupiter", "Mars"], "answer": 2, "explain": "Jupiter (Guru) is the natural significator of wisdom, teachers and growth."},
             {"q": "Which planets are always exactly opposite each other?", "options": ["Sun and Moon", "Venus and Mars", "Rahu and Ketu", "Jupiter and Saturn"], "answer": 2, "explain": "Rahu and Ketu are 180 degrees apart by definition."},
@@ -113,7 +113,7 @@ LESSONS = [
         "sections": [
             {
                 "heading": "Houses are areas of life",
-                "text": "Signs describe how; houses describe where in life. The twelve houses (bhavas) cover areas such as self, wealth, siblings, home, children, work, partnership, transformation, fortune, career, gains and letting go.\n\nIn the whole-sign system used by default in this app, the sign of your Lagna is the 1st house, the next sign is the 2nd, and so on around the circle.",
+                "text": "Signs describe how. Houses describe where in life. The twelve houses (bhavas) cover areas such as self, wealth, siblings, home, children, work, partnership, transformation, fortune, career, gains and letting go.\n\nIn the whole-sign system used by default in this app, the sign of your Lagna is the 1st house, the next sign is the 2nd, and so on around the circle.",
             },
             {
                 "heading": "A quick tour",
@@ -136,14 +136,14 @@ LESSONS = [
             {"text": "Your 1st house is {h1_sign}. Planets in your 1st house: {h1_occupants}.", "highlight": ["house:1", "lagna"]},
             {"text": "Your kendras hold {h1_sign} (1st), {h4_sign} (4th), {h7_sign} (7th) and {h10_sign} (10th). Planets in the 10th house: {h10_occupants}.", "highlight": ["kendras"]},
             {"text": "Your trikonas are {h1_sign} (1st), {h5_sign} (5th) and {h9_sign} (9th). Planets in the 5th: {h5_occupants}. Planets in the 9th: {h9_occupants}.", "highlight": ["trikonas"]},
-            {"text": "Your dusthanas are {h6_sign} (6th), {h8_sign} (8th) and {h12_sign} (12th). Occupants are 6th: {h6_occupants}; 8th: {h8_occupants}; 12th: {h12_occupants}. Remember these are read with nuance, not alarm.", "highlight": ["dusthanas"]},
+            {"text": "Your dusthanas are {h6_sign} (6th), {h8_sign} (8th) and {h12_sign} (12th). Occupants of the 6th: {h6_occupants}. Of the 8th: {h8_occupants}. Of the 12th: {h12_occupants}. Remember these are read with nuance, not alarm.", "highlight": ["dusthanas"]},
             {"text": "Your 7th house, the house of partnership, is {h7_sign}. Planets there: {h7_occupants}.", "highlight": ["house:7"]},
         ],
         "quiz": [
             {"q": "Which houses are the kendras?", "options": ["1, 5, 9", "1, 4, 7, 10", "6, 8, 12", "3, 6, 10, 11"], "answer": 1, "explain": "Kendras are the angular houses 1, 4, 7 and 10."},
             {"q": "Which house is both a kendra and a trikona?", "options": ["1st", "5th", "9th", "10th"], "answer": 0, "explain": "The 1st house belongs to both groups."},
             {"q": "Which house is traditionally linked with career and status?", "options": ["4th", "7th", "10th", "12th"], "answer": 2, "explain": "The 10th house (karma bhava) represents career, actions and public standing."},
-            {"q": "Upachaya houses are those that:", "options": ["Never change", "Improve with time and effort", "Show only losses", "Are always empty"], "answer": 1, "explain": "Upachaya means increasing; houses 3, 6, 10 and 11 are said to grow over time."},
+            {"q": "Upachaya houses are those that:", "options": ["Never change", "Improve with time and effort", "Show only losses", "Are always empty"], "answer": 1, "explain": "Upachaya means increasing. Houses 3, 6, 10 and 11 are said to grow over time."},
         ],
         "chart_quiz": [
             {"q": "In your chart, which sign occupies the 7th house?", "answer_key": "h7_sign", "options_from": "signs", "explain": "Count 7 signs from your Lagna ({lagna_sign}), including the Lagna itself as the first: you arrive at {h7_sign}."},
@@ -233,7 +233,7 @@ LESSONS = [
             {"text": "Your Lagna is {lagna_sign} at {lagna_degree}, in {lagna_nakshatra} nakshatra.", "highlight": ["lagna", "house:1"]},
             {"text": "Your Lagna lord is {lagna_lord}, placed in house {lagna_lord_house} ({lagna_lord_sign}). Its dignity there: {lagna_lord_dignity}.", "highlight": ["lord:1"]},
             {"text": "Planets in your 1st house: {h1_occupants}. These traditionally colour your temperament directly.", "highlight": ["house:1"]},
-            {"text": "Your birth time accuracy is recorded as {birth_time_accuracy}. Check whether your Lagna degree {lagna_degree} is close to the start or end of {lagna_sign}; if it is, the rising sign may be uncertain.", "highlight": ["lagna"]},
+            {"text": "Your birth time accuracy is recorded as {birth_time_accuracy}. Check whether your Lagna degree {lagna_degree} is close to the start or end of {lagna_sign}. If it is, the rising sign may be uncertain.", "highlight": ["lagna"]},
         ],
         "quiz": [
             {"q": "Roughly how often does the rising sign change?", "options": ["Every 2 hours on average", "Every day", "Every month", "Every 10 minutes"], "answer": 0, "explain": "Twelve signs rise in about 24 hours, so about two hours each on average, varying by sign and latitude."},
@@ -274,7 +274,7 @@ LESSONS = [
         ],
         "worked_example": {
             "title": "Tracing lords in a hypothetical Aries Lagna",
-            "text": "Take a hypothetical Aries Lagna chart.\n\nStep 1: Mars rules Aries (1st) and Scorpio (8th). It is the Lagna lord, so it is treated as functionally supportive despite also ruling the 8th.\n\nStep 2: Capricorn is the 10th house, ruled by Saturn, which also rules Aquarius, the 11th.\n\nStep 3: Suppose Saturn sits in Leo, the 5th house. The 10th and 11th lord in a trikona is traditionally read as connecting career and gains with intelligence, learning or creative work.\n\nStep 4: Jupiter rules Sagittarius (9th) and Pisces (12th). As 9th lord it is a key functional benefic for Aries Lagna.\n\nEach step is a starting point; dignity and aspects would refine all of these.",
+            "text": "Take a hypothetical Aries Lagna chart.\n\nStep 1: Mars rules Aries (1st) and Scorpio (8th). It is the Lagna lord, so it is treated as functionally supportive despite also ruling the 8th.\n\nStep 2: Capricorn is the 10th house, ruled by Saturn, which also rules Aquarius, the 11th.\n\nStep 3: Suppose Saturn sits in Leo, the 5th house. The 10th and 11th lord in a trikona is traditionally read as connecting career and gains with intelligence, learning or creative work.\n\nStep 4: Jupiter rules Sagittarius (9th) and Pisces (12th). As 9th lord it is a key functional benefic for Aries Lagna.\n\nEach step is a starting point, and dignity and aspects would refine all of these.",
         },
         "chart_steps": [
             {"text": "Your 1st lord is {h1_lord}, placed in house {h1_lord_house} ({h1_lord_sign}).", "highlight": ["lord:1", "house:1"]},
@@ -314,7 +314,7 @@ LESSONS = [
             },
             {
                 "heading": "Rahu and Ketu: conventions differ",
-                "text": "There is no single agreed rule for the nodes. Many modern Parashari practitioners give Rahu and Ketu Jupiter-like aspects on the 5th, 7th and 9th; some give them only the 7th; others give them no aspects at all.\n\nThis app shows the convention selected in settings. When an interpretation depends on a nodal aspect, treat it as less certain.",
+                "text": "There is no single agreed rule for the nodes. Many modern Parashari practitioners give Rahu and Ketu Jupiter-like aspects on the 5th, 7th and 9th. Some give them only the 7th, and others give them no aspects at all.\n\nThis app shows the convention selected in settings. When an interpretation depends on a nodal aspect, treat it as less certain.",
             },
             {
                 "heading": "Benefic and malefic aspects",
@@ -335,7 +335,7 @@ LESSONS = [
         "quiz": [
             {"q": "Which aspect do all planets share?", "options": ["5th", "7th", "9th", "3rd"], "answer": 1, "explain": "Every planet aspects the 7th house from itself."},
             {"q": "Which planet has special aspects on the 4th and 8th?", "options": ["Jupiter", "Saturn", "Mars", "Venus"], "answer": 2, "explain": "Mars aspects the 4th, 7th and 8th houses from itself."},
-            {"q": "Saturn in the 1st house aspects which houses?", "options": ["3, 7, 10", "5, 7, 9", "4, 7, 8", "2, 6, 12"], "answer": 0, "explain": "Saturn aspects the 3rd, 7th and 10th from itself; from the 1st house those are houses 3, 7 and 10."},
+            {"q": "Saturn in the 1st house aspects which houses?", "options": ["3, 7, 10", "5, 7, 9", "4, 7, 8", "2, 6, 12"], "answer": 0, "explain": "Saturn aspects the 3rd, 7th and 10th from itself. From the 1st house those are houses 3, 7 and 10."},
             {"q": "What is the status of Rahu and Ketu aspects?", "options": ["Universally the same as Mars", "Conventions differ between schools", "They aspect every house", "Only Ketu aspects"], "answer": 1, "explain": "Schools variously give the nodes 5th, 7th and 9th aspects, only the 7th, or none."},
         ],
         "chart_quiz": [
@@ -354,7 +354,7 @@ LESSONS = [
         "sections": [
             {
                 "heading": "How comfortable is a planet?",
-                "text": "Dignity describes how comfortable a planet is in the sign it occupies. A well-dignified planet is traditionally said to express its significations more freely; a poorly dignified one may need more effort.\n\nFrom strongest to weakest, a common Parashari ranking is: exaltation, moolatrikona, own sign, great friend's sign, friend's sign, neutral sign, enemy's sign, great enemy's sign, debilitation.",
+                "text": "Dignity describes how comfortable a planet is in the sign it occupies. A well-dignified planet is traditionally said to express its significations more freely, while a poorly dignified one may need more effort.\n\nFrom strongest to weakest, a common Parashari ranking is: exaltation, moolatrikona, own sign, great friend's sign, friend's sign, neutral sign, enemy's sign, great enemy's sign, debilitation.",
             },
             {
                 "heading": "Exaltation and debilitation",
@@ -366,12 +366,12 @@ LESSONS = [
             },
             {
                 "heading": "Friendship between planets",
-                "text": "Planets have natural friendships. For example, the Sun's friends are the Moon, Mars and Jupiter; Saturn's friends are Mercury and Venus. A planet in a friend's sign is more at ease than in an enemy's.\n\nParashari texts also define temporary friendship from placements in each chart, and combine the two into a five-fold compound relationship. Software varies in which version it uses for dignity labels.",
+                "text": "Planets have natural friendships. For example, the Sun's friends are the Moon, Mars and Jupiter, and Saturn's friends are Mercury and Venus. A planet in a friend's sign is more at ease than in an enemy's.\n\nParashari texts also define temporary friendship from placements in each chart, and combine the two into a five-fold compound relationship. Software varies in which version it uses for dignity labels.",
             },
         ],
         "worked_example": {
             "title": "Assessing dignity in a hypothetical chart",
-            "text": "Consider a hypothetical chart with Jupiter in Capricorn and Saturn in Cancer.\n\nStep 1: Jupiter is debilitated in Capricorn.\n\nStep 2: Check one common cancellation condition: Saturn rules Capricorn. Is Saturn in a kendra from the Lagna or the Moon? Suppose this chart has a Libra Lagna, so Cancer is the 10th house. Saturn in the 10th is in a kendra.\n\nStep 3: Many texts would describe this as neecha bhanga for Jupiter, suggesting Jupiter's themes may develop strength after early effort.\n\nStep 4: Saturn itself is in Cancer, the Moon's sign; the Moon is a natural enemy of Saturn, so Saturn is in an enemy's sign. Weigh this with Saturn's role as yogakaraka for Libra Lagna before concluding anything.",
+            "text": "Consider a hypothetical chart with Jupiter in Capricorn and Saturn in Cancer.\n\nStep 1: Jupiter is debilitated in Capricorn.\n\nStep 2: Check one common cancellation condition: Saturn rules Capricorn. Is Saturn in a kendra from the Lagna or the Moon? Suppose this chart has a Libra Lagna, so Cancer is the 10th house. Saturn in the 10th is in a kendra.\n\nStep 3: Many texts would describe this as neecha bhanga for Jupiter, suggesting Jupiter's themes may develop strength after early effort.\n\nStep 4: Saturn itself is in Cancer, the Moon's sign. The Moon is a natural enemy of Saturn, so Saturn is in an enemy's sign. Weigh this with Saturn's role as yogakaraka for Libra Lagna before concluding anything.",
         },
         "chart_steps": [
             {"text": "Your Sun's dignity is {sun_dignity} and your Moon's dignity is {moon_dignity}.", "highlight": ["sun", "moon"]},
@@ -466,13 +466,13 @@ LESSONS = [
         ],
         "worked_example": {
             "title": "Spotting yogas in a hypothetical chart",
-            "text": "Take a hypothetical Cancer Lagna chart with the Moon in Scorpio, Jupiter in Aquarius and Mars in Aries.\n\nStep 1, Gajakesari: count from the Moon in Scorpio to Jupiter in Aquarius: Scorpio 1, Sagittarius 2, Capricorn 3, Aquarius 4. Jupiter is 4th from the Moon, a kendra, so Gajakesari is present. The Moon is debilitated in Scorpio, so many authors would treat the yoga as modest.\n\nStep 2, Mahapurusha: Mars in Aries is in its own sign. From Cancer Lagna, Aries is the 10th house, a kendra, so Ruchaka yoga forms.\n\nStep 3, Raja yoga: for Cancer Lagna Mars rules the 5th (Scorpio) and 10th (Aries), making it a yogakaraka; on its own in the 10th, it already links a trikona and a kendra.\n\nStep 4: Next, check when Mars and Jupiter dashas run, since that is when these yogas are traditionally said to show.",
+            "text": "Take a hypothetical Cancer Lagna chart with the Moon in Scorpio, Jupiter in Aquarius and Mars in Aries.\n\nStep 1, Gajakesari: count from the Moon in Scorpio to Jupiter in Aquarius: Scorpio 1, Sagittarius 2, Capricorn 3, Aquarius 4. Jupiter is 4th from the Moon, a kendra, so Gajakesari is present. The Moon is debilitated in Scorpio, so many authors would treat the yoga as modest.\n\nStep 2, Mahapurusha: Mars in Aries is in its own sign. From Cancer Lagna, Aries is the 10th house, a kendra, so Ruchaka yoga forms.\n\nStep 3, Raja yoga: for Cancer Lagna Mars rules the 5th (Scorpio) and 10th (Aries), making it a yogakaraka. On its own in the 10th, it already links a trikona and a kendra.\n\nStep 4: Next, check when Mars and Jupiter dashas run, since that is when these yogas are traditionally said to show.",
         },
         "chart_steps": [
             {"text": "Yogas detected in your chart by this app: {yogas_present}. Treat each as a starting point to examine, not a conclusion.", "highlight": ["d1"]},
             {"text": "Gajakesari check: your Moon is in {moon_sign} (house {moon_house}) and your Jupiter is in {jupiter_sign} (house {jupiter_house}). Count from the Moon's sign to Jupiter's sign: a count of 1, 4, 7 or 10 forms the yoga.", "highlight": ["moon", "planet:Jupiter"]},
             {"text": "Mahapurusha check, kendras first: Mars {mars_sign} (house {mars_house}), Mercury {mercury_sign} (house {mercury_house}), Jupiter {jupiter_sign} (house {jupiter_house}), Venus {venus_sign} (house {venus_house}), Saturn {saturn_sign} (house {saturn_house}). Look for one in its own or exaltation sign in house 1, 4, 7 or 10.", "highlight": ["kendras"]},
-            {"text": "Raja yoga building blocks: kendra lords are {h4_lord} (4th), {h7_lord} (7th) and {h10_lord} (10th); trikona lords are {h5_lord} (5th) and {h9_lord} (9th); your Lagna lord {h1_lord} counts as both. Look for these lords together, exchanging signs or aspecting each other.", "highlight": ["kendras", "trikonas", "lord:5", "lord:9", "lord:10"]},
+            {"text": "Raja yoga building blocks: kendra lords are {h4_lord} (4th), {h7_lord} (7th) and {h10_lord} (10th). Trikona lords are {h5_lord} (5th) and {h9_lord} (9th), and your Lagna lord {h1_lord} counts as both. Look for these lords together, exchanging signs or aspecting each other.", "highlight": ["kendras", "trikonas", "lord:5", "lord:9", "lord:10"]},
         ],
         "quiz": [
             {"q": "Gajakesari yoga is classically formed by Jupiter in a kendra from:", "options": ["The Sun", "The Moon", "Saturn", "Rahu"], "answer": 1, "explain": "It is counted from the Moon."},
@@ -525,8 +525,8 @@ LESSONS = [
         "quiz": [
             {"q": "How wide is each navamsa division?", "options": ["30°", "13°20′", "3°20′", "10°"], "answer": 2, "explain": "30 degrees divided by 9 gives 3 degrees 20 minutes."},
             {"q": "Vargottama means a planet is:", "options": ["Exalted", "In the same sign in D1 and D9", "Combust", "In a kendra"], "answer": 1, "explain": "Vargottama is the same sign in the rashi chart and the navamsa."},
-            {"q": "Which navamsa of a fixed sign is vargottama?", "options": ["First", "Middle (5th)", "Last", "None"], "answer": 1, "explain": "Movable signs: first; fixed signs: middle; dual signs: last."},
-            {"q": "Which chart remains the foundation of analysis?", "options": ["D9", "D60", "D1", "D10"], "answer": 2, "explain": "The rashi chart (D1) is primary; vargas refine it."},
+            {"q": "Which navamsa of a fixed sign is vargottama?", "options": ["First", "Middle (5th)", "Last", "None"], "answer": 1, "explain": "Movable signs: first. Fixed signs: middle. Dual signs: last."},
+            {"q": "Which chart remains the foundation of analysis?", "options": ["D9", "D60", "D1", "D10"], "answer": 2, "explain": "The rashi chart (D1) is primary, and vargas refine it."},
         ],
         "chart_quiz": [
             {"q": "Which sign is your navamsa (D9) Lagna?", "answer_key": "d9_lagna_sign", "options_from": "signs", "explain": "Your D9 Lagna is {d9_lagna_sign}, while your D1 Lagna is {lagna_sign}."},
@@ -657,7 +657,7 @@ LESSONS = [
             },
             {
                 "heading": "Other Saturn transits",
-                "text": "Saturn in the 8th from the Moon is called Ashtama Shani, and Saturn in the 4th, 7th or 10th from the Moon is called Kantaka Shani; conventions differ on whether the 1st is included and whether to count from the Lagna as well. Both are traditionally read as times for care, patience and planning.\n\nIf you wish to engage with such periods culturally, traditional practices are simple: steady routines, service to others and quiet reflection. These are optional and carry no promised outcome.",
+                "text": "Saturn in the 8th from the Moon is called Ashtama Shani, and Saturn in the 4th, 7th or 10th from the Moon is called Kantaka Shani. Conventions differ on whether the 1st is included and whether to count from the Lagna as well. Both are traditionally read as times for care, patience and planning.\n\nIf you wish to engage with such periods culturally, traditional practices are simple: steady routines, service to others and quiet reflection. These are optional and carry no promised outcome.",
             },
             {
                 "heading": "Transits trigger, natal charts promise",
@@ -679,7 +679,7 @@ LESSONS = [
             {"q": "Sade Sati is Saturn's transit through which signs from the natal Moon?", "options": ["4th, 7th, 10th", "12th, 1st, 2nd", "6th, 8th, 12th", "5th, 9th, 1st"], "answer": 1, "explain": "Sade Sati covers the sign before the Moon, the Moon's sign and the sign after it."},
             {"q": "About how long does Saturn spend in one sign?", "options": ["1 month", "1 year", "2.5 years", "7 years"], "answer": 2, "explain": "Saturn takes about 29.5 years to circle the zodiac, so about 2.5 years per sign."},
             {"q": "According to a common Parashari principle, transits mainly:", "options": ["Override the natal chart", "Trigger what the natal chart and dasha indicate", "Only matter for the Sun", "Are irrelevant"], "answer": 1, "explain": "Transits are generally seen as timing triggers for natal and dasha indications."},
-            {"q": "Which statement about Sade Sati is most balanced?", "options": ["It is always harmful", "Its effects vary with Saturn's natal role, dasha and other factors", "It happens once in a lifetime", "It only affects Aries Moons"], "answer": 1, "explain": "Experiences vary widely; it is read in context, not as a fixed outcome."},
+            {"q": "Which statement about Sade Sati is most balanced?", "options": ["It is always harmful", "Its effects vary with Saturn's natal role, dasha and other factors", "It happens once in a lifetime", "It only affects Aries Moons"], "answer": 1, "explain": "Experiences vary widely, so it is read in context, not as a fixed outcome."},
         ],
         "chart_quiz": [
             {"q": "Counting from your natal Moon, which house is Saturn transiting now?", "answer_key": "t_saturn_house_from_moon", "options_from": "houses", "explain": "Saturn in {t_saturn_sign} is house {t_saturn_house_from_moon} counted from your Moon in {moon_sign}."},
@@ -702,11 +702,11 @@ LESSONS = [
             },
             {
                 "heading": "Tithi and paksha",
-                "text": "A tithi is completed each time the Moon gains 12 degrees on the Sun, giving 30 tithis per lunar month. The first 15 make up the bright half (Shukla paksha), ending at the full Moon; the next 15 the dark half (Krishna paksha), ending at the new Moon.\n\nTithis vary in length because the Moon's speed varies.",
+                "text": "A tithi is completed each time the Moon gains 12 degrees on the Sun, giving 30 tithis per lunar month. The first 15 make up the bright half (Shukla paksha), ending at the full Moon. The next 15 form the dark half (Krishna paksha), ending at the new Moon.\n\nTithis vary in length because the Moon's speed varies.",
             },
             {
                 "heading": "Vara and nakshatra",
-                "text": "Each weekday is ruled by a planet: Sunday the Sun, Monday the Moon, Tuesday Mars, Wednesday Mercury, Thursday Jupiter, Friday Venus and Saturday Saturn. Traditionally the day begins at local sunrise, so a birth before sunrise belongs to the previous vara; software conventions differ.\n\nThe birth nakshatra is simply the Moon's nakshatra at birth.",
+                "text": "Each weekday is ruled by a planet: Sunday the Sun, Monday the Moon, Tuesday Mars, Wednesday Mercury, Thursday Jupiter, Friday Venus and Saturday Saturn. Traditionally the day begins at local sunrise, so a birth before sunrise belongs to the previous vara, though software conventions differ.\n\nThe birth nakshatra is simply the Moon's nakshatra at birth.",
             },
             {
                 "heading": "Yoga and karana",
@@ -766,13 +766,13 @@ LESSONS = [
         },
         "chart_steps": [
             {"text": "Choose career as your theme. Your 10th house is {h10_sign}, with occupants: {h10_occupants}. Your 10th lord {h10_lord} is in house {h10_lord_house} ({h10_lord_sign}).", "highlight": ["house:10", "lord:10"]},
-            {"text": "Check the dasha layer: your mahadasha lord {md_lord} rules house(s) {md_lord_owns} and sits in house {md_lord_house}; your antardasha lord {ad_lord} rules house(s) {ad_lord_owns} and sits in house {ad_lord_house}. Is either connected to the 10th house or its lord?", "highlight": ["dasha", "lord:10"]},
+            {"text": "Check the dasha layer: your mahadasha lord {md_lord} rules house(s) {md_lord_owns} and sits in house {md_lord_house}, and your antardasha lord {ad_lord} rules house(s) {ad_lord_owns} and sits in house {ad_lord_house}. Is either connected to the 10th house or its lord?", "highlight": ["dasha", "lord:10"]},
             {"text": "Check the transit layer: Saturn is in house {t_saturn_house_from_lagna} and Jupiter in house {t_jupiter_house_from_lagna} from your Lagna as of {transit_date}.", "highlight": ["transit"]},
-            {"text": "Check supporting charts: your D9 Lagna is {d9_lagna_sign}; vargottama planets are {vargottama_planets}. Also note your Moon chart starts from {moon_sign}.", "highlight": ["d9", "moon-chart"]},
+            {"text": "Check supporting charts: your D9 Lagna is {d9_lagna_sign}, and your vargottama planets are {vargottama_planets}. Also note your Moon chart starts from {moon_sign}.", "highlight": ["d9", "moon-chart"]},
             {"text": "Check yogas: {yogas_present}. Now list which factors support the theme and which complicate it, and look for repetition.", "highlight": ["d1"]},
         ],
         "quiz": [
-            {"q": "In the three-layer approach, what comes first?", "options": ["Transit timing", "Dasha activation", "Natal promise", "Panchanga"], "answer": 2, "explain": "The natal chart shows what is promised; dashas and transits time it."},
+            {"q": "In the three-layer approach, what comes first?", "options": ["Transit timing", "Dasha activation", "Natal promise", "Panchanga"], "answer": 2, "explain": "The natal chart shows what is promised, and dashas and transits time it."},
             {"q": "An indication is generally considered more reliable when:", "options": ["It appears once, strongly", "It repeats through several independent factors", "It comes from a transit alone", "It involves Rahu"], "answer": 1, "explain": "Repetition across independent factors is a classic guide to reliability."},
             {"q": "How should a single challenging placement be treated?", "options": ["As a final verdict", "As a prompt to look deeper in context", "As irrelevant", "As a reason for alarm"], "answer": 1, "explain": "No single factor should determine a reading."},
         ],

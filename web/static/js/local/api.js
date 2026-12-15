@@ -189,8 +189,8 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     const [rows, sade, tp] = transit_rows(c, when);
     return { date: fmtDate(when), rows, sade_sati: sade,
       bodies: Object.fromEntries(Object.entries(tp).map(([p, v]) => [p, v.sign])),
-      method: "Sidereal positions at 12:00 UTC on the selected date (current time if no date); " +
-        "classical gochara table counted from the natal Moon; vedha not applied." };
+      method: "Sidereal positions at 12:00 UTC on the selected date (current time if no date). " +
+        "Classical gochara table counted from the natal Moon. Vedha is not applied." };
   }
   if (sub === "interpret") {
     const theme = args.has("theme") ? args.get("theme") : "personality";
@@ -209,7 +209,7 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     if (theme !== null && !Object.hasOwn(rules.THEMES, theme)) throw badInput("Unknown theme");
     const ref = default_ref(c, args);
     return { rows: rules.timeline(c, ref, when, months, theme, args.get("pd") === "1"), ref,
-      note: "Dates are calculated; theme tags are traditional associations, not forecasts of events." };
+      note: "Dates are calculated. Theme tags are traditional associations, not forecasts of events." };
   }
   if (sub === "life") {
     const p = await profile_or_404(ctx, pid);

@@ -3,7 +3,7 @@
 Default mode is a deterministic, rule-based tutor that only uses the selected
 profile's calculated chart and the curated knowledge base. Nothing leaves the
 machine. An optional LLM provider can rephrase the grounded answer (see
-ai_provider.py) — only when the user enables it.
+ai_provider.py), only when the user enables it.
 """
 from __future__ import annotations
 
@@ -41,12 +41,12 @@ def _planet_block(chart, p, mode):
     facts = [f"{p} is at {P['deg_fmt']} {P['sign_name']}, in the {ordinal(P['house'])} house, nakshatra "
              f"{P['nakshatra']} pada {P['pada']} (lord {P['nak_lord']}).",
              f"Dignity: {P['dignity']['label']}" + (f" (compound: {P['dignity']['compound']})" if P['dignity'].get('compound') else "") + ".",
-             f"Rules house(s): {', '.join(map(str, P['owns_houses'])) or 'none (nodes do not own signs in this convention)'}; "
-             f"aspects house(s): {', '.join(map(str, P['aspects_houses'])) or 'none'}.",
+             f"Rules house(s): {', '.join(map(str, P['owns_houses'])) or 'none (nodes do not own signs in this convention)'}. "
+             f"Aspects house(s): {', '.join(map(str, P['aspects_houses'])) or 'none'}.",
              "Retrograde." if P["retro"] and p not in ("Rahu", "Ketu") else "",
              f"Combust ({P['combustion']['distance']}° from the Sun)." if P["combustion"] and P["combustion"]["combust"] else "",
-             f"Navamsa sign: {P['d9_sign_name']}" + (" — vargottama." if P["vargottama"] else ".")]
-    return [_block(f"Your {p} — calculated facts", facts, "facts", [f"planet:{p}"]),
+             f"Navamsa sign: {P['d9_sign_name']}" + (", vargottama." if P["vargottama"] else ".")]
+    return [_block(f"Your {p}: calculated facts", facts, "facts", [f"planet:{p}"]),
             _block(f"What {p} signifies (knowledge base)", [info["beginner"] if mode == "beginner" else info["advanced"],
                                                             "Significations: " + ", ".join(info["karakas"][:8]) + "."], "kb")]
 
@@ -57,8 +57,8 @@ def _house_block(chart, h, mode):
     facts = [f"The {ordinal(h)} house is {H['sign_name']}, ruled by {H['lord']}, who sits in the {ordinal(H['lord_house'])} "
              f"house ({H['lord_sign']}).",
              f"Occupants: {', '.join(H['occupants']) or 'none'}. Aspected by: {', '.join(H['aspected_by']) or 'none'}."]
-    return [_block(f"Your {ordinal(h)} house — calculated facts", facts, "facts", [f"house:{h}", f"lord:{h}"]),
-            _block(f"{ordinal(h)} house ({info['sanskrit']}) — knowledge base",
+    return [_block(f"Your {ordinal(h)} house: calculated facts", facts, "facts", [f"house:{h}", f"lord:{h}"]),
+            _block(f"{ordinal(h)} house ({info['sanskrit']}): knowledge base",
                    [info["beginner"] if mode == "beginner" else info["advanced"],
                     "Groups: " + ", ".join(info["groups"]) + ". Significations: " + ", ".join(info["significations"]) + "."], "kb")]
 
@@ -66,7 +66,7 @@ def _house_block(chart, h, mode):
 def _theme_blocks(chart, theme_id, ref, when, mode, sens):
     r = interpret(chart, theme_id, ref, when, sens)
     keep = r["natal"] if mode == "advanced" else [f for f in r["natal"] if f["polarity"] != "neutral"][:6]
-    lines = [f"[{f['kind']} · {f['polarity']}] {f['text']}" + (f" — {f['basis']}" if mode == "advanced" and f["basis"] else "")
+    lines = [f"[{f['kind']} · {f['polarity']}] {f['text']}" + (f" ({f['basis']})" if mode == "advanced" and f["basis"] else "")
              for f in keep]
     hl = sorted({t for f in keep for t in f["highlight"]})
     blocks = [_block(f"{r['title']}: natal factors", lines, "rules", hl),
@@ -100,17 +100,17 @@ def answer(question: str, chart: dict, mode: str, ref: str, when: dt.datetime, t
     if re.search(r"navamsa|\bd ?9\b", q):
         P = {x["name"]: x for x in chart["planets"]}
         lines = [f"Navamsa ascendant: {chart['lagna']['d9_sign_name']}" + ("" if chart["lagna"]["reliable"] else
-                 " — not valid because the birth time is unknown") + "."]
+                 ", not valid because the birth time is unknown") + "."]
         lines += [f"{p}: {P[p]['sign_name']} in D1 → {P[p]['d9_sign_name']} in D9" + (" (vargottama)" if P[p]["vargottama"] else "")
                   for p in PLANETS]
-        blocks.append(_block("Your Navamsa (D9) — calculated", lines, "facts", ["d9"]))
+        blocks.append(_block("Your Navamsa (D9): calculated", lines, "facts", ["d9"]))
         g = kb.glossary().get("navamsa", {})
         blocks.append(_block("What the Navamsa is", [
             "Beginner view: the Navamsa zooms into each sign by splitting it into nine parts. It is traditionally used to "
             "see the inner strength of planets and is especially studied for partnership and dharma." if mode == "beginner"
             else g.get("long", ""),
             "Vargottama planets (same sign in D1 and D9) are traditionally considered steady.",
-            "Tip: compare a planet's D1 dignity with its D9 sign — strength in both is read as more dependable."], "kb"))
+            "Tip: compare a planet's D1 dignity with its D9 sign. Strength in both is read as more dependable."], "kb"))
         used.append("navamsa")
     for tid, pat in theme_words.items():
         if re.search(pat, q) and not asked_next:
@@ -124,10 +124,10 @@ def answer(question: str, chart: dict, mode: str, ref: str, when: dt.datetime, t
         for lvl, label in (("md", "Mahadasha"), ("ad", "Antardasha"), ("pd", "Pratyantardasha")):
             if lvl in cur:
                 lord = cur[lvl]["lord"]
-                lines.append(f"{label}: {lord} ({cur[lvl]['start']} → {cur[lvl]['end']}); rules "
+                lines.append(f"{label}: {lord} ({cur[lvl]['start']} → {cur[lvl]['end']}), rules "
                              f"{', '.join(map(str, fr['owns'][lord])) or 'no houses'}, sits in the {ordinal(fr['house_of'][lord])} "
                              f"from the {fr['label']}.")
-        blocks.append(_block("Your current Vimshottari periods — calculated", lines, "facts", ["dasha"]))
+        blocks.append(_block("Your current Vimshottari periods: calculated", lines, "facts", ["dasha"]))
         if re.search(r"transit|gochar", q):
             md = cur.get("md", {}).get("lord")
             ad = cur.get("ad", {}).get("lord")
@@ -144,14 +144,14 @@ def answer(question: str, chart: dict, mode: str, ref: str, when: dt.datetime, t
                             inter.append(f"Transit {r['planet']} is in house {th}, which dasha lord {lord} rules.")
             inter = list(dict.fromkeys(inter)) or ["No slow transit is currently over the dasha lords or the houses they rule."]
             blocks.append(_block("How the dasha and transits interact", inter + [
-                "Traditional rule of thumb: the dasha shows which natal promises are active; transits over the dasha lord or "
+                "Traditional rule of thumb: the dasha shows which natal promises are active, and transits over the dasha lord or "
                 "its houses are read as timing triggers within that period."], "rules", ["dasha", "transit"]))
         used.append("vimshottari")
     elif re.search(r"transit|gochar|sade ?sati|saturn now|jupiter now", q):
-        lines = [f"{r['planet']} in {r['sign']} {r['deg']}° — {ordinal(r['house_from_moon'])} from Moon"
+        lines = [f"{r['planet']} in {r['sign']} {r['deg']}°, {ordinal(r['house_from_moon'])} from Moon"
                  + (f", {ordinal(r['house_from_lagna'])} from Lagna" if r["house_from_lagna"] else "")
                  + f" ({r['gochara']})" for r in transit_rows]
-        blocks.append(_block(f"Transits on {when:%Y-%m-%d} — calculated", lines, "facts", ["transit"]))
+        blocks.append(_block(f"Transits on {when:%Y-%m-%d}: calculated", lines, "facts", ["transit"]))
         used.append("gochara")
     if re.search(r"yoga", q):
         ys = [y for y in chart["yogas"] if y["present"]]
@@ -169,8 +169,8 @@ def answer(question: str, chart: dict, mode: str, ref: str, when: dt.datetime, t
         L = chart["lagna"]
         info = next(s for s in kb.data().SIGNS if s["name"] == L["sign_name"])
         blocks.append(_block("Your Lagna", [
-            f"{L['sign_name']} {L['deg_fmt']}, nakshatra {L['nakshatra']} pada {L['pada']}; Lagna lord {L['lord']}.",
-            "Not reliable — birth time unknown." if not L["reliable"] else "",
+            f"{L['sign_name']} {L['deg_fmt']}, nakshatra {L['nakshatra']} pada {L['pada']}, Lagna lord {L['lord']}.",
+            "Not reliable: birth time unknown." if not L["reliable"] else "",
             info["beginner"] if mode == "beginner" else info["advanced"]], "facts", ["lagna", "lord:1"]))
     if asked_next:
         blocks.append(_block("Suggested next steps", [f"Lesson: {l['title']} ({l['level']})" for l in next_lessons[:3]] + [

@@ -18,11 +18,11 @@ export const THEMES = {
     yoga_categories: ["Raja yoga", "Pancha Mahapurusha"], varga: "D10" },
   relationships: { title: "Relationships & partnership", houses: [7], karakas: ["Venus"], yoga_categories: [], varga: "D9",
     convention: "Some traditions also use Jupiter as a significator of the husband in " +
-      "a woman's chart; this app uses Venus for everyone unless you add that " +
+      "a woman's chart. This app uses Venus for everyone unless you add that " +
       "convention in your own study." },
   finances: { title: "Finances & resources", houses: [2, 11], karakas: ["Jupiter"], varga: "D2",
-    varga_note: "Parashari Hora (D2) only places planets in Leo (Sun's hora) or Cancer (Moon's hora); " +
-      "it is read for the overall flavour of resources, not house by house.",
+    varga_note: "Parashari Hora (D2) only places planets in Leo (Sun's hora) or Cancer (Moon's hora). " +
+      "It is read for the overall flavour of resources, not house by house.",
     yoga_categories: ["Dhana yoga"] },
   growth: { title: "Personal & spiritual growth", houses: [9, 12], karakas: ["Jupiter", "Ketu"], varga: "D20",
     yoga_categories: ["Viparita"] },
@@ -67,7 +67,7 @@ function _dignity_rule(p, pl, role, hl) {
       "A planet in exaltation, moolatrikona or its own sign is traditionally considered strong.", hl, PARASHARI);
   if (d === "debilitated")
     return _f("rule", "challenging", `${role} ${p} is debilitated in ${pl.sign_name}.`,
-      "A debilitated planet is traditionally considered weak; check Neecha Bhanga conditions.", hl, PARASHARI);
+      "A debilitated planet is traditionally considered weak. Check Neecha Bhanga conditions.", hl, PARASHARI);
   if (compound === "great enemy" || compound === "enemy")
     return _f("rule", "challenging", `${role} ${p} is in the sign of a ${compound} (${pl.sign_name}).`,
       "Placement in an inimical sign (compound relationship) is traditionally considered uncomfortable.",
@@ -98,8 +98,8 @@ export function house_factors(fr, h, yogas) {
   } else if (DUSTHANAS.includes(lh)) {
     if (DUSTHANAS.includes(h)) {
       out.push(_f("rule", "mixed", `The ${ordinal(h)} lord (a dusthana lord) is itself in a dusthana (${ordinal(lh)}).`,
-        "Viparita principle: a dusthana lord in a dusthana can reduce that house's difficulties; " +
-        "authors differ on the conditions.", [`lord:${h}`], "Viparita Raja yoga (B. V. Raman)"));
+        "Viparita principle: a dusthana lord in a dusthana can reduce that house's difficulties, " +
+        "though authors differ on the conditions.", [`lord:${h}`], "Viparita Raja yoga (B. V. Raman)"));
     } else {
       out.push(_f("rule", "challenging", `The ${ordinal(h)} lord is in a dusthana (${ordinal(lh)}).`,
         "Lords in the 6th, 8th or 12th are traditionally said to make their house's matters work " +
@@ -156,7 +156,7 @@ export function house_factors(fr, h, yogas) {
   if (mal.length)
     out.push(_f("rule", UPACHAYAS.includes(h) ? "supportive" : "challenging",
       `${mal.join(" and ")} aspect${plural(mal)} the ${ordinal(h)}.`,
-      "Aspects of Saturn and Mars add discipline or pressure; in upachaya houses this is often read as helpful.",
+      "Aspects of Saturn and Mars add discipline or pressure. In upachaya houses this is often read as helpful.",
       mal.map((p) => `aspects:${p}`), PARASHARI));
   return out;
 }
@@ -166,7 +166,7 @@ export function karaka_factors(fr, karakas) {
   for (const k of karakas) {
     const pl = fr.P[k];
     const h = fr.house_of[k];
-    out.push(_f("fact", "neutral", `Significator (karaka) ${k} — ${kb.planet_karakas(k).slice(0, 3).join(", ")} — is in ` +
+    out.push(_f("fact", "neutral", `Significator (karaka) ${k} (${kb.planet_karakas(k).slice(0, 3).join(", ")}) is in ` +
       `${pl.sign_name}, the ${ordinal(h)} house from the ${fr.label}.`, "Calculated.", [`planet:${k}`]));
     const r = _dignity_rule(k, pl, "Significator", [`planet:${k}`]);
     if (r) out.push(r);
@@ -216,7 +216,7 @@ export function varga_factors(chart, theme) {
   } else {
     const lord = SIGN_LORDS[vl];
     const lp = varga_place(chart, vk, lord);
-    out.push(_f("fact", "neutral", `${tag}: the ascendant is ${SIGNS[vl]} (lord ${lord}); ${lord} sits in ` +
+    out.push(_f("fact", "neutral", `${tag}: the ascendant is ${SIGNS[vl]} (lord ${lord}). ${lord} sits in ` +
       `${lp.sign_name}, the ${ordinal(lp.house)} of the ${vk}.`,
       `Calculated: ${info.method}`, [`varga:${vk}`, "vhouse:1", `vplanet:${lord}`]));
     for (const h of theme.houses) {
@@ -225,7 +225,7 @@ export function varga_factors(chart, theme) {
       const hp = varga_place(chart, vk, hl);
       const occ = PLANETS.filter((p) => v.bodies[p] === sg);
       out.push(_f("fact", "neutral", `${vk} house ${h} is ${SIGNS[sg]}, lord ${hl} (in the ${ordinal(hp.house)} of the ${vk})` +
-        (occ.length ? `; occupied by ${occ.join(", ")}.` : "; no occupants."),
+        (occ.length ? `, occupied by ${occ.join(", ")}.` : ", with no occupants."),
         "Calculated.", [`varga:${vk}`, `vhouse:${h}`, `vplanet:${hl}`, ...occ.map((o) => `vplanet:${o}`)]));
       if (SIX_EIGHT_TWELVE.includes(hp.house))
         out.push(_f("rule", "mixed", `In the ${vk}, the ${ordinal(h)} lord ${hl} falls in a dusthana (${ordinal(hp.house)}).`,
@@ -242,15 +242,15 @@ export function varga_factors(chart, theme) {
     const same = kp.sign === chart.charts.D1.bodies[k];
     out.push(_f("fact", "neutral", `Significator ${k} is in ${kp.sign_name} in the ${vk}` +
       (theme.varga_note ? "" : `, the ${ordinal(kp.house)} from the ${vk} ascendant`) +
-      (same ? " — same sign as in D1." : "."), "Calculated.", [`varga:${vk}`, `vplanet:${k}`]));
+      (same ? ", the same sign as in D1." : "."), "Calculated.", [`varga:${vk}`, `vplanet:${k}`]));
     if (kp.dignity === "exalted" || kp.dignity === "own sign")
       out.push(_f("rule", "supportive", `${k} is ${kp.dignity} in the ${vk}.`,
         "A significator dignified in the relevant varga is traditionally read as strengthening the theme.",
         [`varga:${vk}`, `vplanet:${k}`], VARGA_RULE));
     else if (kp.dignity === "debilitated")
       out.push(_f("rule", "challenging", `${k} is debilitated in the ${vk}.`,
-        "Traditionally read as this significator needing more effort to deliver in this area; " +
-        "check for cancellation factors in D1.", [`varga:${vk}`, `vplanet:${k}`], VARGA_RULE));
+        "Traditionally read as this significator needing more effort to deliver in this area. " +
+        "Check for cancellation factors in D1.", [`varga:${vk}`, `vplanet:${k}`], VARGA_RULE));
   }
   return out;
 }
@@ -277,7 +277,7 @@ export function dasha_factors(chart, fr, theme) {
         : vp.dignity === "debilitated" ? "challenging" : SIX_EIGHT_TWELVE.includes(vp.house) ? "mixed" : "neutral";
       out.push(_f("fact", vpol, `In the ${vk} (${chart.vargas[vk].name}), ${label.toLowerCase()} lord ${lord} is in ` +
         `${vp.sign_name}, the ${ordinal(vp.house)} house` + (vp.dignity ? `, ${vp.dignity}` : "") + ".",
-        "Calculated; kendra/trikona placement or dignity in the theme's varga is traditionally read as " +
+        "Calculated. Kendra/trikona placement or dignity in the theme's varga is traditionally read as " +
         "the period delivering more fully in this area.", [`varga:${vk}`, `vplanet:${lord}`], VARGA_RULE));
     }
     if (links.length || isKaraka || aspects.length) {
@@ -287,12 +287,12 @@ export function dasha_factors(chart, fr, theme) {
       if (isKaraka) why.push("is a significator of this theme");
       const pol = _lean([_dignity_rule(lord, fr.P[lord], "", [])].filter(Boolean))[0];
       out.push(_f("rule", pol === "mostly supportive" ? "supportive" : pol.startsWith("more") ? "challenging" : "mixed",
-        `This theme is activated during the ${label.toLowerCase()} because ${lord} ${why.join("; ")}.`,
+        `This theme is activated during the ${label.toLowerCase()} because ${lord} ${why.join(", and ")}.`,
         "A dasha lord is traditionally said to bring forward the houses it rules, occupies and aspects, " +
         "coloured by its own strength.", ["dasha"], "Vimshottari (BPHS)"));
     } else {
       out.push(_f("rule", "neutral", `${lord} has no direct link to this theme's houses or significators.`,
-        "Indirect links (nakshatra lord, conjunctions) may still matter; not evaluated here.", ["dasha"], "Vimshottari (BPHS)"));
+        "Indirect links (nakshatra lord, conjunctions) may still matter but are not evaluated here.", ["dasha"], "Vimshottari (BPHS)"));
     }
   }
   return out;
@@ -318,7 +318,7 @@ export function transit_factors(chart, fr, theme, when, tp = null) {
     if (touched.length) {
       const [pol, rule] = TRANSIT_NOTES[p];
       const how = touched.includes(h) ? "transits" : "aspects";
-      out.push(_f("fact", "neutral", `On ${fmtDate(when)}, ${p} is in ${SIGNS[s]} — the ${ordinal(h)} from your ${fr.label} — and ${how} ` +
+      out.push(_f("fact", "neutral", `On ${fmtDate(when)}, ${p} is in ${SIGNS[s]} (the ${ordinal(h)} from your ${fr.label}) and ${how} ` +
         `house(s) ${touched.join(", ")}.`, "Calculated: current sidereal positions.", ["transit"]));
       out.push(_f("rule", pol, `${p} in transit over/aspecting this theme's houses.`, rule, ["transit"], "Gochara"));
     }
@@ -349,7 +349,7 @@ export function interpret(chart, themeId, ref, when, sensitivity = null) {
 
   const sig = kb.house_significations(theme.houses[0]);
   const combined = [`Natal indications for ${theme.title.toLowerCase()} look ${lean} ` +
-    `(${s} supportive and ${c} challenging factors listed; counting factors is a teaching aid, not a probability).`];
+    `(${s} supportive and ${c} challenging factors listed, but counting factors is a teaching aid, not a probability).`];
   if (active) combined.push("The current dasha period links to this theme, so tradition would say these natal indications are " +
     `'switched on' now (${dlean}).`);
   else combined.push("The current dasha period has no direct link to this theme, so tradition would treat it as a " +
@@ -364,14 +364,14 @@ export function interpret(chart, themeId, ref, when, sensitivity = null) {
   const vk = theme.varga;
   if (vk && !theme.varga_note && truthy(cur.ad)) {
     const places = levels.map((k) => `${cur[k].lord} in the ${ordinal(varga_place(chart, vk, cur[k].lord).house)}`);
-    combined.push(`In the ${vk} (${chart.vargas[vk].name}) — the divisional chart for this theme — the period ` +
+    combined.push(`In the ${vk} (${chart.vargas[vk].name}), the divisional chart for this theme, the period ` +
       `lords sit as follows: ${places.join(", ")}.`);
   }
-  if (trans.length) combined.push(`Slow transits currently touch this theme's houses (${tlean}); transits are read as timing that ` +
+  if (trans.length) combined.push(`Slow transits currently touch this theme's houses (${tlean}). Transits are read as timing that ` +
     "operates within what the natal chart and dasha allow.");
   else combined.push("No slow transit (Jupiter, Saturn, Rahu, Ketu) is touching these houses at the moment.");
   const conflicts = natal.filter((f) => f.polarity === "challenging").map((f) => f.text);
-  if (s && c) combined.push("Supporting and challenging indications coexist — a typical traditional reading is that " +
+  if (s && c) combined.push("Supporting and challenging indications coexist. A typical traditional reading is that " +
     `${sig[0]} develops through effort around the challenging points listed below.`);
   const warnings = [];
   if (ref === "moon") warnings.push("Houses are counted from the Moon (Chandra lagna) because the birth time is unknown or the " +
@@ -380,11 +380,11 @@ export function interpret(chart, themeId, ref, when, sensitivity = null) {
     const lag = sensitivity.items.find((i) => i.key === "lagna");
     if (lag && !lag.stable && ref === "lagna")
       warnings.push("Your ascendant changes within the birth-time uncertainty window " +
-        `(${lag.values.join(" / ")}); house-based factors here may not apply.`);
+        `(${lag.values.join(" / ")}), so house-based factors here may not apply.`);
   }
   if (vk && chart.time.accuracy !== "exact")
     warnings.push(`The ${vk} ascendant changes roughly every ${pyFloatStr(chart.vargas[vk].lagna_part_minutes_approx)} minutes of ` +
-      "birth time; with an approximate or unknown time, the varga houses here may not apply.");
+      "birth time. With an approximate or unknown time, the varga houses here may not apply.");
   if (theme.missing) warnings.push(theme.missing);
   if (theme.convention) warnings.push(theme.convention);
   const sky = ["Jupiter", "Saturn", "Rahu", "Ketu", "Mars", "Sun"].map((p) => ({ planet: p, sign: SIGNS[tp[p].sign],
@@ -394,7 +394,7 @@ export function interpret(chart, themeId, ref, when, sensitivity = null) {
     varga: vk, varga_info: vk ? (chart.vargas[vk] ?? null) : null, varga_factors: vfac,
     period, sky, transit: trans, combined: { kind: "synthesis", text: combined, challenging_points: conflicts },
     warnings, as_of: fmtDate(when),
-    disclaimer: "Guidance for reflection, not prediction — your choices shape your path." };
+    disclaimer: "Guidance for reflection, not prediction. Your choices shape your path." };
 }
 
 // start = naive UTC ms
@@ -415,7 +415,7 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
     const themes = themeList.filter((t) => intersects(t.houses, houses) || t.karakas.includes(lord)).map((t) => t.title);
     const row = { type: kind, start: a0, end: a1, lord, title: `${chain} period`,
       basis: `${lord} rules ${fr.owns[lord].join(", ") || "no houses"} and sits in the ` +
-        `${ordinal(fr.house_of[lord])} from the ${fr.label}; dignity: ` +
+        `${ordinal(fr.house_of[lord])} from the ${fr.label}, with dignity ` +
         `${fr.P[lord].dignity.label}.`, themes };
     if (theme) {
       row.relevant = intersects(theme.houses, [...houses, ...aspected]) || theme.karakas.includes(lord);
@@ -472,8 +472,8 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
       if (ss.active) extra = ` ${ss.status}.`;
     }
     const row = { type: "transit", start: fmtDate(ing.utc), end: ing.until, lord: ing.planet, title,
-      basis: `${ordinal(h)} house from the ${fr.label}; aspects ${asp.map(ordinal).join(", ")}; ` +
-        `${ordinal(house_from(to, fr.P.Moon.sign))} from the Moon.${extra}`, themes };
+      basis: `${ordinal(h)} house from the ${fr.label}, and it aspects the ${asp.map(ordinal).join(", ")}. ` +
+        `It is ${ordinal(house_from(to, fr.P.Moon.sign))} from the Moon.${extra}`, themes };
     if (theme) row.relevant = theme.houses.some((x) => touched.has(x));
     row.insight = I.transitInsight(ictx, ing, dashaAt);
     rows.push(row);

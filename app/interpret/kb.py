@@ -51,7 +51,7 @@ def explain(kind: str, key: str) -> dict | None:
                 return {"title": f"{s['name']} ({s['sanskrit']})", **s}
     if kind == "house" and key.isdigit() and 1 <= int(key) <= 12:
         h = d.HOUSES[int(key) - 1]
-        return {"title": f"House {key} — {h['sanskrit']}", **h}
+        return {"title": f"House {key}: {h['sanskrit']}", **h}
     if kind == "nakshatra":
         for n in d.NAKSHATRAS:
             if n["name"].lower() == key.lower():

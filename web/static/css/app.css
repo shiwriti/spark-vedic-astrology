@@ -320,7 +320,7 @@ label.field .dp { display: block; }
 .about-cta { text-align: center; margin-top: 1.4rem; }
 .about-cta p { margin: 0 0 .6rem; }
 /* =====================================================================
-   COSMIC VEDIC THEME — layered night sky, gold leaf, mandalas.
+   COSMIC VEDIC THEME: layered night sky, gold leaf, mandalas.
    All imagery is local (CSP: img-src 'self'); motion respects prefers-reduced-motion.
    ===================================================================== */
 .cosmos { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--bg); }
@@ -515,7 +515,7 @@ svg text.planet.hl { fill: var(--saffron); }
   .shoot { display: none; }
 }
 /* =====================================================================
-   THEME PALETTES — html[data-theme] overrides the cosmic defaults above.
+   THEME PALETTES: html[data-theme] overrides the cosmic defaults above.
    ===================================================================== */
 html[data-theme="noir"] {
   --bg: #0b0a09; --panel: rgba(30, 26, 22, .62); --panel-solid: #1c1814; --ink: #f4ede1; --muted: #b0a493;
@@ -567,7 +567,7 @@ html:is([data-theme="ivory"],[data-theme="sandalwood"]) .topbar, html:is([data-t
   --on-accent: #3a0f08; --ink: #fbefdc; --g: 240 201 124; --accent: #f0c97c; --line: rgba(240, 201, 124, .3);
   --pop-bg: rgba(64, 16, 9, .97); --accent-soft: rgba(240, 201, 124, .16); --bad: #ffab9a; --muted: #e6c9a4; }
 html:is([data-theme="ivory"],[data-theme="sandalwood"]) .orb { color: #2d1d13; }
-/* Sandalwood Saffron — warm light palette with a saffron zodiac wheel (default). */
+/* Sandalwood Saffron: warm light palette with a saffron zodiac wheel (default). */
 html[data-theme="sandalwood"] {
   color-scheme: light;
   --bg: #f3e4cc; --panel: rgba(251, 242, 226, .82); --panel-solid: #fbf2e2; --ink: #3d2418; --muted: #7d5e4b;

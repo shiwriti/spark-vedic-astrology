@@ -71,8 +71,8 @@ def resolve_local_time(date: dt.date, time: dt.time, tz_name: str,
     elif off_a != off_b:
         warnings.append(
             "This local time occurred twice (clocks went back, e.g. DST end). "
-            f"Using the first occurrence ({fmt_offset(off_a.total_seconds() / 3600)}); "
-            f"the second would be {fmt_offset(off_b.total_seconds() / 3600)}. Override the offset if needed.")
+            f"Using the first occurrence ({fmt_offset(off_a.total_seconds() / 3600)}). "
+            f"The second would be {fmt_offset(off_b.total_seconds() / 3600)}. Override the offset if needed.")
     if date.year < 1970:
         warnings.append(
             "Time-zone history before 1970 is best-effort in the IANA database. Verify the offset "

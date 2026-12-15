@@ -35,7 +35,7 @@ export function explain(kind, key) {
   if (kind === "sign") for (const s of d.SIGNS) if (s.name.toLowerCase() === key.toLowerCase()) return { title: `${s.name} (${s.sanskrit})`, ...s };
   if (kind === "house" && /^[0-9]+$/.test(key) && Number(key) >= 1 && Number(key) <= 12) {
     const h = d.HOUSES[Number(key) - 1];
-    return { title: `House ${key} — ${h.sanskrit}`, ...h };
+    return { title: `House ${key}: ${h.sanskrit}`, ...h };
   }
   if (kind === "nakshatra") for (const n of d.NAKSHATRAS) if (n.name.toLowerCase() === key.toLowerCase()) return { title: n.name, ...n };
   if (kind === "term" && Object.hasOwn(d.GLOSSARY, key)) return { title: d.GLOSSARY[key].term, ...d.GLOSSARY[key] };

@@ -103,7 +103,7 @@ export function compute_chart(b, s, nowUtc = null) {
     time: { ...rt.as_dict(), local_used: fmtDateTime(dtMs(b.date.y, b.date.m, b.date.d, ct.h, ct.mi)),
       accuracy: b.time_accuracy,
       basis: lagnaReliable ? "recorded birth time"
-        : "birth time UNKNOWN — 12:00 local used only as a reference for planetary positions; " +
+        : "birth time UNKNOWN. 12:00 local is only a reference for planetary positions, so the " +
           "ascendant, houses and time-sensitive results are not valid" },
     lagna: { lon: pyRound(asc, 4), sign: lagna, sign_name: SIGNS[lagna], deg_fmt: fmt_deg(pyMod(asc, 30)),
       nakshatra: ascNk.name, pada: ascNk.pada, lord: SIGN_LORDS[lagna],
@@ -117,7 +117,7 @@ export function compute_chart(b, s, nowUtc = null) {
       mahadashas: vim.mahadashas.map((m) => D.serialize(m, 3)),
       current: Object.fromEntries(Object.entries(cur).map(([k, v]) => [k, { lord: v.lord, start: fmtDate(v.start), end: fmtDate(v.end) }])),
       as_of: fmtDate(now),
-      method: "Moon's nakshatra lord starts the sequence; balance = unelapsed fraction of the " +
+      method: "Moon's nakshatra lord starts the sequence. Balance = unelapsed fraction of the " +
         `nakshatra × that lord's years. Year = ${s.dasha_year_days} days.` },
   };
 }

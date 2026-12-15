@@ -52,47 +52,47 @@ function lordFactors(ctx, lord) {
   const P = fr.P[lord], h = fr.house_of[lord], owns = fr.owns[lord];
   const plus = [], minus = [];
   const d = P.dignity || {};
-  if (["exalted", "moolatrikona", "own sign"].includes(d.label)) plus.push(`${lord} is ${DIG[d.label]} — strong enough to deliver what it promises.`);
-  else if (d.label === "debilitated") minus.push(`${lord} is debilitated — its results usually need more effort or come later.`);
-  else if (["great friend", "friend"].includes(d.compound)) plus.push(`${lord} sits in a ${d.compound}'s sign (compound relationship) — comfortable.`);
-  else if (["great enemy", "enemy"].includes(d.compound)) minus.push(`${lord} sits in an ${d.compound === "enemy" ? "enemy" : "great enemy"}'s sign (compound relationship) — less at ease.`);
+  if (["exalted", "moolatrikona", "own sign"].includes(d.label)) plus.push(`${lord} is ${DIG[d.label]}, strong enough to deliver what it promises.`);
+  else if (d.label === "debilitated") minus.push(`${lord} is debilitated, so its results usually need more effort or come later.`);
+  else if (["great friend", "friend"].includes(d.compound)) plus.push(`${lord} sits in a ${d.compound}'s sign (compound relationship) and is at ease there.`);
+  else if (["great enemy", "enemy"].includes(d.compound)) minus.push(`${lord} sits in an ${d.compound === "enemy" ? "enemy" : "great enemy"}'s sign (compound relationship) and is less at ease.`);
 
   if (NODES.includes(lord)) {
-    if ([3, 6, 11].includes(h)) plus.push(`Nodes traditionally do well in the 3rd, 6th and 11th; ${lord} is in the ${ordinal(h)}.`);
-    else if (DUSTHANAS.includes(h)) minus.push(`${lord} in the ${ordinal(h)} (a dusthana) — expect intensity or upheaval around ${HOUSE_AREAS[h]}.`);
+    if ([3, 6, 11].includes(h)) plus.push(`Nodes traditionally do well in the 3rd, 6th and 11th, and ${lord} is in the ${ordinal(h)}.`);
+    else if (DUSTHANAS.includes(h)) minus.push(`${lord} in the ${ordinal(h)} (a dusthana). Expect intensity or upheaval around ${HOUSE_AREAS[h]}.`);
   } else if (KENDRAS.includes(h) || TRIKONAS.includes(h)) {
-    plus.push(`Placed in the ${ordinal(h)}, ${TRIKONAS.includes(h) ? "a trine (trikona)" : "an angle (kendra)"} — a visible, productive position.`);
+    plus.push(`Placed in the ${ordinal(h)}, ${TRIKONAS.includes(h) ? "a trine (trikona)" : "an angle (kendra)"}. That is a visible, productive position.`);
   } else if ([3, 11].includes(h)) {
-    plus.push(`Placed in the ${ordinal(h)}, an upachaya (growth) house — results improve with time and effort.`);
+    plus.push(`Placed in the ${ordinal(h)}, an upachaya (growth) house, where results improve with time and effort.`);
   } else if (DUSTHANAS.includes(h)) {
-    if (owns.some((x) => DUSTHANAS.includes(x))) plus.push(`Rules a dusthana and sits in one (${ordinal(h)}) — a Viparita pattern: setbacks can turn into gains.`);
-    else minus.push(`Placed in the ${ordinal(h)}, a dusthana — results come through effort, change or letting go.`);
+    if (owns.some((x) => DUSTHANAS.includes(x))) plus.push(`Rules a dusthana and sits in one (${ordinal(h)}). This is a Viparita pattern, where setbacks can turn into gains.`);
+    else minus.push(`Placed in the ${ordinal(h)}, a dusthana. Results come through effort, change or letting go.`);
   }
 
   const kendraOwn = owns.filter((x) => KENDRAS.includes(x) && x !== 1), trineOwn = owns.filter((x) => [5, 9].includes(x));
-  if (kendraOwn.length && trineOwn.length) plus.push(`Rules both an angle and a trine (${ords(owns)}) — a yogakaraka for this ${fr.label}, traditionally the most helpful lord.`);
-  else if (trineOwn.length) plus.push(`Rules the ${ords(trineOwn)}, a trine — traditionally auspicious lordship.`);
-  if (owns.includes(1)) plus.push(`Rules the ${fr.label} itself — the period centres on you and your own choices.`);
+  if (kendraOwn.length && trineOwn.length) plus.push(`Rules both an angle and a trine (${ords(owns)}). That makes it a yogakaraka for this ${fr.label}, traditionally the most helpful lord.`);
+  else if (trineOwn.length) plus.push(`Rules the ${ords(trineOwn)}, a trine. This lordship is traditionally auspicious.`);
+  if (owns.includes(1)) plus.push(`Rules the ${fr.label} itself, so the period centres on you and your own choices.`);
   const dus = owns.filter((x) => DUSTHANAS.includes(x));
-  if (dus.length && dus.length === owns.length && !DUSTHANAS.includes(h)) minus.push(`Rules only dusthana house(s) (${ords(dus)}) — brings their effort and obstacles into play.`);
+  if (dus.length && dus.length === owns.length && !DUSTHANAS.includes(h)) minus.push(`Rules only dusthana house(s) (${ords(dus)}), so it brings their effort and obstacles into play.`);
 
-  if (P.combustion?.combust) minus.push(`${lord} is combust (within ${P.combustion.orb}° of the Sun) — its significations can feel overshadowed.`);
+  if (P.combustion?.combust) minus.push(`${lord} is combust (within ${P.combustion.orb}° of the Sun), so its significations can feel overshadowed.`);
 
   const d9 = ctx.vargaPlace(chart, "D9", lord);
-  if (d9.sign === P.sign) plus.push(`${lord} is vargottama (same sign in D1 and D9) — the promise holds steady.`);
-  if (d9.dignity === "debilitated") minus.push(`${lord} is debilitated in the Navamsa (D9) — the outer promise may lack inner backing.`);
-  else if (d9.dignity) plus.push(`${lord} is ${DIG[d9.dignity]} in the Navamsa (D9) — inner strength backs the results.`);
+  if (d9.sign === P.sign) plus.push(`${lord} is vargottama (same sign in D1 and D9), so the promise holds steady.`);
+  if (d9.dignity === "debilitated") minus.push(`${lord} is debilitated in the Navamsa (D9). The outer promise may lack inner backing.`);
+  else if (d9.dignity) plus.push(`${lord} is ${DIG[d9.dignity]} in the Navamsa (D9), so inner strength backs the results.`);
   return { plus, minus };
 }
 
 function pairFactor(fr, a, b) {
-  if (a === b) return { polarity: "neutral", text: `${b} within its own period — its themes are at their most concentrated.` };
+  if (a === b) return { polarity: "neutral", text: `${b} within its own period, where its themes are most concentrated.` };
   const pos = house_from(fr.P[b].sign, fr.P[a].sign);
   const rel = natural_relation(b, a), relBack = natural_relation(a, b);
   const nat = rel === relBack ? `${a} and ${b} are natural ${rel === "neutral" ? "neutrals" : rel + "s"}` : `${b} treats ${a} as ${rel}, ${a} treats ${b} as ${relBack}`;
-  const cls = [6, 8].includes(pos) ? ["challenging", "a 6/8 (shadashtaka) relationship — the two agendas tend to pull apart"]
-    : [2, 12].includes(pos) ? ["challenging", "a 2/12 relationship — support flows unevenly between them"]
-      : ["supportive", `a ${[1, 7].includes(pos) ? "1/7" : [4, 10].includes(pos) ? "4/10" : [5, 9].includes(pos) ? "5/9" : "3/11"} relationship — they cooperate`];
+  const cls = [6, 8].includes(pos) ? ["challenging", "a 6/8 (shadashtaka) relationship in which the two agendas tend to pull apart"]
+    : [2, 12].includes(pos) ? ["challenging", "a 2/12 relationship in which support flows unevenly between them"]
+      : ["supportive", `a ${[1, 7].includes(pos) ? "1/7" : [4, 10].includes(pos) ? "4/10" : [5, 9].includes(pos) ? "5/9" : "3/11"} relationship in which they cooperate`];
   const friendly = rel !== "enemy" && relBack !== "enemy";
   const polarity = cls[0] === "supportive" && friendly ? "supportive" : cls[0] === "challenging" && !friendly ? "challenging" : "mixed";
   const where = pos === 1 ? `${b} is conjunct ${a} (same sign)` : `${b} sits ${ordinal(pos)} from ${a}`;
@@ -115,7 +115,7 @@ function doubleTransit(ctx, houses, a, b) {
   return Object.entries(out).map(([h, [x, y]]) => ({ house: +h, from: x, to: y }));
 }
 
-const DT_RULE = "Double transit — Jupiter and Saturn both reaching a house (by occupation or aspect) is a widely used modern Parashari timing check for when a house's promise is triggered.";
+const DT_RULE = "Double transit: Jupiter and Saturn both reaching a house (by occupation or aspect) is a widely used modern Parashari timing check for when a house's promise is triggered.";
 
 export function dashaInsight(ctx, lord, parents, a0, a1) {
   const { fr } = ctx;
@@ -123,10 +123,10 @@ export function dashaInsight(ctx, lord, parents, a0, a1) {
   let headline;
   if (NODES.includes(lord)) {
     const disp = SIGN_LORDS[fr.P[lord].sign];
-    headline = `${cap(HOUSE_AREAS[occ])} come to the fore; ${lord} also acts for its sign lord ${disp} (rules ${ords(fr.owns[disp]) || "no houses"}).`;
+    headline = `${cap(HOUSE_AREAS[occ])} come to the fore. ${lord} also acts for its sign lord ${disp} (rules ${ords(fr.owns[disp]) || "no houses"}).`;
   } else {
     const ruled = owns.filter((x) => x !== occ).map((x) => HOUSE_AREAS[x]);
-    headline = `${cap(HOUSE_AREAS[occ])} — ${ruled.length ? `fuelled by ${list(ruled)}` : "where this lord is at home"}.`;
+    headline = `${cap(HOUSE_AREAS[occ])}, ${ruled.length ? `fuelled by ${list(ruled)}` : "where this lord is at home"}.`;
   }
   const { plus, minus } = lordFactors(ctx, lord);
   const pairs = [];
@@ -148,10 +148,10 @@ export function dashaInsight(ctx, lord, parents, a0, a1) {
       const h = house_from(s.sign, fr.ref_sign);
       const ruled = owns.includes(h) ? `moves through your ${ordinal(h)}, a house ${lord} rules` : null;
       if (how || ruled) overlap.push({ planet: p, from: f, to: t, reinforce: p === "Jupiter",
-        text: `${p} in ${SIGNS[s.sign]} ${[how, ruled].filter(Boolean).join(" and ")} — ${TRANSIT_VERB[p]} this period (${span(f, t)}).` });
+        text: `${p} in ${SIGNS[s.sign]} ${[how, ruled].filter(Boolean).join(" and ")}, so it ${TRANSIT_VERB[p]} this period (${span(f, t)}).` });
     }
   }
-  if (!overlap.length) overlap.push({ planet: null, text: `No slow-planet transit touches natal ${lord} or its houses during this period — natal promise and the dasha carry it.` });
+  if (!overlap.length) overlap.push({ planet: null, text: `No slow-planet transit touches natal ${lord} or its houses during this period. The natal promise and the dasha carry it.` });
   const s = plus.length + pairs.filter((x) => x.polarity === "supportive").length + (dt.length ? 1 : 0);
   const c = minus.length + pairs.filter((x) => x.polarity === "challenging").length;
   return { headline, tone: tone(s, c), plus, minus, pairs, double: dt, overlap, rule_dt: DT_RULE };
@@ -162,16 +162,16 @@ export function transitInsight(ctx, ing, dashaAt) {
   const p = ing.planet, to = SIGNS.indexOf(ing.to), d = fmtDate(ing.utc);
   const h = house_from(to, fr.ref_sign);
   const aspH = aspected_signs(p, to, settings).map((x) => house_from(x, fr.ref_sign));
-  let headline = `Spotlight on your ${ordinal(h)}: ${HOUSE_AREAS[h]}` + (aspH.length ? `; also aspects ${list(aspH.map((x) => HOUSE_AREAS[x]))}.` : ".");
+  let headline = `Spotlight on your ${ordinal(h)}: ${HOUSE_AREAS[h]}` + (aspH.length ? `. It also aspects ${list(aspH.map((x) => HOUSE_AREAS[x]))}.` : ".");
   const plus = [], minus = [];
   const moonH = house_from(to, fr.P.Moon.sign);
   const gGood = T.GOCHARA_GOOD[p].includes(moonH);
-  (gGood ? plus : minus).push(`${ordinal(moonH)} from the natal Moon — traditionally ${gGood ? "favourable" : "challenging"} for ${p} (classical gochara, vedha not checked).`);
+  (gGood ? plus : minus).push(`${ordinal(moonH)} from the natal Moon, traditionally ${gGood ? "favourable" : "challenging"} for ${p} (classical gochara, vedha not checked).`);
   let kSign = null;
   if (p === "Rahu") {
     kSign = (to + 6) % 12;
     const kh = house_from(kSign, fr.ref_sign);
-    headline = `Rahu amplifies your ${ordinal(h)} (${HOUSE_AREAS[h]}); Ketu loosens your ${ordinal(kh)} (${HOUSE_AREAS[kh]}).`;
+    headline = `Rahu amplifies your ${ordinal(h)} (${HOUSE_AREAS[h]}), while Ketu loosens your ${ordinal(kh)} (${HOUSE_AREAS[kh]}).`;
   }
   const natal = [];
   for (const q of Object.keys(fr.P)) {
@@ -183,7 +183,7 @@ export function transitInsight(ctx, ing, dashaAt) {
   }
   if (p === "Saturn") {
     const ss = T.sade_sati(to, fr.P.Moon.sign);
-    if (ss.active) minus.push(`${ss.status} — traditionally a period of pressure, responsibility and maturing.`);
+    if (ss.active) minus.push(`${ss.status}. Tradition reads this as a period of pressure, responsibility and maturing.`);
   }
   const dt = [];
   if (p === "Jupiter" || p === "Saturn") {
@@ -206,8 +206,8 @@ export function transitInsight(ctx, ing, dashaAt) {
     const hH = [h, ...aspH].filter((x) => fr.owns[L].includes(x));
     if (hH.length) hits.push(`activates the ${ords([...new Set(hH)])}, which ${L} rules`);
     overlap.push(hits.length
-      ? { planet: L, reinforce: true, text: `Links to your running ${L} ${L === run.ad ? "antardasha" : "pratyantar"}: ${list(hits)} — this transit is more likely to be felt.` }
-      : { planet: L, reinforce: false, text: `Does not touch the running ${L} ${L === run.ad ? "antardasha" : "pratyantar"} lord or its houses — more of a background influence.` });
+      ? { planet: L, reinforce: true, text: `Links to your running ${L} ${L === run.ad ? "antardasha" : "pratyantar"}: ${list(hits)}. This transit is more likely to be felt.` }
+      : { planet: L, reinforce: false, text: `Does not touch the running ${L} ${L === run.ad ? "antardasha" : "pratyantar"} lord or its houses, so it is more of a background influence.` });
   }
   const dtInfo = dt.length ? [{ text: `With this move, Jupiter and Saturn together reach your ${ords(dt)} (${list(dt.map((x) => HOUSE_AREAS[x]))}).`, houses: dt }] : [];
   const s = plus.length, c = minus.length;

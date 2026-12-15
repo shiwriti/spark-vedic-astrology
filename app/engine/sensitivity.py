@@ -62,7 +62,7 @@ def analyse(b, s: E.Settings) -> dict:
     always = []
     if b.time_accuracy != "exact":
         always = ["House-based readings, house lordships and the Bhava Chalit depend on the ascendant.",
-                  "Sensitive divisional charts (e.g. D9 ascendant; D10, D60 when added) change within minutes."]
+                  "Sensitive divisional charts (e.g. the D9 ascendant, and D10 or D60 when added) change within minutes."]
     return {"window_local": [start.strftime("%Y-%m-%d %H:%M"), end.strftime("%Y-%m-%d %H:%M")],
             "step_minutes": step, "accuracy": b.time_accuracy, "items": items, "notes": always,
             "method": "The chart is recomputed across the birth-time window and each result is checked for change."}
