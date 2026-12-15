@@ -10,7 +10,7 @@
   const state = {
     meta: null, profiles: [], pid: null, cache: {}, sens: {},
     style: localStorage.getItem("chartStyle") || "north",
-    chartView: null, overlay: false, journalDraft: null,
+    chartView: null, overlay: true, journalDraft: null,
   };
 
   // ------------------------------------------------------------------ API --
@@ -850,8 +850,7 @@
       h("span", { class: "muted" }, " | "),
       chip("North", state.style === "north", () => { state.style = "north"; localStorage.setItem("chartStyle", "north"); route(); }),
       chip("South", state.style === "south", () => { state.style = "south"; localStorage.setItem("chartStyle", "south"); route(); }),
-      h("label", { class: "row small" }, h("input", { type: "checkbox", checked: state.overlay, style: "width:auto", onchange: e => { state.overlay = e.target.checked; route(); } }), "Transit overlay"),
-      state.overlay ? dateInput : null);
+      h("span", { class: "small muted" }, "Transits on"), dateInput);
     dateInput.addEventListener("change", () => {
       if (!dateInput.value) return;
       if (scrubber && scrubber.jump(dateInput.value)) return;
