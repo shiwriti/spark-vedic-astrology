@@ -955,14 +955,6 @@ main.wide { max-width: 1400px; }
 }
 
 /* Life River: detailed reading inside each area card */
-.lr-deep { margin-top: .7rem; border-top: 1px dashed var(--line, rgba(120, 70, 30, .25)); padding-top: .5rem; }
-.lr-deep > summary { cursor: pointer; font-weight: 600; color: var(--accent, #c2410c); list-style: none; display: flex; align-items: center; gap: .35rem; }
-.lr-deep > summary::-webkit-details-marker { display: none; }
-.lr-deep > summary::before { content: "▸"; transition: transform .15s; }
-.lr-deep[open] > summary::before { transform: rotate(90deg); }
-.lr-deep-body { margin-top: .5rem; font-size: .92rem; }
-.lr-deep-body > p { margin: .4rem 0; }
-.lr-deep-src { font-size: .8rem; opacity: .85; }
 .lr-layer { margin: .6rem 0; }
 .lr-layer h4 { margin: 0 0 .3rem; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
 .lr-layer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; }
@@ -984,3 +976,36 @@ main.wide { max-width: 1400px; }
 .lr-charts-grid figure { margin: 0; min-width: 0; }
 .lr-charts-grid figcaption { margin-top: .4rem; text-align: center; }
 @media (max-width: 760px) { .lr-charts-grid { grid-template-columns: 1fr; } }
+
+/* Life River: charts & reading workbench */
+.lr-wb-date { display: flex; align-items: center; gap: .35rem; }
+.lr-wb-date > button { padding: .35rem .7rem; font-size: 1.1rem; line-height: 1; }
+.lr-wb-themes { margin: .2rem 0 .6rem; align-items: center; }
+.lr-wb-ref { margin-left: auto; display: inline-flex; gap: .3rem; align-items: center; padding-left: .6rem; border-left: 1px solid var(--line, rgba(120, 70, 30, .25)); }
+.lr-wb-period { display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; margin: .4rem 0 .8rem; }
+.lr-wb-pl { display: flex; flex-direction: column; padding: .4rem .75rem; border-radius: 12px; border: 1px solid var(--line, rgba(120, 70, 30, .25)); background: var(--card2, rgba(255, 255, 255, .45)); line-height: 1.25; }
+.lr-wb-pl small { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.lr-wb-pl em { font-style: normal; font-size: .76rem; opacity: .75; }
+.lr-wb-sky { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.lr-wb-vopts { align-items: center; margin-bottom: .5rem; }
+.lr-wb-hint { text-align: center; margin: .6rem 0 1rem; }
+.lr-wb-read { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.4rem; align-items: start; }
+.lr-wb-comb h3 { margin-top: 0; }
+.lr-wb-layers { display: grid; gap: .5rem; }
+.lr-wb-layers .lr-layer, .lr-wb-tl { margin: 0; padding: .55rem .75rem; border-radius: 12px; border: 1px solid var(--line, rgba(120, 70, 30, .2)); background: var(--card2, rgba(255, 255, 255, .35)); }
+.lr-wb-layers .lr-layer > ul { margin-top: .45rem; }
+.lr-wb-tl { margin-top: 1rem; }
+.lr-wb .lr-f { cursor: pointer; border: 1px solid transparent; }
+.lr-wb .lr-f:hover, .lr-wb .lr-f:focus-visible { border-color: var(--accent, #c2410c); outline: none; }
+.lr-wb .lr-f.on { border-color: var(--accent, #c2410c); background: rgba(251, 191, 36, .2); }
+.lr-deep-b { margin-top: .6rem; font-size: .85rem; }
+@media (max-width: 760px) {
+  .lr-wb-read { grid-template-columns: 1fr; }
+  .lr-wb-ref { margin-left: 0; border-left: 0; padding-left: 0; }
+  .lr-wb-tl thead { display: none; }
+  .lr-wb-tl table, .lr-wb-tl tbody, .lr-wb-tl tr, .lr-wb-tl td { display: block; width: 100%; }
+  .lr-wb-tl tr { padding: .5rem 0; border-bottom: 1px solid var(--line, rgba(120, 70, 30, .2)); }
+  .lr-wb-tl td { border: 0; padding: .1rem 0; }
+  .lr-wb-tl td:first-child, .lr-wb-tl td:nth-child(2) { display: inline; font-weight: 600; }
+  .lr-wb-tl td:first-child::after { content: " → "; }
+}

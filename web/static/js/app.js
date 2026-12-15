@@ -964,7 +964,7 @@
       return [[...EV].reverse().find(e => e.t < t), EV.find(e => e.t > t)];
     };
     const select = sel => {
-      st.sel = sel;
+      st.sel = sel; st.rdo = null; st.tokens = null;
       const [a, b] = selRange(sel);
       st.center = (a + b) / 2;
       render();
@@ -1180,8 +1180,12 @@
 
       const D = describe(st.sel);
       const isoD = t => new Date(t).toISOString().slice(0, 10);
-      const rd = isoD(D.a <= NOW && NOW < Math.max(D.b, D.a + 1) ? NOW : Math.max(B, D.a) + 86400000);
-      const goPred = th => { state.predDate = rd; state.theme = th; location.hash = "#/predictions"; };
+      const rA = isoD(Math.max(B, D.a)), rB = isoD(Math.max(D.b, D.a + 864e5) - 864e5);
+      const rd = st.rdo && st.rdo >= rA && st.rdo <= rB ? st.rdo
+        : isoD(D.a <= NOW && NOW < Math.max(D.b, D.a + 1) ? NOW : Math.max(B, D.a) + 86400000);
+      st.theme = st.theme || LR_THEME[st.area] || "career";
+      st.ref = L.lagna_reliable ? (st.ref || "lagna") : "moon";
+      const toWb = () => chartsSlot.scrollIntoView({ behavior: "smooth", block: "start" });
       const md = D.mdI >= 0 ? MD[D.mdI] : null, ad = md && D.adJ !== null && D.adJ >= 0 ? md.ads[D.adJ] : null;
       const ov = overlaps(D.a, D.b);
       const syn = md ? synthesis(md.lord, ad ? ad.lord : null) : "";
@@ -1217,70 +1221,125 @@
         h("div", { class: "row lr-d-act" },
           h("button", { class: "primary", onclick: journal }, "✍︎ Record in journal"),
           h("a", { class: "btn", href: `#/learn/lesson/${D.teach}` }, "Teach me this"),
-          h("button", { onclick: () => goPred(LR_THEME[st.area] || state.theme || "career") }, `Predictions for ${dmy(rd)} →`))));
-
-      // Detailed reading: the Predictions engine (rules.interpret) for the matching theme, dated inside this change.
-      st.deep = st.deep || {}; st.open = st.open || new Set();
-      const factorRow = f => h("li", { class: "lr-f" }, badge(f.kind), f.polarity && f.polarity !== "neutral" ? badge(f.polarity) : "",
-        " ", f.text, f.basis ? h("span", { class: "lr-f-basis" }, f.basis) : "");
-      const layer = (title, list) => list && list.length ? h("div", { class: "lr-layer" }, h("h4", null, title), h("ul", null, list.map(factorRow))) : "";
-      const deepBody = (x, box) => {
-        const th = LR_THEME[x.id], key = `${th}|${rd}`;
-        const fill = r => clear(box).append(
-          h("p", { class: "lr-deep-src" }, badge("synthesis"), ` ${r.title} · as of ${dmy(r.as_of)}`,
-            r.period && r.period.pd ? ` · ${r.period.md.lord} › ${r.period.ad.lord} › ${r.period.pd.lord}` : ""),
-          LR_THEME_NOTE[x.id] ? h("p", { class: "small muted" }, LR_THEME_NOTE[x.id]) : "",
-          ...r.combined.text.map(t => h("p", null, t)),
-          layer("Dasha themes", r.dasha), layer("Transit timing", r.transit), r.natal && r.natal.length ? h("details", { class: "lr-layer" }, h("summary", null, `Natal tendencies (${r.natal.length})`), h("ul", null, r.natal.map(factorRow))) : "",
-          ...(r.warnings || []).map(w => notice("warn", w)),
-          h("button", { class: "btn", onclick: () => goPred(th) }, "Open with charts in Predictions →"));
-        if (st.deep[key]) fill(st.deep[key]);
-        else {
-          box.append(h("p", { class: "muted small" }, "Reading the chart…"));
-          api(`/api/profiles/${state.pid}/interpret?theme=${th}&date=${rd}`)
-            .then(r => { st.deep[key] = r; if (box.isConnected) fill(r); })
-            .catch(() => clear(box).append(notice("warn", "Could not load the detailed reading for this date.")));
-        }
-      };
-      const deep = x => {
-        const box = h("div", { class: "lr-deep-body" });
-        if (st.open.has(x.id)) deepBody(x, box);
-        return h("details", { class: "lr-deep", open: st.open.has(x.id), ontoggle: e => {
-          if (e.target.open) { st.open.add(x.id); if (!box.firstChild) deepBody(x, box); } else st.open.delete(x.id);
-        } }, h("summary", null, "Detailed reading ", h("span", { class: "small muted" }, `· ${dmy(rd)}`)), box);
-      };
+          h("button", { onclick: toWb }, "Charts & full reading ↓"))));
 
       const show = L.areas.filter(x => st.area === "all" || st.area === x.id);
-      // Charts for this period: D1 + transits on the reading date, beside D9 or the selected area's varga.
+
+      // Reading workbench: everything the old Predictions page offered, scoped to the selected change.
+      // Facts come from the engine (chart, rules.interpret, rules.timeline); nothing here is AI-generated.
+      st.deep = st.deep || {};
+      const months = Math.max(1, Math.min(60, Math.ceil((Math.max(D.b, D.a + 864e5) - Math.max(B, D.a)) / (30.44 * 864e5))));
+      const q = `theme=${st.theme}&ref=${st.ref}`;
+      const kI = `i|${q}|${rd}`, kT = `t|${q}|${rA}|${months}|${st.tlPD ? 1 : 0}`;
       const tok = (st.chartTok = (st.chartTok || 0) + 1);
-      getChart(rd).then(data => {
+      Promise.all([getChart(rd),
+        st.deep[kI] || api(`/api/profiles/${state.pid}/interpret?${q}&date=${rd}`).then(r => (st.deep[kI] = r)),
+        st.deep[kT] || api(`/api/profiles/${state.pid}/timeline?${q}&date=${rA}&months=${months}${st.tlPD ? "&pd=1" : ""}`).then(r => (st.deep[kT] = r))])
+      .then(([data, r, tl]) => {
         if (tok !== st.chartTok) return;
-        const C = data.chart, lords = [md && md.lord, ad && ad.lord].filter(Boolean);
-        const hl = { houses: new Set(), planets: new Set(lords) };
-        const opts = [["D9", "Navamsa D9", "marriage, dharma, inner strength"]];
-        const av = LR_VARGA[st.area];
-        if (av && av[0] !== "D9" && C.charts[av[0]]) opts.push(av);
-        if (!opts.some(o => o[0] === st.chart2)) st.chart2 = opts[opts.length - 1][0];
-        const left = C.lagna.reliable ? "D1" : "MOON";
-        clear(chartsSlot).append(h("section", { class: "card lr-charts" },
+        const C = data.chart;
+        const lords = ["md", "ad", "pd"].filter(k => r.period[k]).map(k => r.period[k].lord);
+        const lordHL = { houses: new Set(), planets: new Set(lords) };
+        const vopts = [r.varga, "D9", (LR_VARGA[st.area] || [])[0]].filter((k, i, a) => k && a.indexOf(k) === i && C.charts[k]);
+        if (!vopts.includes(st.chart2)) st.chart2 = vopts[0];
+        const left = st.ref === "moon" ? "MOON" : "D1";
+        const d1Slot = h("figure"), vSlot = h("figure");
+        const vInfo = k => C.vargas[k] || { name: k, area: "" };
+        const draw = () => {
+          const t = st.tokens || [];
+          const hx = t.length ? tokensToHighlight(t, C, st.ref) : lordHL;
+          clear(d1Slot).append(chartWidget(data, { view: left, highlight: hx, transits: true }),
+            h("figcaption", { class: "small muted" }, `${left === "D1" ? "Rashi D1" : "Moon chart"} + transits on ${dmy(rd)}`));
+          const vh = { houses: new Set(), planets: new Set() };
+          if (st.chart2 === r.varga) t.forEach(x => { const [k, v] = x.split(":"); if (k === "vplanet") vh.planets.add(v); if (k === "vhouse") vh.houses.add(+v); });
+          clear(vSlot).append(chartWidget(data, { view: st.chart2, highlight: vh.planets.size || vh.houses.size ? vh : lordHL }),
+            h("figcaption", { class: "small muted" }, `${st.chart2} ${vInfo(st.chart2).name.split(" (")[0]} — ${vInfo(st.chart2).area}. Natal divisional chart; period lords highlighted.`));
+        };
+        draw();
+        const pick = (el, f) => {
+          chartsSlot.querySelectorAll(".lr-f.on").forEach(e => e.classList.remove("on"));
+          const same = st.tokens === f.highlight; st.tokens = same ? null : f.highlight;
+          if (!same) el.classList.add("on");
+          draw();
+          const g = chartsSlot.querySelector(".lr-charts-grid");
+          if (g && g.getBoundingClientRect().bottom < 80) g.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+        const factorRow = f => { const el = h("li", { class: "lr-f", tabindex: 0, role: "button", title: "Show on the charts" },
+          badge(f.kind), f.polarity && f.polarity !== "neutral" ? badge(f.polarity) : "", f.convention ? badge("", f.convention) : "",
+          " ", f.text, f.basis ? h("span", { class: "lr-f-basis" }, f.basis) : "");
+          el.addEventListener("click", () => pick(el, f));
+          el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(el, f); } });
+          return el; };
+        const layer = (title, list, open, empty) => h("details", { class: "lr-layer", open },
+          h("summary", null, `${title} (${list.length})`), list.length ? h("ul", null, list.map(factorRow)) : h("p", { class: "small muted" }, empty || "None."));
+        const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantar" };
+        const dateIn = datePicker({ value: rd, min: rA, max: rB, ariaLabel: "Reading date", onchange: v => { if (v) { st.rdo = v; st.tokens = null; render(); } } });
+        const nudge = m => { const d = new Date(rd + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + m); const v = isoD(d.getTime());
+          st.rdo = v < rA ? rA : v > rB ? rB : v; st.tokens = null; render(); };
+        const inRow = x => x.start <= rd && (!x.end || rd < x.end);
+        const rows = tl.rows.filter(x => (!st.tlAll ? x.relevant : true) && x.start <= rB);
+        const note = Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme && st.area === a && LR_THEME_NOTE[a]);
+        const save = () => {
+          state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
+            basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
+          location.hash = "#/journal";
+        };
+        clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
-            h("div", null, h("h2", null, "Charts for this period"),
-              h("p", { class: "small muted" }, lords.length ? `Highlighted: ${(lords[1] && lords[1] !== lords[0] ? `${lords[0]} (Mahadasha), ${lords[1]} (sub-period)` : `${lords[0]} (Mahadasha and sub-period)`)} · transits as of ${dmy(rd)}` : `Transits as of ${dmy(rd)}`)),
+            h("div", null, h("h2", null, "Charts & reading"),
+              h("p", { class: "small muted" }, `${r.title} · as of ${dmy(r.as_of)} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`)),
+            h("div", { class: "lr-wb-date" },
+              h("button", { "aria-label": "One month earlier", disabled: rd <= rA, onclick: () => nudge(-1) }, "‹"), dateIn,
+              h("button", { "aria-label": "One month later", disabled: rd >= rB, onclick: () => nudge(1) }, "›"))),
+          h("div", { class: "row lr-wb-themes" }, Object.entries(state.meta.themes).map(([k, t]) => chip(t, st.theme === k, () => {
+              st.theme = k; st.tokens = null; const a = Object.keys(LR_THEME).find(x => LR_THEME[x] === k && x !== "home");
+              if (st.area !== "all") st.area = a || "all"; render(); })),
+            h("span", { class: "lr-wb-ref", title: "Count houses from" }, h("span", { class: "small muted" }, "Houses from"),
+              chip("Lagna", st.ref === "lagna", () => { st.ref = "lagna"; render(); }, { disabled: !L.lagna_reliable }),
+              chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); }))),
+          note ? h("p", { class: "small muted" }, LR_THEME_NOTE[note]) : "",
+          h("div", { class: "lr-wb-period" },
+            ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
+              h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))),
+            h("div", { class: "lr-wb-sky" }, h("small", { class: "muted" }, `Sky on ${dmy(r.as_of)} (from ${r.frame}): `),
+              r.sky.map(x => badge("", `${x.planet} ${x.sign} · H${x.house}${x.retro ? " ᴿ" : ""}`)))),
+          h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart:"),
+            vopts.map(k => chip(`${k} ${vInfo(k).name.split(" (")[0]}${k === r.varga ? " ★" : ""}`, st.chart2 === k, () => { st.chart2 = k; draw(); chartsSlot.querySelectorAll(".lr-wb-vopts .chip").forEach((c, i) => c.classList.toggle("on", vopts[i] === k)); })),
+            h("a", { class: "btn small", href: "#/charts", onclick: () => { state.chartView = st.chart2; state.chartHL = lordHL; } }, "All charts →")),
+          h("div", { class: "lr-charts-grid" }, d1Slot, vSlot),
+          h("p", { class: "small muted lr-wb-hint" }, "★ = chart traditionally used for this theme. Tap any factor below to light it up on the charts; tap again to return to the period lords."),
+          L.lagna_reliable ? "" : notice("warn", "Birth time is not exact, so the ascendant, houses and divisional charts may be wrong."),
+          h("div", { class: "lr-wb-read" },
+            h("div", { class: "lr-wb-comb" }, h("h3", null, "Combined reading ", badge("synthesis")),
+              r.combined.text.map(t => h("p", null, t)), (r.warnings || []).map(w => notice("warn", w)),
+              h("p", { class: "small muted" }, r.disclaimer),
+              h("button", { onclick: save }, "✍︎ Record this reading")),
+            h("div", { class: "lr-wb-layers" },
+              layer("Dasha themes", r.dasha, true),
+              layer("Transit timing", r.transit, true, "No slow transit touches these houses on this date."),
+              r.varga ? layer(`Divisional chart ${r.varga} ${r.varga_info.name}`, r.varga_factors, false) : "",
+              layer(`Natal tendencies (D1, from ${r.frame})`, r.natal, false))),
+          h("details", { class: "lr-layer lr-wb-tl", open: !!st.tlOpen, ontoggle: e => { st.tlOpen = e.target.open; } },
+            h("summary", null, `Changes inside this period (${rows.length})`),
             h("div", { class: "row" },
-              opts.map(([k, t, why]) => chip(t, st.chart2 === k, () => { st.chart2 = k; render(); })),
-              h("a", { class: "btn", href: "#/charts", onclick: () => { state.chartView = st.chart2; state.chartHL = hl; } }, "Open in Charts →"))),
-          h("div", { class: "lr-charts-grid" },
-            h("figure", null, chartWidget(data, { view: left, highlight: hl, transits: true }),
-              h("figcaption", { class: "small muted" }, left === "D1" ? "Rashi D1 — the whole life; outer markers show where planets transit on this date." : "Moon chart (birth time unknown) with transits.")),
-            h("figure", null, chartWidget(data, { view: st.chart2, highlight: hl }),
-              h("figcaption", { class: "small muted" }, `${opts.find(o => o[0] === st.chart2)[1]} — ${opts.find(o => o[0] === st.chart2)[2]}. Divisional charts are natal; transits are not overlaid.`))),
-          C.lagna.reliable ? "" : notice("warn", "Birth time is not exact, so divisional-chart ascendants may be wrong.")));
-      }).catch(() => clear(chartsSlot).append(notice("warn", "Could not load charts for this date.")));
+              h("label", { class: "row small" }, h("input", { type: "checkbox", checked: !st.tlAll, style: "width:auto", onchange: e => { st.tlAll = !e.target.checked; render(); } }), `Only relevant to ${r.title}`),
+              h("label", { class: "row small" }, h("input", { type: "checkbox", checked: !!st.tlPD, style: "width:auto", onchange: e => { st.tlPD = e.target.checked; render(); } }), "Include pratyantardashas")),
+            h("p", { class: "small muted" }, tl.note, months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " Showing the first 5 years of this period." : ""),
+            rows.length ? h("div", { class: "table-wrap" }, h("table", null,
+              h("thead", null, h("tr", null, ["From", "To", "Change", r.varga ? `In ${r.varga}` : "", "Themes", ""].map(x => h("th", null, x)))),
+              h("tbody", null, rows.map(x => h("tr", { class: inRow(x) && x.type !== "transit" ? "hl" : "" },
+                h("td", null, dmy(x.start < rA ? rA : x.start)), h("td", null, x.end ? dmy(x.end) : "—"),
+                h("td", null, badge(x.type === "transit" ? "fact" : "rule", x.type), " ", x.title, h("div", { class: "small muted" }, x.basis)),
+                h("td", { class: "small" }, x.varga ? x.varga.replace(/^D\d+: /, "") : ""),
+                h("td", { class: "small" }, x.themes.join(", ")),
+                h("td", null, h("button", { onclick: () => { st.rdo = x.start < rA ? rA : x.start; st.tokens = null; render(); toWb(); } }, "Read")))))))
+              : h("p", { class: "muted" }, "No changes in this window."))));
+      }).catch(() => { if (tok === st.chartTok) clear(chartsSlot).append(notice("warn", "Could not load the reading for this date.")); });
 
       clear(areaSlot).append(
         h("div", { class: "lr-areas-head" }, h("h2", null, md ? `Life areas in ${md.lord}${ad && ad.lord !== md.lord ? " – " + ad.lord : ""} period` : "Life areas"),
           h("div", { class: "row" }, chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
-            L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; render(); })))),
+            L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; render(); })))),
         md ? h("div", { class: "lr-areas" }, show.map(x => {
           const rm = R[md.lord].find(r => r.area === x.id), ra = ad && ad.lord !== md.lord ? R[ad.lord].find(r => r.area === x.id) : null;
           return h("article", { class: ["lr-area", "tone-" + rm.tone] },
@@ -1288,7 +1347,7 @@
               h("div", null, h("h3", null, x.title), h("span", { class: "lr-tone" }, rm.tone_label, ra ? ` · ${ad.lord}: ${ra.tone_label.toLowerCase()}` : ""))),
             h("p", null, rm.text),
             ra && ra.tone !== "background" ? h("p", { class: "small" }, h("strong", null, `${ad.lord} sub-period: `), ra.text) : null,
-            deep(x),
+            h("button", { class: "lr-deep-b", onclick: () => { st.theme = LR_THEME[x.id]; st.tokens = null; render(); toWb(); } }, "Charts & full reading ↑"),
             x.note ? h("p", { class: "lr-note" }, x.note) : null);
         })) : h("p", { class: "muted" }, "No dasha period at this date."));
     }
