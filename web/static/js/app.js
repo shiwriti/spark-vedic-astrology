@@ -1413,7 +1413,7 @@
     }
 
     return h("div", { class: "life" },
-      h("h1", { class: "page-title" }, "जीवन धारा · River of Life"),
+      h("h1", { class: "page-title" }, "River of Life"),
       h("section", { class: "lr-band" },
         h("div", { class: "lr-top" }, zoomSlot),
         riverSlot,
