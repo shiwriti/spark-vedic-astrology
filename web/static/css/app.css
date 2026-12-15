@@ -1191,12 +1191,9 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
   .match-score strong { font-size: 2.5rem; }
 }
 
-/* script display face (Tangerine) for brand and headings */
+/* script display face (Tangerine) for the header brand title only */
 :root { --script: "Tangerine", "Cinzel", Georgia, serif; }
-.bwd-main, .brand-title, h1, h2, .hero-title { font-family: var(--script); font-weight: 700; text-transform: none; letter-spacing: .01em; line-height: 1.1; }
+.bwd-main, .brand-title { font-family: var(--script); font-weight: 700; text-transform: none; letter-spacing: .01em; line-height: 1.1; }
 .bwd-main { font-size: 3.4rem; padding: 0 .15em; }
-h1 { font-size: 2.8rem; }
-h2 { font-size: 2.1rem; }
-.hero-title { font-size: clamp(2.8rem, 6vw, 4.6rem); }
 @media (max-width: 900px) { .bwd-main { font-size: 2.6rem; } }
-@media (max-width: 640px) { .bwd-main { font-size: 1.9rem; letter-spacing: 0; } h1 { font-size: 2.3rem; } h2 { font-size: 1.8rem; } }
+@media (max-width: 640px) { .bwd-main { font-size: 1.9rem; letter-spacing: 0; } }
