@@ -931,6 +931,9 @@ main.wide { max-width: 1400px; }
 .lr-areas { align-items: start; }
 .lr-layer > summary { cursor: pointer; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-bottom: .3rem; }
 .lr-cur-txt { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.lr-cur .lr-ov { justify-content: center; gap: .3rem; margin: .35rem 0 0; }
+.lr-cur .lr-ov > span { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; opacity: .65; }
+.lr-cur .lr-ov .chip { padding: .1rem .55rem; font-size: .78rem; }
 .lr-cur h2 { margin: .1rem 0; font-size: 1.25rem; }
 .lr-cur .lr-d-orbs { transform: scale(.7); margin: -.6rem -.5rem; }
 @media (max-width: 640px) { .lr-cur h2 { font-size: 1.05rem; } .lr-cur .lr-d-orbs { display: none; } }
