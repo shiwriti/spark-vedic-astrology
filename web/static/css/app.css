@@ -987,6 +987,9 @@ main.wide { max-width: 1400px; }
 .lr-sh-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; align-items: flex-start; }
 .lr-sh-head h3 { margin: 0; }
 .lr-sh-head p { margin: .15rem 0 0; }
+.lr-sh-tools { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin: .7rem 0 .2rem; padding-top: .6rem; border-top: 1px dashed var(--line, rgba(120, 70, 30, .2)); }
+.lr-sh-tool { display: flex; align-items: center; gap: .45rem; }
+.lr-seg { display: inline-flex; gap: .25rem; }
 .lr-sh-lanes { position: relative; margin: .9rem 0 .2rem; padding-bottom: 1.3rem; --ln: 92px; }
 .lr-sh-axis { position: relative; height: 1.2rem; margin-left: var(--ln); font-size: .7rem; opacity: .7; }
 .lr-sh-axis > span:first-child { position: absolute; left: 0; }
@@ -1026,7 +1029,7 @@ main.wide { max-width: 1400px; }
 .lr-ev-basis { margin: .15rem 0 .3rem; font-size: .78rem; opacity: .8; }
 .lr-ev-varga { color: #6d28d9; }
 .lr-sh-seg { min-height: 0; height: auto; margin: 0; }
-@media (max-width: 760px) { .lr-sh { padding: .8rem .7rem; } .lr-sh-lanes { --ln: 64px; } .lr-sh-ln { font-size: .6rem; } .lr-ev { grid-template-columns: 1fr; gap: .2rem; } .lr-ev-when { flex-direction: row; gap: .4rem; } .lr-sh-head .row { gap: .3rem; } .lr-sh-head .chip { padding: .25rem .6rem; font-size: .8rem; } .lr-sh-axis > span { display: none; } .lr-sh-lane { height: 26px; } .lr-sh-seg { font-size: .6rem; padding: 0 .2rem; } }
+@media (max-width: 760px) { .lr-sh { padding: .8rem .7rem; } .lr-sh-lanes { --ln: 64px; } .lr-sh-ln { font-size: .6rem; } .lr-ev { grid-template-columns: 1fr; gap: .2rem; } .lr-ev-when { flex-direction: row; gap: .4rem; } .lr-sh-tools { gap: .4rem .9rem; } .lr-sh-tools .chip { padding: .25rem .6rem; font-size: .8rem; } .lr-sh-axis > span { display: none; } .lr-sh-lane { height: 26px; } .lr-sh-seg { font-size: .6rem; padding: 0 .2rem; } }
 .lr-focus { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; margin: 1rem 0; padding: .6rem .8rem; border-radius: 14px; background: var(--card, #fffaf3); border: 1px solid var(--line, rgba(120, 70, 30, .2)); box-shadow: 0 4px 14px rgba(80, 40, 10, .08); }
 .lr-focus-chips { gap: .35rem; align-items: center; }
 .lr-focus-l { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-right: .2rem; }
