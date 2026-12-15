@@ -12,3 +12,6 @@
 
 /static/data/*
   Cache-Control: public, max-age=3600
+
+/static/fonts/*
+  Cache-Control: public, max-age=2592000, immutable
