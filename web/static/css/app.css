@@ -845,7 +845,7 @@ main.wide { max-width: 1400px; }
 .lr-selband { fill: rgba(255, 230, 170, .1); stroke: rgba(255, 220, 150, .55); stroke-width: 1; pointer-events: none; }
 .lr-selline { stroke: #ffe3a8; stroke-width: 2; pointer-events: none; }
 .lr-hit { outline: none; } .lr-hit:focus-visible { stroke: #fff; stroke-width: 2; }
-.lr-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-top: .5rem; font-size: .8rem; color: #e8cfa8; }
+.lr-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1rem; margin-top: .5rem; font-size: .8rem; color: #e8cfa8; }
 .lr-legend span { display: inline-flex; align-items: center; gap: .35rem; }
 .lg { display: inline-block; width: 14px; height: 10px; border-radius: 3px; }
 .lg.ring { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff2c4; }

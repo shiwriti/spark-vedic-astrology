@@ -1724,7 +1724,6 @@
           h("span", null, h("i", { class: "lg sade" }), "Sade Sati"), h("span", null, h("i", { class: "lg asht" }), "Ashtama Shani"),
           h("span", null, h("i", { class: "lg kant" }), "Kantaka Shani"), h("span", null, h("i", { class: "lg tri" }), "Saturn return"),
           h("span", null, h("i", { class: "lg dia" }), "Jupiter return"), h("span", null, h("i", { class: "lg dot" }), "Rahu return"),
-          h("span", null, h("i", { class: "lg now" }), "Today"),
           tip("Tap any band, ring or marker to read what changes. Use ← → keys to step between changes."))),
       L.lagna_reliable ? null : notice("warn", "Birth time is unknown: life-area readings count houses from the Moon. Dasha dates depend on the Moon's exact position and may shift by months."),
       detailSlot,
