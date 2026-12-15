@@ -661,10 +661,10 @@ main.wide { max-width: 1400px; }
 .home > * { margin: 0; }
 .inv-strip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; padding: .5rem 1rem 0; text-align: center; }
 .inv-strip .om-seal { margin: 0; flex: none; }
-.ganesha-art { position: relative; display: grid; place-items: center; width: clamp(240px, 30vw, 340px); aspect-ratio: 1 / 1.15; margin-block: 1.5rem .5rem; animation: ganesha-in 1.4s ease-out both; }
-.ganesha-aura { position: absolute; left: 50%; top: 40%; width: 165%; max-width: 92vw; transform: translate(-50%, -50%); pointer-events: none; }
+.ganesha-art { position: relative; display: grid; place-items: center; width: clamp(220px, 26vw, 300px); aspect-ratio: 1; margin-block: 3rem 2.5rem; animation: ganesha-in 1.4s ease-out both; }
+.ganesha-aura { position: absolute; left: 50%; top: 50%; width: 175%; max-width: 92vw; transform: translate(-50%, -50%); pointer-events: none; }
 .ganesha-aura img { display: block; width: 100%; height: auto; }
-.ganesha-fig { position: relative; display: block; height: 94%; width: auto; filter: drop-shadow(0 0 10px rgba(255, 214, 120, .55)) drop-shadow(0 8px 16px rgba(120, 70, 10, .3)); }
+.ganesha-fig { position: relative; display: block; width: 100%; height: auto; border-radius: 50%; border: 3px solid #e2b04a; box-shadow: 0 0 0 6px rgba(226, 176, 74, .25), 0 0 40px 8px rgba(255, 196, 80, .55), 0 12px 30px rgba(90, 40, 0, .35); }
 @keyframes ganesha-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ganesha-art { animation: none; } }
 .inv-strip .invoke-title { margin: 0 0 .2rem; font-size: clamp(1.3rem, 2.4vw, 1.6rem); }
