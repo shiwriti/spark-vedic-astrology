@@ -364,9 +364,10 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && navMore.open) { navMore.open = false; navMore.querySelector("summary").focus(); } });
 
   // --------------------------------------------------------------- router --
-  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, predictions, learn, journal, privacy, methods };
+  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods };
   async function route() {
     const parts = (location.hash.replace(/^#\//, "") || "dashboard").split("/");
+    if (parts[0] === "predictions") parts[0] = "life";  // old links
     const name = routes[parts[0]] ? parts[0] : "dashboard";
     document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.dataset.route === name));
     view.classList.toggle("wide", name === "dashboard" || name === "life");
@@ -384,7 +385,7 @@
     view.focus({ preventScroll: true });
   }
   function needProfile() {
-    return card("No profile yet", h("p", null, "Create a birth profile to see charts, predictions and chart-based lessons."),
+    return card("No profile yet", h("p", null, "Create a birth profile to see charts, life-period readings and chart-based lessons."),
       h("a", { class: "btn primary", href: "#/profiles/new" }, "Create profile"));
   }
   function timeBanner(chart) {
@@ -457,13 +458,13 @@
         h("ul", { class: "hero-stats" }, stats.map(([k, v, sub]) => h("li", null, h("span", { class: "hs-k" }, k), h("strong", null, v), sub ? h("span", { class: "hs-sub" }, sub) : null))),
         h("div", { class: "hero-cta" },
           h("a", { class: "hero-btn primary", href: "#/charts" }, "Open my chart"),
-          h("a", { class: "hero-btn", href: "#/predictions" }, "Predictions"),
+          h("a", { class: "hero-btn", href: "#/life" }, "Life River"),
           h("a", { class: "hero-btn", href: "#/journal" }, "Journal"))),
       h("div", { class: "hero-dasha" },
         h("h2", null, "Running now ", h("span", { lang: "sa" }, "· दशा")),
         h("ul", null, [["Mahadasha", cur.md], ["Antardasha", cur.ad], ["Pratyantar", cur.pd]].filter(([, x]) => x).map(([k, x]) => dashaRow(k, x))),
         transits ? h("p", { class: "hero-sade" }, h("span", null, "Saturn from Moon"), transits.sade_sati.status) : null,
-        h("a", { class: "hero-link", href: "#/predictions" }, "What this period means →")));
+        h("a", { class: "hero-link", href: "#/life" }, "What this period means →")));
   }
   // ------------------------------------------------------- mythic layer --
   const M = window.Myth;
@@ -909,9 +910,9 @@
   const LR_VARGA = { career: ["D10", "Dashamsha D10", "career and public role"], money: ["D2", "Hora D2", "wealth"],
     home: ["D4", "Chaturthamsha D4", "home, property, fixed assets"], spirit: ["D20", "Vimshamsha D20", "spiritual practice"],
     love: ["D9", "Navamsa D9", "marriage and partnership"] };
-  // Life River area -> Predictions theme (rules.THEMES).
+  // Life River area -> reading theme (rules.THEMES).
   const LR_THEME = { career: "career", love: "relationships", money: "finances", home: "education", wellbeing: "personality", spirit: "growth" };
-  const LR_THEME_NOTE = { home: "Predictions has no separate home theme yet; this uses its closest one, Education & learning (4th and 5th houses).",
+  const LR_THEME_NOTE = { home: "There is no separate home theme yet; this uses its closest one, Education & learning (4th and 5th houses).",
     wellbeing: "Uses the Personality & temperament theme (1st house), which covers vitality and outlook — not health." };
   async function lifePage() {
     if (!state.pid) return needProfile();
@@ -1422,100 +1423,6 @@
       readSlot,
       h("details", { class: "card lr-method" }, h("summary", null, "How this is calculated"), h("ul", null, L.method.map(m => h("li", { class: "small" }, m)))),
       h("p", { class: "lr-disclaimer small muted" }, "Guidance for reflection, not prediction — your choices shape your path."));
-  }
-
-  // ------------------------------------------------------------ predictions --
-  async function predictions() {
-    if (!state.pid) return needProfile();
-    state.predDate = state.predDate || today();
-    const base = await getChart(state.predDate);
-    const chart = base.chart;
-    state.theme = state.theme || "career";
-    state.ref = chart.lagna.reliable ? (state.ref || "lagna") : "moon";
-    if (state.tlRelevant === undefined) state.tlRelevant = true;
-    const qs = `theme=${state.theme}&ref=${state.ref}&date=${state.predDate}`;
-    const [r, tl] = await Promise.all([api(`/api/profiles/${state.pid}/interpret?${qs}`),
-      api(`/api/profiles/${state.pid}/timeline?${qs}&months=36${state.tlPD ? "&pd=1" : ""}`)]);
-    const setDate = d => { state.predDate = d; route(); };
-    const shift = months => { const d = new Date(state.predDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + months); setDate(d.toISOString().slice(0, 10)); };
-
-    // Charts: D1/Moon frame with transits for the date + the theme's divisional chart with period lords marked.
-    const lords = ["md", "ad", "pd"].filter(k => r.period[k]).map(k => r.period[k].lord);
-    const d1Slot = h("div"), vSlot = h("div");
-    const cview = state.ref === "moon" ? "MOON" : "D1";
-    const draw = tokens => {
-      const hlx = tokensToHighlight(tokens || [], chart, state.ref);
-      clear(d1Slot).appendChild(chartWidget(base, { view: cview, highlight: hlx, transits: true }));
-      if (r.varga) {
-        const vh = { houses: new Set(), planets: new Set() };
-        (tokens || []).forEach(t => { const [k, v] = t.split(":"); if (k === "vplanet") vh.planets.add(v); if (k === "vhouse") vh.houses.add(+v); });
-        const useDefault = !vh.planets.size && !vh.houses.size;
-        clear(vSlot).appendChild(chartWidget(base, { view: r.varga, highlight: useDefault ? { houses: new Set(), planets: new Set(lords) } : vh }));
-      }
-    };
-    draw([]);
-    const factor = f => h("div", { class: "factor", tabindex: 0, onclick: () => draw(f.highlight), onfocus: () => draw(f.highlight) },
-      badge(f.kind), f.polarity !== "neutral" ? badge(f.polarity) : null, f.convention ? badge("", f.convention) : null,
-      h("div", null, f.text), f.basis ? h("div", { class: "basis" }, f.basis) : null);
-    const dateIn = datePicker({ value: state.predDate, ariaLabel: "Timing date", onchange: v => v && setDate(v) });
-    const save = () => {
-      state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
-        basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n") };
-      location.hash = "#/journal";
-    };
-    const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantardasha" };
-    const periodCard = card(`Period on ${r.as_of}`,
-      kv(["md", "ad", "pd"].filter(k => r.period[k]).map(k => [lvl[k], `${r.period[k].lord} · ${r.period[k].start} → ${r.period[k].end}`])),
-      h("div", { class: "row", style: "margin-top:.5rem" }, h("span", { class: "small muted" }, `Sky (from ${r.frame}):`),
-        r.sky.map(x => badge("", `${x.planet} ${x.sign} · H${x.house}${x.retro ? " ᴿ" : ""}`))));
-
-    const theTitle = state.meta.themes[state.theme];
-    const rows = tl.rows.filter(x => !state.tlRelevant || x.relevant);
-    const inRow = x => x.start <= state.predDate && (!x.end || state.predDate < x.end);
-    const tlTable = h("div", { class: "table-wrap" }, h("table", null,
-      h("thead", null, h("tr", null, ["From", "To", "Change", r.varga ? `In ${r.varga}` : "", "Basis", "Themes", ""].map(x => h("th", null, x)))),
-      h("tbody", null, rows.map(x => h("tr", { class: inRow(x) && x.type !== "transit" ? "hl" : "" },
-        h("td", null, x.start), h("td", null, x.end || "—"),
-        h("td", null, badge(x.type === "transit" ? "fact" : "rule", x.type), x.title),
-        h("td", { class: "small" }, x.varga ? x.varga.replace(/^D\d+: /, "") : ""),
-        h("td", { class: "small" }, x.basis), h("td", { class: "small" }, x.themes.join(", ")),
-        h("td", null, h("button", { onclick: () => { setDate(x.start < today() ? today() : x.start); window.scrollTo({ top: 0, behavior: "smooth" }); } }, "View")))))));
-
-    return [
-      h("h1", null, "Predictions & interpretations"),
-      ...timeBanner(chart),
-      h("div", { class: "row" }, Object.entries(state.meta.themes).map(([k, t]) => chip(t, state.theme === k, () => { state.theme = k; route(); }))),
-      h("div", { class: "row", style: "margin-top:.6rem" }, h("span", { class: "small muted" }, "Count houses from:"),
-        chip("Lagna", state.ref === "lagna", () => { state.ref = "lagna"; route(); }, { disabled: !chart.lagna.reliable }),
-        chip("Moon", state.ref === "moon", () => { state.ref = "moon"; route(); })),
-      h("div", { class: "date-bar" }, h("label", { class: "date-pick" }, h("span", { class: "small muted" }, "Timing date"), dateIn),
-        h("div", { class: "date-steps", role: "group", "aria-label": "Move timing date" },
-          h("button", { onclick: () => shift(-6) }, "−6 mo"), h("button", { onclick: () => shift(-1) }, "−1 mo"),
-          h("button", { class: "primary", onclick: () => setDate(today()) }, "Today"),
-          h("button", { onclick: () => shift(1) }, "+1 mo"), h("button", { onclick: () => shift(6) }, "+6 mo"), h("button", { onclick: () => shift(12) }, "+1 yr"))),
-      notice("info", "Legend: ", badge("fact"), "calculated by the engine · ", badge("rule"), "traditional interpretive rule · ", badge("synthesis"),
-        "rule-based summary (no AI). Tap a factor to see it on the charts. Period lords are highlighted in the divisional chart."),
-      periodCard,
-      h("div", { class: "grid two" },
-        card(`${cview === "MOON" ? "Moon chart" : "Rashi D1"} + transits on ${r.as_of}`, d1Slot),
-        r.varga ? card(`${r.varga} · ${r.varga_info.name} — chart for ${theTitle.toLowerCase()}`, vSlot,
-          h("p", { class: "small muted" }, `Shows ${r.varga_info.area}. Highlighted: current period lords (${lords.join(" › ")}). ${r.varga_info.method}`)) : null),
-      h("div", { class: "grid two" },
-        h("div", null, card("Combined reading", h("div", null, r.combined.text.map(t => h("p", null, t))),
-          r.warnings.map(w => notice("warn", w)), h("p", { class: "small muted" }, r.disclaimer),
-          h("button", { onclick: save }, "Record in journal"))),
-        h("div", { class: "layers" },
-          card(`1 · Natal tendencies (D1, from ${r.frame})`, r.natal.map(factor)),
-          r.varga ? card(`2 · Divisional chart: ${r.varga} ${r.varga_info.name}`, r.varga_factors.map(factor)) : null,
-          card(`3 · Dasha themes on ${r.as_of}`, r.dasha.map(factor)),
-          card(`4 · Transit timing (${r.as_of})`, r.transit.length ? r.transit.map(factor) : h("p", { class: "muted" }, "No slow transit touches these houses on this date.")))),
-      card("Timeline — next 36 months: when periods and planets change",
-        h("div", { class: "row" },
-          h("label", { class: "row small" }, h("input", { type: "checkbox", checked: state.tlRelevant, style: "width:auto", onchange: e => { state.tlRelevant = e.target.checked; route(); } }), `Only changes relevant to ${theTitle}`),
-          h("label", { class: "row small" }, h("input", { type: "checkbox", checked: !!state.tlPD, style: "width:auto", onchange: e => { state.tlPD = e.target.checked; route(); } }), "Include pratyantardashas")),
-        h("p", { class: "small muted" }, `${tl.note} The 36-month window starts at the timing date. Press “View” to load that period above.`),
-        rows.length ? tlTable : h("p", { class: "muted" }, "No relevant changes in this window.")),
-    ];
   }
 
   // ------------------------------------------------------------------ learn --
