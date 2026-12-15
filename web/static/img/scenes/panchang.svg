@@ -180,7 +180,7 @@
 <path d="M1432.1 249.89999999999998 A11 11 0 0 0 1432.1 271.9 A10.46 11 0 0 1 1432.1 249.89999999999998Z" fill="#fff4dc"/>
 <circle cx="1439.1" cy="286.9" r="15" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <circle cx="1439.1" cy="286.9" r="21" fill="none" stroke="#ffe8b0" stroke-opacity=".5"/>
-<g font-family="Kohinoor Devanagari, Noto Sans Devanagari, Mangal, Nirmala UI, serif" font-size="15" fill="#fff4dc" opacity=".85" text-anchor="middle"><text x="800" y="34">पूर्णिमा</text><text x="250" y="250">शुक्ल पक्ष</text><text x="1350" y="250">कृष्ण पक्ष</text></g>
+<g font-family="Georgia, serif" font-size="15" fill="#fff4dc" opacity=".85" text-anchor="middle"><text x="800" y="34">Full Moon</text><text x="250" y="250">Waxing Moon</text><text x="1350" y="250">Waning Moon</text></g>
 <path d="M40 440 Q55.0 315.0 70 190" stroke="#2a1a24" stroke-width="9" fill="none" stroke-linecap="round"/>
 <path d="M70 190 Q105 166 140 222" stroke="#1e2a20" stroke-width="7" fill="none" stroke-linecap="round"/>
 <path d="M70 190 Q97 166 124 239" stroke="#1e2a20" stroke-width="7" fill="none" stroke-linecap="round"/>
