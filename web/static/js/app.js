@@ -458,7 +458,7 @@
         h("ul", { class: "hero-stats" }, stats.map(([k, v, sub]) => h("li", null, h("span", { class: "hs-k" }, k), h("strong", null, v), sub ? h("span", { class: "hs-sub" }, sub) : null))),
         h("div", { class: "hero-cta" },
           h("a", { class: "hero-btn primary", href: "#/charts" }, "Open my chart"),
-          h("a", { class: "hero-btn", href: "#/life" }, "Life River"),
+          h("a", { class: "hero-btn", href: "#/life" }, "River of Life"),
           h("a", { class: "hero-btn", href: "#/journal" }, "Journal"))),
       h("div", { class: "hero-dasha" },
         h("h2", null, "Running now ", h("span", { lang: "sa" }, "· दशा")),
@@ -1084,7 +1084,7 @@
         g.appendChild(s("text", { x: x(NOW) + (right ? -6 : 6), y: H - 4, class: "lr-now-l", "text-anchor": right ? "end" : "start" }, `You are here · ${ageAt(NOW).toFixed(1)}`));
       }
       kids.push(g);
-      return s("svg", { viewBox: `0 0 ${W} ${H}`, class: "lr-svg", role: "img", "aria-label": "Life river timeline of dashas and slow-planet cycles" }, ...kids);
+      return s("svg", { viewBox: `0 0 ${W} ${H}`, class: "lr-svg", role: "img", "aria-label": "River of Life timeline of dashas and slow-planet cycles" }, ...kids);
     }
 
     // ---- detail + areas ----
@@ -1198,7 +1198,7 @@
       const ov = overlaps(D.a, D.b);
       const syn = md ? synthesis(md.lord, ad ? ad.lord : null) : "";
       const journal = () => {
-        state.journalDraft = { title: `Life River: ${D.title}`,
+        state.journalDraft = { title: `River of Life: ${D.title}`,
           prediction: [D.lead, syn, ...ov.map(o => o.label)].join("\n"), source: "app-rules",
           basis: md ? [md.lord, ad && ad.lord].filter(Boolean).flatMap(l => R[l].filter(r => r.tone !== "background").flatMap(r => r.facts)).filter((v, i, arr) => arr.indexOf(v) === i).join("\n") : "",
           window_start: new Date(D.a).toISOString().slice(0, 10), window_end: D.b > D.a ? new Date(D.b).toISOString().slice(0, 10) : "" };
@@ -1404,7 +1404,7 @@
       h("section", { class: "lr-band" },
         h("div", { class: "lr-stars", "aria-hidden": "true" }),
         h("div", { class: "lr-top" },
-          h("div", null, h("p", { class: "lr-eyebrow" }, "जीवन धारा · Life River"),
+          h("div", null, h("p", { class: "lr-eyebrow" }, "जीवन धारा · River of Life"),
             h("h1", { class: "lr-title" }, "Your river of time"),
             h("p", { class: "lr-meta" }, [p.name, `born ${dmy(L.birth)}`, `Moon in ${L.moon_sign}`, `now ${ageAt(NOW).toFixed(1)} yrs`, `${curA.lord}–${curD.lord} period`].join("  ✦  "))),
           zoomSlot),
