@@ -1198,7 +1198,12 @@
           h("b", null, e ? e.label : "—"), h("em", null, e ? `${new Date(e.t).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })} · age ${ageAt(e.t).toFixed(1)}` : "")),
         dir === "next" ? h("span", { class: "lr-step-arrow", "aria-hidden": "true" }, "▶") : null);
       clear(detailSlot).appendChild(h("section", { class: "lr-detail" },
-        h("nav", { class: "lr-steps", "aria-label": "Step through changes" }, step(pv, "prev"), step(nx, "next")),
+        h("nav", { class: "lr-steps", "aria-label": "Step through changes" }, step(pv, "prev"),
+          h("div", { class: ["lr-cur", D.a <= NOW && NOW < Math.max(D.b, D.a + 1) ? "is-now" : ""], "aria-live": "polite" },
+            h("small", null, D.a <= NOW && NOW < Math.max(D.b, D.a + 1) ? "Current · includes today" : "Current selection"),
+            h("b", null, D.title),
+            h("em", null, `${new Date(D.a).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" })}${D.b > D.a ? " – " + new Date(D.b).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" }) : ""} · ${D.ages}`)),
+          step(nx, "next")),
         h("div", { class: "lr-d-head" },
           h("div", null, h("span", { class: "lr-kind" }, D.kind), h("h2", null, D.title),
             h("p", { class: "small muted" }, D.b > D.a ? span(new Date(D.a).toISOString().slice(0, 10), new Date(D.b).toISOString().slice(0, 10)) : dmy(new Date(D.a).toISOString().slice(0, 10)), " · ", D.ages)),
