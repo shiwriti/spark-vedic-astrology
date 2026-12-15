@@ -965,7 +965,7 @@
       return [[...EV].reverse().find(e => e.t < t), EV.find(e => e.t > t)];
     };
     const select = sel => {
-      st.sel = sel; st.rdo = null; st.tokens = null;
+      st.sel = sel; st.tokens = null;
       const [a, b] = selRange(sel);
       st.center = (a + b) / 2;
       render();
@@ -1182,8 +1182,9 @@
       const D = describe(st.sel);
       const isoD = t => new Date(t).toISOString().slice(0, 10);
       const rA = isoD(Math.max(B, D.a)), rB = isoD(Math.max(D.b, D.a + 864e5) - 864e5);
-      const rd = st.rdo && st.rdo >= rA && st.rdo <= rB ? st.rdo
-        : isoD(D.a <= NOW && NOW < Math.max(D.b, D.a + 1) ? NOW : Math.max(B, D.a) + 86400000);
+      // The reading follows the chosen period: today if the period includes today, otherwise its start.
+      const live = D.a <= NOW && NOW < Math.max(D.b, D.a + 1);
+      const rd = live ? isoD(NOW) : rA;
       st.theme = st.theme || LR_THEME[st.area] || "career";
       st.ref = L.lagna_reliable ? (st.ref || "lagna") : "moon";
       const toWb = () => chartsSlot.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1250,7 +1251,7 @@
           const t = st.tokens || [];
           const hx = t.length ? tokensToHighlight(t, C, st.ref) : lordHL;
           clear(d1Slot).append(chartWidget(data, { view: left, highlight: hx, transits: true }),
-            h("figcaption", { class: "small muted" }, `${left === "D1" ? "Rashi D1" : "Moon chart"} + transits on ${dmy(rd)}`));
+            h("figcaption", { class: "small muted" }, `${left === "D1" ? "Rashi D1" : "Moon chart"} + transits ${live ? "today" : "at period start"} (${dmy(rd)})`));
           const vh = { houses: new Set(), planets: new Set() };
           if (st.chart2 === r.varga) t.forEach(x => { const [k, v] = x.split(":"); if (k === "vplanet") vh.planets.add(v); if (k === "vhouse") vh.houses.add(+v); });
           clear(vSlot).append(chartWidget(data, { view: st.chart2, highlight: vh.planets.size || vh.houses.size ? vh : lordHL }),
@@ -1274,10 +1275,7 @@
         const layer = (title, list, open, empty) => h("details", { class: "lr-layer", open },
           h("summary", null, `${title} (${list.length})`), list.length ? h("ul", null, list.map(factorRow)) : h("p", { class: "small muted" }, empty || "None."));
         const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantar" };
-        const dateIn = datePicker({ value: rd, min: rA, max: rB, ariaLabel: "Reading date", onchange: v => { if (v) { st.rdo = v; st.tokens = null; render(); } } });
-        const nudge = m => { const d = new Date(rd + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + m); const v = isoD(d.getTime());
-          st.rdo = v < rA ? rA : v > rB ? rB : v; st.tokens = null; render(); };
-        const inRow = x => x.start <= rd && (!x.end || rd < x.end);
+        const inRow = x => live && x.start <= rd && (!x.end || rd < x.end);
         const rows = tl.rows.filter(x => (!st.tlAll ? x.relevant : true) && x.start <= rB && (!x.end || x.end > rA));
         const note = Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme && st.area === a && LR_THEME_NOTE[a]);
         const save = () => {
@@ -1285,7 +1283,6 @@
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
           location.hash = "#/journal";
         };
-        const readAt = x => { st.rdo = x.start < rA ? rA : x.start; st.tokens = null; render(); };
         const buildShifts = () => {
           const t0 = ms(rA), t1 = ms(rB) + 864e5, span = t1 - t0;
           const pct = d => Math.max(0, Math.min(100, ((d == null ? t1 : ms(d)) - t0) / span * 100));
@@ -1295,25 +1292,26 @@
             ...["Saturn", "Jupiter", "Rahu"].map(pl => [pl, rows.filter(x => x.type === "transit" && x.lord === pl)])].filter(([, l]) => l.length);
           const seg = x => h("button", { class: ["lr-sh-seg", `t-${x.type}`, inRow(x) ? "on" : ""],
             style: `left:${pct(x.start)}%;width:${Math.max(.8, pct(x.end) - pct(x.start))}%`,
-            title: `${x.title} · ${dmy(x.start)}${x.end ? " → " + dmy(x.end) : ""}`, onclick: () => readAt(x) },
+            title: `${x.title} · ${dmy(x.start)}${x.end ? " → " + dmy(x.end) : ""}`, onclick: () => {
+              const el = chartsSlot.querySelector(`[data-ev="${rows.indexOf(x)}"]`);
+              if (el) { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); } } },
             x.type === "transit" ? x.title.split(" (")[0].replace(/^\w+ enters /, "") : x.lord);
           const mark = (d, cls, label) => d >= rA && d <= rB ? h("span", { class: ["lr-sh-mark", cls], style: `left:${pct(d)}%` }, h("i", null, label)) : "";
           const today = isoD(NOW);
-          const card = x => {
-            const now = inRow(x), past = (x.end && x.end <= rd) && !now;
-            return h("article", { class: ["lr-sh-card", `t-${x.type}`, now ? "now" : "", past ? "past" : ""] },
-              h("header", null, h("span", { class: "lr-sh-kind" }, kindOf(x)), now ? h("span", { class: "lr-sh-now" }, "Reading now") : ""),
-              h("div", { class: "lr-sh-when" }, dmy(x.start < rA ? rA : x.start), x.end ? h("span", null, ` → ${dmy(x.end)}`) : h("span", null, " onward")),
-              h("h4", null, x.type === "transit" ? x.title : x.title.replace(/ period$/, "")),
-              h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "" }, t))),
-              x.varga ? h("p", { class: "lr-sh-varga" }, x.varga) : "",
-              h("p", { class: "lr-sh-basis" }, x.basis),
-              h("button", { class: "lr-sh-go", disabled: now, onclick: () => readAt(x) }, now ? "Shown above" : "Read this →"));
+          const evRow = (x, i) => {
+            const now = inRow(x), past = x.end && x.end <= isoD(NOW) && !now;
+            return h("li", { class: ["lr-ev", `t-${x.type}`, now ? "now" : "", past ? "past" : ""], "data-ev": String(i) },
+              h("div", { class: "lr-ev-when" }, h("b", null, dmy(x.start < rA ? rA : x.start)), h("span", null, x.end ? `→ ${dmy(x.end)}` : "onward")),
+              h("div", { class: "lr-ev-body" },
+                h("div", { class: "lr-ev-title" }, h("span", { class: "lr-ev-kind" }, kindOf(x)),
+                  h("b", null, x.type === "transit" ? x.title : x.title.replace(/ period$/, "")), now ? h("span", { class: "lr-sh-now" }, "Now") : ""),
+                h("p", { class: "lr-ev-basis" }, x.basis, x.varga ? h("span", { class: "lr-ev-varga" }, ` · ${x.varga}`) : ""),
+                h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "" }, t)))));
           };
           const nD = rows.filter(x => x.type !== "transit").length;
           return h("section", { class: "lr-sh" },
             h("div", { class: "lr-sh-head" },
-              h("div", null, h("h3", null, "What shifts inside this period"),
+              h("div", null, h("h3", null, "Timeline — key events in this period"),
                 h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"} · ${nD} dasha · ${rows.length - nD} transit`,
                   st.tlAll ? "" : ` · relevant to ${r.title}`, months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " · first 5 years shown" : "")),
               h("div", { class: "row" },
@@ -1323,18 +1321,15 @@
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
-              h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"), mark(rd, "read", "Reading"))) : "",
-            rows.length ? h("div", { class: "lr-sh-cards" }, rows.map(card))
+              h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"))) : "",
+            rows.length ? h("ol", { class: "lr-ev-list" }, rows.map(evRow))
               : h("p", { class: "muted" }, st.tlAll ? "No dasha or slow-planet changes in this window." : `Nothing in this window touches ${r.title} directly. Try "All".`),
-            h("p", { class: "small muted" }, "Dates are calculated (Vimshottari sub-periods; Saturn, Jupiter and Rahu/Ketu sign changes). Themes are traditional house associations. Tap a bar or card to read that date."));
+            h("p", { class: "small muted" }, "Dates are calculated (Vimshottari sub-periods; Saturn, Jupiter and Rahu/Ketu sign changes). Themes are traditional house associations. Tap a bar to find its event."));
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
             h("div", null, h("h2", null, "Charts & reading"),
-              h("p", { class: "small muted" }, `${r.title} · as of ${dmy(r.as_of)} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`)),
-            h("div", { class: "lr-wb-date" },
-              h("button", { "aria-label": "One month earlier", disabled: rd <= rA, onclick: () => nudge(-1) }, "‹"), dateIn,
-              h("button", { "aria-label": "One month later", disabled: rd >= rB, onclick: () => nudge(1) }, "›"))),
+              h("p", { class: "small muted" }, `${r.title} · ${D.title} (${span(rA, rB)}) · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`))),
           h("div", { class: "row lr-wb-themes" }, Object.entries(state.meta.themes).map(([k, t]) => chip(t, st.theme === k, () => {
               st.theme = k; st.tokens = null; const a = Object.keys(LR_THEME).find(x => LR_THEME[x] === k && x !== "home");
               if (st.area !== "all") st.area = a || "all"; render(); })),
@@ -1345,7 +1340,7 @@
           h("div", { class: "lr-wb-period" },
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
               h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))),
-            h("div", { class: "lr-wb-sky" }, h("small", { class: "muted" }, `Sky on ${dmy(r.as_of)} (from ${r.frame}): `),
+            h("div", { class: "lr-wb-sky" }, h("small", { class: "muted" }, `Sky ${live ? "today" : "at period start"} (from ${r.frame}): `),
               r.sky.map(x => badge("", `${x.planet} ${x.sign} · H${x.house}${x.retro ? " ᴿ" : ""}`)))),
           h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart:"),
             vopts.map(k => chip(`${k} ${vInfo(k).name.split(" (")[0]}${k === r.varga ? " ★" : ""}`, st.chart2 === k, () => { st.chart2 = k; draw(); chartsSlot.querySelectorAll(".lr-wb-vopts .chip").forEach((c, i) => c.classList.toggle("on", vopts[i] === k)); })),
@@ -1366,8 +1361,6 @@
           ""));
         // "What shifts inside this period": visual lanes + cards, built from rules.timeline (calculated dates).
         chartsSlot.querySelector(".lr-wb-period").after(buildShifts());
-        const cur = chartsSlot.querySelector(".lr-sh-card.now");
-        if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - cur.parentElement.offsetLeft - 12;
       }).catch(() => { if (tok === st.chartTok) clear(chartsSlot).append(notice("warn", "Could not load the reading for this date.")); });
 
       clear(areaSlot).append(
