@@ -3,7 +3,7 @@
 Not implemented yet. The UI does not present these as complete.
 
 1. **Divisional chart variants:** the Parashari D2–D60 are implemented; still to come are alternative schemes (Jagannatha drekkana, cyclic or Kashinath hora, Somanatha navamsa), varga dignity tables and Vimshopaka bala.
-2. **Ashtakavarga:** Bhinna and Sarva, plus transit scoring.
+2. **Ashtakavarga extras:** BAV, SAV and transit scoring are done. Still to come: trikona and ekadhipatya shodhana (reductions), Shodhya Pinda and Kakshya (sub-sign) timing.
 3. **Shadbala and Bhava Bala.**
 4. **Gochara vedha, functional benefic/malefic tables, Arudha padas.**
 5. **Other dashas:** Yogini, Chara (Jaimini), Ashtottari.

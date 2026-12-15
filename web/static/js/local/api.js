@@ -7,6 +7,7 @@ import { daily_panchang } from "./engine/daily.js";
 import { analyse } from "./engine/sensitivity.js";
 import { loadTz, utc_to_wall, valid_tz } from "./engine/timeutil.js";
 import * as T from "./engine/transits.js";
+import * as AV from "./engine/ashtakavarga.js";
 import { life_river } from "./engine/life.js";
 import { matchCharts } from "./engine/matching.js";
 import * as geo from "./geo.js";
@@ -166,7 +167,7 @@ const localToday = () => {
 };
 
 // ---- routes
-const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1 };
+const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1, ashtakavarga: 1 };
 
 async function profileRoute(sub, pid, method, args, body, ctx) {
   if (method === "POST") {
@@ -184,6 +185,7 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     return { chart: c, transits: { date: fmtDate(when), rows, sade_sati: sade } };
   }
   if (sub === "sensitivity") return sens_for(await profile_or_404(ctx, pid));
+  if (sub === "ashtakavarga") return AV.forChart(chart_for(await profile_or_404(ctx, pid), _when(args)));
   if (sub === "transits") {
     const when = _when(args);
     const c = chart_for(await profile_or_404(ctx, pid), when);

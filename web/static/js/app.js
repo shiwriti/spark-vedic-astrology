@@ -878,7 +878,23 @@
         sn.notes.map(n => h("p", { class: "small" }, "• " + n))));
     }).catch(e => clear(sensSlot).appendChild(errBox(e)));
 
+    // Ashtakavarga bindus (local engine, BPHS tables). Columns follow the zodiac; the Lagna sign column is marked.
+    const avSlot = h("div", null, h("p", { class: "small muted" }, "Calculating…"));
+    api(`/api/profiles/${state.pid}/ashtakavarga`).then(av => {
+      const L = chart.lagna.sign, cls = (v, sav) => sav ? (v >= 30 ? "av-hi" : v <= 25 ? "av-lo" : "") : (v >= 5 ? "av-hi" : v <= 3 ? "av-lo" : "");
+      const row = (name, vals, total, sav) => h("tr", { class: sav ? "av-sav" : "" }, h("th", null, name),
+        vals.map((v, i) => h("td", { class: [cls(v, sav), i === L ? "av-lag" : ""].filter(Boolean).join(" ") }, String(v))), h("td", { class: "small muted" }, String(total)));
+      clear(avSlot).appendChild(h("div", null,
+        av.note ? notice("warn", av.note) : "",
+        h("div", { class: "table-wrap" }, h("table", { class: "av-table" },
+          h("thead", null, h("tr", null, h("th", null, ""), av.signs.map((s, i) => h("th", { class: i === L ? "av-lag" : "", title: s }, s.slice(0, 3))), h("th", null, "Total"))),
+          h("tbody", null, ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn"].map(p => row(p, av.bav[p], av.totals[p], false)), row("SAV", av.sav, 337, true)))),
+        h("p", { class: "small muted" }, "Green: 5+ bindus (30+ for SAV). Grey: 3 or fewer (25 or fewer for SAV). Underlined: your Lagna sign. Transit and dasha readings use these numbers."),
+        h("p", { class: "small muted" }, av.method)));
+    }).catch(e => clear(avSlot).appendChild(errBox(e)));
+
     const more = (title, ...body) => h("details", { class: "card ch-more" }, h("summary", null, title), ...body);
+    const moreWide = (title, ...body) => h("details", { class: "card ch-more ch-wide" }, h("summary", null, title), ...body);
     return [
       h("h1", null, "Charts"), ...timeBanner(chart), toolbar,
       h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
@@ -906,7 +922,8 @@
           h("p", { class: "small muted" }, "Cusps: ", chart.chalit.cusps.map(c => `${c.house}: ${c.deg_fmt} ${c.sign_name}`).join(" · "))),
         more("Calculation details", kv([...Object.entries(chart.settings_described), ["Ayanamsha value", chart.engine.ayanamsa_value.toFixed(6) + "°"],
             ["Ephemeris", chart.engine.ephemeris], ["Engine", chart.engine.version], ["Time used", `${chart.time.local_used} local · ${chart.time.offset_label} · ${chart.time.utc}`],
-            ["Time basis", chart.time.basis]]), state.me?.is_admin ? h("a", { class: "small", href: "#/methods" }, "All methods →") : null)),
+            ["Time basis", chart.time.basis]]), state.me?.is_admin ? h("a", { class: "small", href: "#/methods" }, "All methods →") : null),
+        moreWide("Ashtakavarga (bindus)", avSlot)),
       trSlot,
     ];
   }
@@ -1579,13 +1596,14 @@
         const TONE = { supportive: "Mostly supportive", challenging: "More challenging", mixed: "Mixed", neutral: "Few strong signals", "lean-supportive": "Leans supportive", "lean-challenging": "Leans challenging" };
         const whyBox = x => {
           const I = x.insight, mk = { supportive: "↑", challenging: "↓", mixed: "↕", neutral: "•" };
-          const li = (pol, t) => h("li", { class: `p-${pol}` }, h("i", { "aria-hidden": "true" }, mk[pol]), t);
+          const wt = w => w == null ? "" : h("span", { class: "lr-w", title: "Traditional weight of this factor" }, w >= 1.5 ? "strong" : w >= 1 ? "moderate" : "minor");
+          const li = (pol, t, w) => h("li", { class: `p-${pol}` }, h("i", { "aria-hidden": "true" }, mk[pol]), t, wt(w));
           const sec = (title, items, empty) => h("div", { class: "lr-why-sec" }, h("h4", null, title),
             items.length ? h("ul", null, items) : h("p", { class: "small muted" }, empty));
           const isT = x.type === "transit";
           return h("details", { class: "lr-why" },
             h("summary", null, `Why · ${I.plus.length} supporting · ${I.minus.length} challenging`),
-            sec(isT ? "This transit" : `${x.lord} as period lord`, [...I.plus.map(t => li("supportive", t)), ...I.minus.map(t => li("challenging", t))],
+            sec(isT ? "This transit" : `${x.lord} as period lord`, [...I.plus.map((t, i) => li("supportive", t, I.pw?.[i])), ...I.minus.map((t, i) => li("challenging", t, I.mw?.[i]))],
               "No strong dignity, placement or lordship factors either way."),
             isT ? (I.natal.length ? sec("Natal planets touched", [h("li", { class: "p-neutral" }, h("i", null, "•"), `${x.lord} ${I.natal.join(", ")}.`)]) : "")
               : I.pairs.length ? sec("How the period lords combine", I.pairs.map(p => li(p.polarity, p.text))) : "",
@@ -2261,7 +2279,7 @@
         card("This profile's saved settings", kv(Object.entries(chart.settings_described))));
       kids.push(card("Roadmap (not yet implemented)", chart.roadmap_vargas.length ? h("p", null, "Divisional charts: " + chart.roadmap_vargas.join(", ") + ".") : null,
         h("p", null, "Alternative varga schemes (Jagannatha drekkana, cyclic/Kashinath hora, Somanatha navamsa), varga-specific dignity tables and Vimshopaka bala."),
-        h("p", null, "Ashtakavarga, Shadbala, gochara vedha, functional benefic tables, Yogini/Chara dashas, KP and Jaimini techniques, encryption at rest.")));
+        h("p", null, "Ashtakavarga reductions (shodhana), Shadbala, gochara vedha, functional benefic tables, Yogini/Chara dashas, KP and Jaimini techniques, encryption at rest.")));
     }
     return kids;
   }

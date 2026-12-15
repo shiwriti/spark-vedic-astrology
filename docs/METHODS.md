@@ -20,6 +20,7 @@ All values come from the deterministic engine in `app/engine/`. No AI model prod
 | Panchanga | Tithi (Moon−Sun)/12°, karana 6°, yoga (Sun+Moon)/13°20′, nakshatra, vara; sunrise upper limb with refraction |
 | Vimshottari | Balance from Moon's nakshatra fraction; 120-year cycle; MD › AD › PD; year length 365.25 (default), 365.2422 or 360 days |
 | Transits | Sidereal positions for the chosen date; houses from Moon and Lagna; classical gochara table (no vedha); natal planets in the same sign (with orb) |
+| Ashtakavarga | Parashari tables (BPHS). Bhinnashtakavarga for the seven planets from the natal signs of the seven planets and the Lagna; Sarvashtakavarga is their sum (always 337). No shodhana reductions or Kakshya. Rahu and Ketu have no BAV, so only SAV is read for them. With an unknown birth time the Lagna row is uncertain, so the numbers are flagged approximate and their weight in readings is halved |
 | Sade Sati | Saturn in the 12th, 1st or 2nd from the natal Moon |
 | Birth-time sensitivity | Recompute across the ± window (or the whole day for unknown times) and report what changes |
 
@@ -38,3 +39,23 @@ D2, D3, D4, D7, D9, D10, D12, D16, D20, D24, D27, D30, D40, D45 and D60 use the 
 Higher vargas are very sensitive to birth time. The lagna changes sign roughly every 120/n minutes; for example, D10 changes about every 12 minutes and D60 about every 2 minutes. They are flagged as unreliable unless the birth time is exact.
 
 **Theme → varga used in Predictions:** personality D9, education D24, career D10, relationships D9, finances D2 (emphasis only), personal growth D20. For a selected date, each period lord (MD, AD and PD) is placed in the theme's varga by house, counted from the varga lagna, and by dignity. The 36-month timeline lists dasha changes and the sign changes of Saturn, Jupiter and Rahu/Ketu. Each row is flagged as relevant when it touches the theme's houses or involves a lord of those houses.
+
+## Weighted reasoning (timeline insights)
+
+Each supporting or challenging factor in a dasha or transit reading carries a fixed weight that reflects how much
+weight tradition usually gives it. The weights rank importance. They are not probabilities.
+
+| Factor | Weight |
+|---|---|
+| Exalted, moolatrikona or own sign; debilitated; yogakaraka | 2 |
+| Transiting planet with 6+ BAV bindus, or 0 to 1 | 2 |
+| Vargottama; D9 debilitation; Sade Sati | 1.5 |
+| Transiting planet with 5 bindus, or 2 to 3 | 1.5 |
+| Kendra/trikona or dusthana placement; trine lordship; combustion; D9 dignity; gochara from the Moon; SAV 30+ or 25 or less; period-lord pairing; double transit | 1 |
+| Upachaya placement; friend or enemy sign | 0.75 (great friend or great enemy 1) |
+| Lagna lordship; average BAV (4 bindus) | 0.5 |
+
+The reading compares the two weighted totals. A total under 0.5 reads "few strong signals" and a total up to 1.25
+reads "leans". Otherwise one side at least twice the other reads "mostly supportive" or "more challenging", at least
+1.4 times reads "leans", and anything closer reads "mixed". Each factor shows a strong, moderate or minor tag in the UI.
+

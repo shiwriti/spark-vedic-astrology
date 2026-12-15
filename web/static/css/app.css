@@ -1261,3 +1261,13 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .rd-h { margin: .8rem 0 .3rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
 .rd-list { margin: 0; padding-left: 1.1rem; }
 .rd-list li { margin: .35rem 0; line-height: 1.45; }
+
+.av-table th, .av-table td { text-align: center; padding: .25rem .35rem; font-variant-numeric: tabular-nums; }
+.av-table tbody th { text-align: left; }
+.av-table td.av-hi { color: var(--good, #2e7d4f); font-weight: 600; }
+.av-table td.av-lo { opacity: .5; }
+.av-table .av-lag { text-decoration: underline; text-underline-offset: 3px; }
+.av-table tr.av-sav { border-top: 2px solid var(--line, #ddd); font-weight: 600; }
+.lr-w { margin-left: .4rem; font-size: .62rem; text-transform: uppercase; letter-spacing: .05em; padding: 0 .3rem; border-radius: 3px; background: var(--chip, rgba(127,127,127,.15)); opacity: .8; white-space: nowrap; }
+.ch-more.ch-wide { grid-column: 1 / -1; }
+.av-table { min-width: 34rem; }

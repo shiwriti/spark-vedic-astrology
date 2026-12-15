@@ -6,6 +6,7 @@ import * as T from "../engine/transits.js";
 import { DUSTHANAS, KENDRAS, SIGN_LORDS, SIGNS, TRIKONAS, house_from, ordinal } from "../engine/constants.js";
 import { aspected_signs, natural_relation } from "../engine/analysis.js";
 import { fmtDate } from "../util.js";
+import * as AV from "../engine/ashtakavarga.js";
 
 export const HOUSE_AREAS = {
   1: "self, health & life direction", 2: "family, speech & savings", 3: "courage, skills & initiative",
@@ -39,7 +40,7 @@ export function context(chart, fr, settings, startUtc, ings, vargaPlace) {
     segs[p] = out;
   }
   segs.Ketu = segs.Rahu.map((s) => ({ ...s, sign: (s.sign + 6) % 12 }));
-  return { chart, fr, settings, segs, vargaPlace };
+  return { chart, fr, settings, segs, vargaPlace, av: AV.forChart(chart) };
 }
 
 const overlaps = (s, a, b) => s.from < (b ?? "9999") && (s.to ?? "9999") > a;
@@ -47,42 +48,61 @@ const clip = (s, a, b) => [s.from > a ? s.from : a, !s.to ? b : !b ? s.to : s.to
 const touches = (ctx, p, sign, target) => sign === target || aspected_signs(p, sign, ctx.settings).includes(target);
 const houseSign = (fr, h) => (fr.ref_sign + h - 1) % 12;
 
+// Each factor carries a traditional-strength weight (dignity and yogakaraka 2, vargottama 1.5, most placements and
+// lordships 1, mild relationships 0.75). Tone compares the weighted sums, so one strong factor outweighs two weak ones.
+// Weights are an ordering of importance, not probabilities.
+function factors() {
+  const F = { plus: [], minus: [], pw: [], mw: [], s: 0, c: 0 };
+  F.add = (arr, w, text) => {
+    arr.push(text);
+    if (arr === F.plus) { F.pw.push(w); F.s += w; } else { F.mw.push(w); F.c += w; }
+  };
+  return F;
+}
+const avNote = (ctx) => (ctx.av.reliable ? "" : " (approximate, birth time unknown)");
+const avW = (ctx, w) => (ctx.av.reliable ? w : w / 2);
+
 function lordFactors(ctx, lord) {
   const { fr, chart } = ctx;
   const P = fr.P[lord], h = fr.house_of[lord], owns = fr.owns[lord];
-  const plus = [], minus = [];
+  const F = factors(), { plus, minus } = F, add = F.add;
   const d = P.dignity || {};
-  if (["exalted", "moolatrikona", "own sign"].includes(d.label)) plus.push(`${lord} is ${DIG[d.label]}, strong enough to deliver what it promises.`);
-  else if (d.label === "debilitated") minus.push(`${lord} is debilitated, so its results usually need more effort or come later.`);
-  else if (["great friend", "friend"].includes(d.compound)) plus.push(`${lord} sits in a ${d.compound}'s sign (compound relationship) and is at ease there.`);
-  else if (["great enemy", "enemy"].includes(d.compound)) minus.push(`${lord} sits in an ${d.compound === "enemy" ? "enemy" : "great enemy"}'s sign (compound relationship) and is less at ease.`);
+  if (["exalted", "moolatrikona", "own sign"].includes(d.label)) add(plus, 2, `${lord} is ${DIG[d.label]}, strong enough to deliver what it promises.`);
+  else if (d.label === "debilitated") add(minus, 2, `${lord} is debilitated, so its results usually need more effort or come later.`);
+  else if (["great friend", "friend"].includes(d.compound)) add(plus, (d.compound === "great friend" ? 1 : 0.75), `${lord} sits in a ${d.compound}'s sign (compound relationship) and is at ease there.`);
+  else if (["great enemy", "enemy"].includes(d.compound)) add(minus, (d.compound === "great enemy" ? 1 : 0.75), `${lord} sits in an ${d.compound === "enemy" ? "enemy" : "great enemy"}'s sign (compound relationship) and is less at ease.`);
 
   if (NODES.includes(lord)) {
-    if ([3, 6, 11].includes(h)) plus.push(`Nodes traditionally do well in the 3rd, 6th and 11th, and ${lord} is in the ${ordinal(h)}.`);
-    else if (DUSTHANAS.includes(h)) minus.push(`${lord} in the ${ordinal(h)} (a dusthana). Expect intensity or upheaval around ${HOUSE_AREAS[h]}.`);
+    if ([3, 6, 11].includes(h)) add(plus, 1, `Nodes traditionally do well in the 3rd, 6th and 11th, and ${lord} is in the ${ordinal(h)}.`);
+    else if (DUSTHANAS.includes(h)) add(minus, 1, `${lord} in the ${ordinal(h)} (a dusthana). Expect intensity or upheaval around ${HOUSE_AREAS[h]}.`);
   } else if (KENDRAS.includes(h) || TRIKONAS.includes(h)) {
-    plus.push(`Placed in the ${ordinal(h)}, ${TRIKONAS.includes(h) ? "a trine (trikona)" : "an angle (kendra)"}. That is a visible, productive position.`);
+    add(plus, 1, `Placed in the ${ordinal(h)}, ${TRIKONAS.includes(h) ? "a trine (trikona)" : "an angle (kendra)"}. That is a visible, productive position.`);
   } else if ([3, 11].includes(h)) {
-    plus.push(`Placed in the ${ordinal(h)}, an upachaya (growth) house, where results improve with time and effort.`);
+    add(plus, 0.75, `Placed in the ${ordinal(h)}, an upachaya (growth) house, where results improve with time and effort.`);
   } else if (DUSTHANAS.includes(h)) {
-    if (owns.some((x) => DUSTHANAS.includes(x))) plus.push(`Rules a dusthana and sits in one (${ordinal(h)}). This is a Viparita pattern, where setbacks can turn into gains.`);
-    else minus.push(`Placed in the ${ordinal(h)}, a dusthana. Results come through effort, change or letting go.`);
+    if (owns.some((x) => DUSTHANAS.includes(x))) add(plus, 1, `Rules a dusthana and sits in one (${ordinal(h)}). This is a Viparita pattern, where setbacks can turn into gains.`);
+    else add(minus, 1, `Placed in the ${ordinal(h)}, a dusthana. Results come through effort, change or letting go.`);
   }
 
   const kendraOwn = owns.filter((x) => KENDRAS.includes(x) && x !== 1), trineOwn = owns.filter((x) => [5, 9].includes(x));
-  if (kendraOwn.length && trineOwn.length) plus.push(`Rules both an angle and a trine (${ords(owns)}). That makes it a yogakaraka for this ${fr.label}, traditionally the most helpful lord.`);
-  else if (trineOwn.length) plus.push(`Rules the ${ords(trineOwn)}, a trine. This lordship is traditionally auspicious.`);
-  if (owns.includes(1)) plus.push(`Rules the ${fr.label} itself, so the period centres on you and your own choices.`);
+  if (kendraOwn.length && trineOwn.length) add(plus, 2, `Rules both an angle and a trine (${ords(owns)}). That makes it a yogakaraka for this ${fr.label}, traditionally the most helpful lord.`);
+  else if (trineOwn.length) add(plus, 1, `Rules the ${ords(trineOwn)}, a trine. This lordship is traditionally auspicious.`);
+  if (owns.includes(1)) add(plus, 0.5, `Rules the ${fr.label} itself, so the period centres on you and your own choices.`);
   const dus = owns.filter((x) => DUSTHANAS.includes(x));
-  if (dus.length && dus.length === owns.length && !DUSTHANAS.includes(h)) minus.push(`Rules only dusthana house(s) (${ords(dus)}), so it brings their effort and obstacles into play.`);
+  if (dus.length && dus.length === owns.length && !DUSTHANAS.includes(h)) add(minus, 1, `Rules only dusthana house(s) (${ords(dus)}), so it brings their effort and obstacles into play.`);
 
-  if (P.combustion?.combust) minus.push(`${lord} is combust (within ${P.combustion.orb}° of the Sun), so its significations can feel overshadowed.`);
+  if (P.combustion?.combust) add(minus, 1, `${lord} is combust (within ${P.combustion.orb}° of the Sun), so its significations can feel overshadowed.`);
 
   const d9 = ctx.vargaPlace(chart, "D9", lord);
-  if (d9.sign === P.sign) plus.push(`${lord} is vargottama (same sign in D1 and D9), so the promise holds steady.`);
-  if (d9.dignity === "debilitated") minus.push(`${lord} is debilitated in the Navamsa (D9). The outer promise may lack inner backing.`);
-  else if (d9.dignity) plus.push(`${lord} is ${DIG[d9.dignity]} in the Navamsa (D9), so inner strength backs the results.`);
-  return { plus, minus };
+  if (d9.sign === P.sign) add(plus, 1.5, `${lord} is vargottama (same sign in D1 and D9), so the promise holds steady.`);
+  if (d9.dignity === "debilitated") add(minus, 1.5, `${lord} is debilitated in the Navamsa (D9). The outer promise may lack inner backing.`);
+  else if (d9.dignity) add(plus, 1, `${lord} is ${DIG[d9.dignity]} in the Navamsa (D9), so inner strength backs the results.`);
+  if (!NODES.includes(lord)) {
+    const b = ctx.av.bav[lord][P.sign];
+    if (b >= 5) add(plus, b >= 6 ? 1.5 : 1, `${lord} has ${b} of 8 Ashtakavarga bindus in its own natal sign, a sign of inner strength${avNote(ctx)}.`);
+    else if (b <= 2) add(minus, 1, `${lord} has only ${b} of 8 Ashtakavarga bindus in its natal sign, so it works with less support${avNote(ctx)}.`);
+  }
+  return F;
 }
 
 function pairFactor(fr, a, b) {
@@ -128,7 +148,7 @@ export function dashaInsight(ctx, lord, parents, a0, a1) {
     const ruled = owns.filter((x) => x !== occ).map((x) => HOUSE_AREAS[x]);
     headline = `${cap(HOUSE_AREAS[occ])}, ${ruled.length ? `fuelled by ${list(ruled)}` : "where this lord is at home"}.`;
   }
-  const { plus, minus } = lordFactors(ctx, lord);
+  const F = lordFactors(ctx, lord), { plus, minus } = F;
   const pairs = [];
   if (parents.length) {
     const p = pairFactor(fr, parents[parents.length - 1], lord);
@@ -152,9 +172,9 @@ export function dashaInsight(ctx, lord, parents, a0, a1) {
     }
   }
   if (!overlap.length) overlap.push({ planet: null, text: `No slow-planet transit touches natal ${lord} or its houses during this period. The natal promise and the dasha carry it.` });
-  const s = plus.length + pairs.filter((x) => x.polarity === "supportive").length + (dt.length ? 1 : 0);
-  const c = minus.length + pairs.filter((x) => x.polarity === "challenging").length;
-  return { headline, tone: tone(s, c), plus, minus, pairs, double: dt, overlap, rule_dt: DT_RULE };
+  const s = F.s + pairs.filter((x) => x.polarity === "supportive").length + (dt.length ? 1 : 0);
+  const c = F.c + pairs.filter((x) => x.polarity === "challenging").length;
+  return { headline, tone: tone(s, c), plus, minus, pw: F.pw, mw: F.mw, pairs, double: dt, overlap, rule_dt: DT_RULE };
 }
 
 export function transitInsight(ctx, ing, dashaAt) {
@@ -163,10 +183,10 @@ export function transitInsight(ctx, ing, dashaAt) {
   const h = house_from(to, fr.ref_sign);
   const aspH = aspected_signs(p, to, settings).map((x) => house_from(x, fr.ref_sign));
   let headline = `Spotlight on your ${ordinal(h)}: ${HOUSE_AREAS[h]}` + (aspH.length ? `. It also aspects ${list(aspH.map((x) => HOUSE_AREAS[x]))}.` : ".");
-  const plus = [], minus = [];
+  const F = factors(), { plus, minus, add } = F;
   const moonH = house_from(to, fr.P.Moon.sign);
   const gGood = T.GOCHARA_GOOD[p].includes(moonH);
-  (gGood ? plus : minus).push(`${ordinal(moonH)} from the natal Moon, traditionally ${gGood ? "favourable" : "challenging"} for ${p} (classical gochara, vedha not checked).`);
+  add(gGood ? plus : minus, 1, `${ordinal(moonH)} from the natal Moon, traditionally ${gGood ? "favourable" : "challenging"} for ${p} (classical gochara, vedha not checked).`);
   let kSign = null;
   if (p === "Rahu") {
     kSign = (to + 6) % 12;
@@ -183,8 +203,10 @@ export function transitInsight(ctx, ing, dashaAt) {
   }
   if (p === "Saturn") {
     const ss = T.sade_sati(to, fr.P.Moon.sign);
-    if (ss.active) minus.push(`${ss.status}. Tradition reads this as a period of pressure, responsibility and maturing.`);
+    if (ss.active) add(minus, 1.5, `${ss.status}. Tradition reads this as a period of pressure, responsibility and maturing.`);
   }
+  avTransit(ctx, p, to, F);
+  if (kSign !== null) avTransit(ctx, "Ketu", kSign, F);
   const dt = [];
   if (p === "Jupiter" || p === "Saturn") {
     const other = p === "Jupiter" ? "Saturn" : "Jupiter";
@@ -210,14 +232,29 @@ export function transitInsight(ctx, ing, dashaAt) {
       : { planet: L, reinforce: false, text: `Does not touch the running ${L} ${L === run.ad ? "antardasha" : "pratyantar"} lord or its houses, so it is more of a background influence.` });
   }
   const dtInfo = dt.length ? [{ text: `With this move, Jupiter and Saturn together reach your ${ords(dt)} (${list(dt.map((x) => HOUSE_AREAS[x]))}).`, houses: dt }] : [];
-  const s = plus.length, c = minus.length;
-  return { headline, tone: tone(s, c), plus, minus, natal, double: dtInfo, overlap, rule_dt: DT_RULE };
+  return { headline, tone: tone(F.s, F.c), plus, minus, pw: F.pw, mw: F.mw, natal, double: dtInfo, overlap, rule_dt: DT_RULE };
+}
+
+// Ashtakavarga check for a transit: the moving planet's own BAV bindus in the sign it enters, plus that sign's SAV.
+// Rahu and Ketu have no BAV, so only SAV is read for them.
+function avTransit(ctx, p, sign, F) {
+  const { av } = ctx, sn = SIGNS[sign], sav = av.sav[sign], note = avNote(ctx);
+  if (!NODES.includes(p)) {
+    const b = av.bav[p][sign];
+    if (b >= 5) F.add(F.plus, avW(ctx, b >= 6 ? 2 : 1.5), `${p} has ${b} of 8 bindus in ${sn} in its own Ashtakavarga, so this transit is traditionally well supported${note}.`);
+    else if (b === 4) F.add(F.plus, avW(ctx, 0.5), `${p} has 4 of 8 bindus in ${sn} in its own Ashtakavarga, an average score${note}.`);
+    else F.add(F.minus, avW(ctx, b <= 1 ? 2 : 1.5), `${p} has only ${b} of 8 bindus in ${sn} in its own Ashtakavarga, so results of this transit tend to be thin or need more effort${note}.`);
+  }
+  if (sav >= 30) F.add(F.plus, avW(ctx, 1), `${sn} holds ${sav} Sarvashtakavarga points (average is 28), a well-resourced sign for ${p} to move through${note}.`);
+  else if (sav <= 25) F.add(F.minus, avW(ctx, 1), `${sn} holds only ${sav} Sarvashtakavarga points (average is 28), a less resourced sign for ${p}${note}.`);
 }
 
 function tone(s, c) {
-  if (!s && !c) return "neutral";
-  if (s + c === 1) return s ? "lean-supportive" : "lean-challenging";
-  if (s >= c * 2 && s) return "supportive";
-  if (c >= s * 2 && c) return "challenging";
+  if (s + c < 0.5) return "neutral";
+  if (s + c <= 1.25) return s >= c ? "lean-supportive" : "lean-challenging";
+  if (s >= c * 2) return "supportive";
+  if (c >= s * 2) return "challenging";
+  if (s >= c * 1.4) return "lean-supportive";
+  if (c >= s * 1.4) return "lean-challenging";
   return "mixed";
 }
