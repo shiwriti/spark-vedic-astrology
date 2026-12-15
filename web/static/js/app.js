@@ -1107,7 +1107,7 @@
       cur = Math.max(lo, Math.min(hi, day));
       range.value = cur;
       const iso = toIso(cur);
-      dateLbl.textContent = fmtDate(iso) + (cur === t0 ? " (today)" : "");
+      paintDate();
       state.transitDate = iso;
       refreshNav(250);
       if (api_.onDate) api_.onDate(iso);
@@ -1121,16 +1121,18 @@
       } catch (e) { if (my === tok) clear(info).appendChild(errBox(e)); }
     }
     range.addEventListener("input", () => go(+range.value));
+    const todayBtn = h("button", { type: "button", class: "linkish", onclick: () => go(t0) }, "Today");
+    function paintDate() { dateLbl.textContent = fmtDate(toIso(cur)); todayBtn.style.visibility = cur === t0 ? "hidden" : ""; }
 
     api_.el = h("div", { class: "ts" },
       h("div", { class: "ts-head" }, h("span", { class: "ts-lbl" }, "Transits on"), dateLbl,
-        h("button", { type: "button", class: "linkish", onclick: () => go(t0) }, "Today")),
+        todayBtn),
       h("div", { class: "ts-track" }, h("span", { class: "small muted" }, yr(lo)), range, h("span", { class: "small muted" }, yr(hi))),
       h("div", { class: "ts-ctrl" }, prevBtn, nextBtn),
       info, news,
       h("p", { class: "small muted" }, "Arrows jump to the previous or next sign change of a slow planet, or a new dasha."
         + (natal.lagna.reliable ? "" : " Houses are counted from your Moon.")));
-    dateLbl.textContent = fmtDate(toIso(cur)) + (cur === t0 ? " (today)" : "");
+    paintDate();
     paintInfo(null);
     refreshNav(0);
     return api_;
