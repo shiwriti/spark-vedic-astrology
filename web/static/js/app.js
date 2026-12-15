@@ -75,6 +75,22 @@
   const kv = pairs => h("dl", { class: "kv" }, pairs.filter(Boolean).flatMap(([k, v]) => [h("dt", null, k), h("dd", null, v)]));
   const profile = () => state.profiles.find(p => p.id === state.pid);
   const termLink = (id, text) => h("span", { class: "term", tabindex: 0, role: "button", onclick: () => explain("term", id) }, text);
+  let tipEl = null;
+  const tipShow = e => {
+    const t = e.currentTarget;
+    if (!tipEl) { tipEl = h("div", { class: "tip-bubble", role: "tooltip" }); document.body.append(tipEl); }
+    tipEl.textContent = t.getAttribute("aria-label");
+    tipEl.style.cssText = "visibility:hidden;left:0;top:0";
+    tipEl.classList.add("on");
+    const r = t.getBoundingClientRect(), w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+    const x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    const y = r.bottom + 8 + hh > window.innerHeight ? r.top - hh - 8 : r.bottom + 8;
+    tipEl.style.cssText = `left:${x}px;top:${y}px`;
+  };
+  const tipHide = () => tipEl && tipEl.classList.remove("on");
+  window.addEventListener("scroll", tipHide, { passive: true });
+  const tip = text => h("span", { class: "tip", tabindex: 0, role: "img", "aria-label": text,
+    onmouseenter: tipShow, onfocus: tipShow, onmouseleave: tipHide, onblur: tipHide }, "i");
   const chip = (label, on, onclick, extra = {}) => h("button", { class: ["chip", on ? "on" : ""], onclick, ...extra }, label);
 
   // ---------------------------------------------------------- date picker --
@@ -251,7 +267,7 @@
     });
     const unreliable = !chart.lagna.reliable && !["MOON", "SUN"].includes(v);
     return h("div", { class: "chart-box" }, svg,
-      h("div", { class: "legend" },
+      opts.noLegend ? "" : h("div", { class: "legend" },
         v === "D1" || v === "MOON" || v === "SUN" ? "Degrees within sign · ᴿ retrograde · ᶜ combust" : "",
         transits ? " · t· = current transit" : "",
         v === "CHALIT" ? "Cells are bhavas (Chalit houses), not signs" : "",
@@ -1250,12 +1266,14 @@
         const draw = () => {
           const t = st.tokens || [];
           const hx = t.length ? tokensToHighlight(t, C, st.ref) : lordHL;
-          clear(d1Slot).append(chartWidget(data, { view: left, highlight: hx, transits: true }),
-            h("figcaption", { class: "small muted" }, `${left === "D1" ? "Rashi D1" : "Moon chart"} + transits ${live ? "today" : "at period start"} (${dmy(rd)})`));
+          clear(d1Slot).append(chartWidget(data, { view: left, highlight: hx, transits: true, noLegend: true }),
+            h("figcaption", { class: "small muted" }, `${left === "D1" ? "Rashi D1" : "Moon chart"} + transits ${live ? "today" : "at period start"}`,
+              tip(`Transits as of ${dmy(rd)}. Degrees within sign · ᴿ retrograde · ᶜ combust · t· = transit. Tap a planet or house to learn more.`)));
           const vh = { houses: new Set(), planets: new Set() };
           if (st.chart2 === r.varga) t.forEach(x => { const [k, v] = x.split(":"); if (k === "vplanet") vh.planets.add(v); if (k === "vhouse") vh.houses.add(+v); });
-          clear(vSlot).append(chartWidget(data, { view: st.chart2, highlight: vh.planets.size || vh.houses.size ? vh : lordHL }),
-            h("figcaption", { class: "small muted" }, `${st.chart2} ${vInfo(st.chart2).name.split(" (")[0]} — ${vInfo(st.chart2).area}. Natal divisional chart; period lords highlighted.`));
+          clear(vSlot).append(chartWidget(data, { view: st.chart2, highlight: vh.planets.size || vh.houses.size ? vh : lordHL, noLegend: true }),
+            h("figcaption", { class: "small muted" }, `${st.chart2} ${vInfo(st.chart2).name.split(" (")[0]}`,
+              tip(`${vInfo(st.chart2).area}. Natal divisional chart; period lords highlighted. Tap a planet or sign to learn more.`)));
         };
         draw();
         const pick = (el, f) => {
@@ -1310,9 +1328,9 @@
           const nD = rows.filter(x => x.type !== "transit").length;
           return h("section", { class: "lr-sh" },
             h("div", { class: "lr-sh-head" },
-              h("div", null, h("h3", null, "Timeline — key events in this period"),
-                h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"} · ${nD} dasha · ${rows.length - nD} transit`,
-                  st.tlOnly ? ` · relevant to ${r.title}` : "", months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " · first 5 years shown" : "")),
+              h("div", null, h("h3", null, "Key events", tip("Dates are calculated: Vimshottari sub-periods and Saturn, Jupiter and Rahu/Ketu sign changes. Themes are traditional house associations. Tap a bar to find its event.")),
+                h("p", { class: "small muted" }, `${rows.length} change${rows.length === 1 ? "" : "s"}`, tip(`${nD} dasha · ${rows.length - nD} transit${st.tlOnly ? ` · relevant to ${r.title}` : ""}`),
+                  months >= 60 && D.b - D.a > 60 * 30.44 * 864e5 ? " · first 5 years shown" : "")),
             h("div", { class: "lr-sh-tools" },
               h("div", { class: "lr-sh-tool" }, h("span", { class: "lr-focus-l" }, "Show"),
                 h("div", { class: "lr-seg" },
@@ -1320,14 +1338,14 @@
                   chip("All changes", !st.tlOnly, () => { st.tlOnly = false; render(); }))),
               h("div", { class: "lr-sh-tool" }, h("span", { class: "lr-focus-l" }, "Detail"),
                 chip(st.tlPD ? "✓ Pratyantar" : "+ Pratyantar", !!st.tlPD, () => { st.tlPD = !st.tlPD; render(); }),
-                h("span", { class: "small muted" }, "weeks-level sub-periods")))),
+                tip("Adds pratyantar dashas: third-level sub-periods lasting weeks to months.")))),
             rows.length ? h("div", { class: "lr-sh-lanes" },
               h("div", { class: "lr-sh-axis" }, h("span", null, dmy(rA)), yrs.map(y => h("b", { style: `left:${pct(y + "-01-01")}%` }, String(y))), h("span", null, dmy(rB))),
               lanes.map(([name, l]) => h("div", { class: "lr-sh-lane" }, h("span", { class: "lr-sh-ln" }, name), h("div", { class: "lr-sh-track" }, l.map(seg)))),
               h("div", { class: "lr-sh-marks" }, mark(today, "today", "Today"))) : "",
             rows.length ? h("ol", { class: "lr-ev-list" }, rows.map(evRow))
               : h("p", { class: "muted" }, st.tlOnly ? `Nothing in this window touches ${r.title} directly. Try "All changes".` : "No dasha or slow-planet changes in this window."),
-            h("p", { class: "small muted" }, "Dates are calculated (Vimshottari sub-periods; Saturn, Jupiter and Rahu/Ketu sign changes). Themes are traditional house associations. Tap a bar to find its event."));
+            "");
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
@@ -1335,21 +1353,18 @@
           h("div", { class: "lr-wb-period" },
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
               h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))),
-            h("div", { class: "lr-wb-sky" }, h("small", { class: "muted" }, `Sky ${live ? "today" : "at period start"} (from ${r.frame}): `),
+            h("div", { class: "lr-wb-sky" }, h("small", { class: "muted" }, `Sky ${live ? "today" : "at period start"}`, tip(`Slow planets by sign, with house counted from the ${r.frame}. ᴿ = retrograde.`), " "),
               r.sky.map(x => badge("", `${x.planet} ${x.sign} · H${x.house}${x.retro ? " ᴿ" : ""}`))))));
         clear(readSlot).append(h("section", { class: "card lr-wb" },
-          h("div", { class: "lr-charts-head" }, h("div", null, h("h2", null, "Charts & reading"),
-            h("p", { class: "small muted" }, `${r.title} · ${D.title} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`))),
-          h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart:"),
+          h("div", { class: "lr-charts-head" }, h("div", null, h("h2", null, "Charts & reading", tip(`${r.title} · ${D.title} · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`)))),
+          h("div", { class: "row lr-wb-vopts" }, h("span", { class: "small muted" }, "Divisional chart", tip("★ = the chart traditionally used for this theme. Tap any factor in the reading to light it up on the charts; tap again to return to the period lords.")),
             vopts.map(k => chip(`${k} ${vInfo(k).name.split(" (")[0]}${k === r.varga ? " ★" : ""}`, st.chart2 === k, () => { st.chart2 = k; draw(); readSlot.querySelectorAll(".lr-wb-vopts .chip").forEach((c, i) => c.classList.toggle("on", vopts[i] === k)); })),
             h("a", { class: "btn small", href: "#/charts", onclick: () => { state.chartView = st.chart2; state.chartHL = lordHL; } }, "All charts →")),
           h("div", { class: "lr-charts-grid" }, d1Slot, vSlot),
-          h("p", { class: "small muted lr-wb-hint" }, "★ = chart traditionally used for this theme. Tap any factor below to light it up on the charts; tap again to return to the period lords."),
           L.lagna_reliable ? "" : notice("warn", "Birth time is not exact, so the ascendant, houses and divisional charts may be wrong."),
           h("div", { class: "lr-wb-read" },
             h("div", { class: "lr-wb-comb" }, h("h3", null, "Combined reading ", badge("synthesis")),
               r.combined.text.map(t => h("p", null, t)), (r.warnings || []).map(w => notice("warn", w)),
-              h("p", { class: "small muted" }, r.disclaimer),
               h("button", { onclick: save }, "✍︎ Record this reading")),
             h("div", { class: "lr-wb-layers" },
               layer("Dasha themes", r.dasha, true),
@@ -1363,26 +1378,24 @@
       // One focus selector drives the life-area cards, timeline relevance and the reading theme.
       const focusArea = st.area !== "all" ? st.area : Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme);
       clear(focusSlot).append(h("div", { class: "lr-focus", role: "group", "aria-label": "Focus" },
-        h("div", { class: "row lr-focus-chips" }, h("span", { class: "lr-focus-l" }, "Focus"),
+        h("div", { class: "row lr-focus-chips" }, h("span", { class: "lr-focus-l" }, "Focus", tip(st.area !== "all" && LR_THEME_NOTE[st.area] ? LR_THEME_NOTE[st.area]
+            : `Filters the timeline, life areas and reading. With All areas, the timeline and reading follow ${focusArea ? state.meta.themes[st.theme] : "the main theme"}.`)),
           chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
           L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; render(); }))),
-        h("span", { class: "lr-wb-ref", title: "Count houses from" }, h("span", { class: "small muted" }, "Houses from"),
+        h("span", { class: "lr-wb-ref" }, h("span", { class: "small muted" }, "Houses from", tip("Lagna is the default with an exact birth time. Moon (Chandra Lagna) is steadier when birth time is uncertain and is the traditional frame for transits.")),
           chip("Lagna", st.ref === "lagna", () => { st.ref = "lagna"; render(); }, { disabled: !L.lagna_reliable }),
-          chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); })),
-        st.area !== "all" && LR_THEME_NOTE[st.area] ? h("p", { class: "small muted lr-focus-note" }, LR_THEME_NOTE[st.area]) : "",
-        st.area === "all" && focusArea ? h("p", { class: "small muted lr-focus-note" }, `Timeline and reading follow ${state.meta.themes[st.theme]}; pick an area to switch.`) : ""));
+          chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); }))));
       clear(areaSlot).append(
-        h("div", { class: "lr-areas-head" }, h("h2", null, st.area === "all" ? "How each life area fares" : "How this area fares"),
-          md ? h("span", { class: "small muted" }, `${md.lord}${ad && ad.lord !== md.lord ? " – " + ad.lord : ""} period · tap “Charts & full reading” for the reasoning`) : ""),
+        h("div", { class: "lr-areas-head" }, h("h2", null, st.area === "all" ? "How each life area fares" : "How this area fares",
+          md ? tip(`${md.lord}${ad && ad.lord !== md.lord ? " – " + ad.lord : ""} period. Tap “Why?” on a card to see the charts and reasoning.`) : "")),
         md ? h("div", { class: "lr-areas" }, show.map(x => {
           const rm = R[md.lord].find(r => r.area === x.id), ra = ad && ad.lord !== md.lord ? R[ad.lord].find(r => r.area === x.id) : null;
           return h("article", { class: ["lr-area", "tone-" + rm.tone] },
             h("div", { class: "lr-a-head" }, h("span", { class: "lr-a-ic", "aria-hidden": "true" }, x.icon),
-              h("div", null, h("h3", null, x.title), h("span", { class: "lr-tone" }, rm.tone_label, ra ? ` · ${ad.lord}: ${ra.tone_label.toLowerCase()}` : ""))),
+              h("div", null, h("h3", null, x.title, x.note ? tip(x.note) : ""), h("span", { class: "lr-tone" }, rm.tone_label, ra ? ` · ${ad.lord}: ${ra.tone_label.toLowerCase()}` : ""))),
             h("p", null, rm.text),
             ra && ra.tone !== "background" ? h("p", { class: "small" }, h("strong", null, `${ad.lord} sub-period: `), ra.text) : null,
-            h("button", { class: "lr-deep-b", onclick: () => { st.theme = LR_THEME[x.id]; st.tokens = null; render(); toWb(); } }, "Charts & full reading ↓"),
-            x.note ? h("p", { class: "lr-note" }, x.note) : null);
+            h("button", { class: "lr-deep-b", onclick: () => { st.theme = LR_THEME[x.id]; st.tokens = null; render(); toWb(); } }, "Why? ↓"));
         })) : h("p", { class: "muted" }, "No dasha period at this date."));
     }
     render();
@@ -1411,8 +1424,8 @@
           h("span", null, h("i", { class: "lg sade" }), "Sade Sati"), h("span", null, h("i", { class: "lg asht" }), "Ashtama Shani"),
           h("span", null, h("i", { class: "lg kant" }), "Kantaka Shani"), h("span", null, h("i", { class: "lg tri" }), "Saturn return"),
           h("span", null, h("i", { class: "lg dia" }), "Jupiter return"), h("span", null, h("i", { class: "lg dot" }), "Rahu return"),
-          h("span", null, h("i", { class: "lg now" }), "Today")),
-        h("p", { class: "lr-hint" }, "Tap any band, ring or marker to read what changes · use ← → keys to step between changes.")),
+          h("span", null, h("i", { class: "lg now" }), "Today"),
+          tip("Tap any band, ring or marker to read what changes. Use ← → keys to step between changes."))),
       L.lagna_reliable ? null : notice("warn", "Birth time is unknown: life-area readings count houses from the Moon. Dasha dates depend on the Moon's exact position and may shift by months."),
       detailSlot,
       focusSlot,
