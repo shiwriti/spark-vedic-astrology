@@ -1151,7 +1151,7 @@
       return t;
     }
 
-    const detailSlot = h("div"), chartsSlot = h("div"), readSlot = h("div"), areaSlot = h("div"), riverSlot = h("div", { class: "lr-scroll" }), zoomSlot = h("div", { class: "lr-zoom" });
+    const detailSlot = h("div"), focusSlot = h("div"), chartsSlot = h("div"), readSlot = h("div"), areaSlot = h("div"), riverSlot = h("div", { class: "lr-scroll" }), zoomSlot = h("div", { class: "lr-zoom" });
 
     function render() {
       const keep = riverSlot.scrollLeft;
@@ -1277,7 +1277,6 @@
         const lvl = { md: "Mahadasha", ad: "Antardasha", pd: "Pratyantar" };
         const inRow = x => live && x.start <= rd && (!x.end || rd < x.end);
         const rows = tl.rows.filter(x => (!st.tlAll ? x.relevant : true) && x.start <= rB && (!x.end || x.end > rA));
-        const note = Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme && st.area === a && LR_THEME_NOTE[a]);
         const save = () => {
           state.journalDraft = { title: `${r.title} — as of ${r.as_of}`, prediction: r.combined.text.join("\n"), source: "app-rules",
             basis: [...r.dasha, ...r.transit].filter(f => f.kind === "fact").map(f => f.text).join("\n"), window_start: rA, window_end: rB };
@@ -1328,15 +1327,7 @@
         };
         clear(chartsSlot).append(h("section", { class: "card lr-wb" },
           h("div", { class: "lr-charts-head" },
-            h("div", null, h("h2", null, "This period at a glance"),
-              h("p", { class: "small muted" }, `${r.title} · ${D.title} (${span(rA, rB)}) · houses from ${st.ref === "moon" ? "Moon" : "Lagna"}`))),
-          h("div", { class: "row lr-wb-themes" }, Object.entries(state.meta.themes).map(([k, t]) => chip(t, st.theme === k, () => {
-              st.theme = k; st.tokens = null; const a = Object.keys(LR_THEME).find(x => LR_THEME[x] === k && x !== "home");
-              if (st.area !== "all") st.area = a || "all"; render(); })),
-            h("span", { class: "lr-wb-ref", title: "Count houses from" }, h("span", { class: "small muted" }, "Houses from"),
-              chip("Lagna", st.ref === "lagna", () => { st.ref = "lagna"; render(); }, { disabled: !L.lagna_reliable }),
-              chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); }))),
-          note ? h("p", { class: "small muted" }, LR_THEME_NOTE[note]) : "",
+            h("div", null, h("h2", null, "Timing in this period"))),
           h("div", { class: "lr-wb-period" },
             ["md", "ad", "pd"].filter(k => r.period[k]).map(k => h("span", { class: "lr-wb-pl" }, h("small", null, lvl[k]), h("b", null, r.period[k].lord),
               h("em", null, `${dmy(r.period[k].start)} → ${dmy(r.period[k].end)}`))),
@@ -1365,10 +1356,20 @@
         chartsSlot.querySelector(".lr-wb-period").after(buildShifts());
       }).catch(() => { if (tok === st.chartTok) { clear(readSlot); clear(chartsSlot).append(notice("warn", "Could not load the reading for this period.")); } });
 
+      // One focus selector drives the life-area cards, timeline relevance and the reading theme.
+      const focusArea = st.area !== "all" ? st.area : Object.keys(LR_THEME).find(a => LR_THEME[a] === st.theme);
+      clear(focusSlot).append(h("div", { class: "lr-focus", role: "group", "aria-label": "Focus" },
+        h("div", { class: "row lr-focus-chips" }, h("span", { class: "lr-focus-l" }, "Focus"),
+          chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
+          L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; render(); }))),
+        h("span", { class: "lr-wb-ref", title: "Count houses from" }, h("span", { class: "small muted" }, "Houses from"),
+          chip("Lagna", st.ref === "lagna", () => { st.ref = "lagna"; render(); }, { disabled: !L.lagna_reliable }),
+          chip("Moon", st.ref === "moon", () => { st.ref = "moon"; render(); })),
+        st.area !== "all" && LR_THEME_NOTE[st.area] ? h("p", { class: "small muted lr-focus-note" }, LR_THEME_NOTE[st.area]) : "",
+        st.area === "all" && focusArea ? h("p", { class: "small muted lr-focus-note" }, `Timeline and reading follow ${state.meta.themes[st.theme]}; pick an area to switch.`) : ""));
       clear(areaSlot).append(
-        h("div", { class: "lr-areas-head" }, h("h2", null, md ? `Life areas in ${md.lord}${ad && ad.lord !== md.lord ? " – " + ad.lord : ""} period` : "Life areas"),
-          h("div", { class: "row" }, chip("All areas", st.area === "all", () => { st.area = "all"; render(); }),
-            L.areas.map(x => chip(`${x.icon} ${x.title.split(" ")[0]}`, st.area === x.id, () => { st.area = x.id; st.theme = LR_THEME[x.id]; st.tokens = null; render(); })))),
+        h("div", { class: "lr-areas-head" }, h("h2", null, st.area === "all" ? "How each life area fares" : "How this area fares"),
+          md ? h("span", { class: "small muted" }, `${md.lord}${ad && ad.lord !== md.lord ? " – " + ad.lord : ""} period · tap “Charts & full reading” for the reasoning`) : ""),
         md ? h("div", { class: "lr-areas" }, show.map(x => {
           const rm = R[md.lord].find(r => r.area === x.id), ra = ad && ad.lord !== md.lord ? R[ad.lord].find(r => r.area === x.id) : null;
           return h("article", { class: ["lr-area", "tone-" + rm.tone] },
@@ -1410,6 +1411,7 @@
         h("p", { class: "lr-hint" }, "Tap any band, ring or marker to read what changes · use ← → keys to step between changes.")),
       L.lagna_reliable ? null : notice("warn", "Birth time is unknown: life-area readings count houses from the Moon. Dasha dates depend on the Moon's exact position and may shift by months."),
       detailSlot,
+      focusSlot,
       chartsSlot,
       areaSlot,
       readSlot,
