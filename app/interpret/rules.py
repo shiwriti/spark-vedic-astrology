@@ -406,8 +406,7 @@ def interpret(chart: dict, theme_id: str, ref: str, when: dt.datetime, sensitivi
             "period": period, "sky": sky,
             "transit": trans, "combined": {"kind": "synthesis", "text": combined, "challenging_points": conflicts},
             "warnings": warnings, "as_of": when.strftime("%Y-%m-%d"),
-            "disclaimer": "Traditional astrological interpretation for reflection and learning. Not a prediction of "
-                          "certain events and not a substitute for professional advice."}
+            "disclaimer": "Guidance for reflection, not prediction — your choices shape your path."}
 
 
 def timeline(chart: dict, ref: str, start: dt.datetime, months: int = 36, theme_id: str | None = None,

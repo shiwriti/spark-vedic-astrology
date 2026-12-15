@@ -1384,8 +1384,7 @@
       chartsSlot,
       areaSlot,
       h("details", { class: "card lr-method" }, h("summary", null, "How this is calculated"), h("ul", null, L.method.map(m => h("li", { class: "small" }, m)))),
-      h("p", { class: "lr-disclaimer small muted" }, "Themes, not events or certainties. Astrology is a traditional symbolic system, not an established science. " +
-        "Dates are calculated; readings are rule-based (no AI). Nothing here replaces medical, legal or financial advice."));
+      h("p", { class: "lr-disclaimer small muted" }, "Guidance for reflection, not prediction — your choices shape your path."));
   }
 
   // ------------------------------------------------------------ predictions --
@@ -1827,7 +1826,7 @@
       h("div", { class: "card about-cta" },
         h("p", null, "Have a question about your chart or the app?"),
         h("a", { class: "btn primary", href: "#/contact" }, "Contact us")),
-      h("p", { class: "small muted about-note" }, "Readings are traditional interpretations for learning and reflection, not certainties or professional advice. ",
+      h("p", { class: "small muted about-note" }, "Guidance for reflection, not prediction — your choices shape your path. ",
         h("a", { href: "#/methods" }, "Methods"), " · ", h("a", { href: "#/privacy" }, "Privacy & data")));
   }
 

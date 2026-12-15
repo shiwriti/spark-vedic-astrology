@@ -393,8 +393,7 @@ export function interpret(chart, themeId, ref, when, sensitivity = null) {
     varga: vk, varga_info: vk ? (chart.vargas[vk] ?? null) : null, varga_factors: vfac,
     period, sky, transit: trans, combined: { kind: "synthesis", text: combined, challenging_points: conflicts },
     warnings, as_of: fmtDate(when),
-    disclaimer: "Traditional astrological interpretation for reflection and learning. Not a prediction of " +
-      "certain events and not a substitute for professional advice." };
+    disclaimer: "Guidance for reflection, not prediction — your choices shape your path." };
 }
 
 // start = naive UTC ms
