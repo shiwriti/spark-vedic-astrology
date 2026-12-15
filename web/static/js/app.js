@@ -461,7 +461,7 @@
     ];
     return band(
       h("div", { class: "hero-id" },
-        h("p", { class: "hero-eyebrow", lang: "sa" }, "जन्म कुण्डली · Janma Kuṇḍalī"),
+        h("p", { class: "hero-eyebrow" }, "Birth Chart"),
         h("h1", { class: "hero-title" }, p.name),
         h("p", { class: "hero-meta" }, h("span", null, dmy(p.birth_date)), h("span", null, time), h("span", null, p.place)),
         h("ul", { class: "hero-stats" }, stats.map(([k, v, sub]) => h("li", null, h("span", { class: "hs-k" }, k), h("strong", null, v), sub ? h("span", { class: "hs-sub" }, sub) : null))),
@@ -470,7 +470,7 @@
           h("a", { class: "hero-btn", href: "#/life" }, "River of Life"),
           h("a", { class: "hero-btn", href: "#/journal" }, "Journal"))),
       h("div", { class: "hero-dasha" },
-        h("h2", null, "Running now ", h("span", { lang: "sa" }, "· दशा")),
+        h("h2", null, "Running now"),
         h("ul", null, [["Mahadasha", cur.md], ["Antardasha", cur.ad], ["Pratyantar", cur.pd]].filter(([, x]) => x).map(([k, x]) => dashaRow(k, x))),
         transits ? h("p", { class: "hero-sade" }, h("span", null, "Saturn from Moon"), transits.sade_sati.status) : null,
         h("a", { class: "hero-link", href: "#/life" }, "What this period means →")));
