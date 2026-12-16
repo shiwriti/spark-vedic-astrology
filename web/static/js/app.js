@@ -2013,7 +2013,7 @@
     const msg = h("div");
     return [h("h1", null, "Privacy & data"),
       card("What is stored, and where", h("ul", null,
-        h("li", null, "Chart calculations run entirely in your browser (Swiss Ephemeris compiled to WebAssembly). Birth details are not sent anywhere for calculation."),
+        h("li", null, `Chart calculations run entirely in your browser${state.me && state.me.is_admin ? " (Swiss Ephemeris compiled to WebAssembly)" : ""}. Birth details are not sent anywhere for calculation.`),
         h("li", null, "Profiles (birth details), journal entries, lesson progress and flashcard state are saved in a private Cloudflare D1 (SQLite) database that only this site can read. Each account sees only its own data, and only after signing in."),
         h("li", null, "Your password never leaves the browser: it is stretched with scrypt locally and the server keeps only a SHA-256 of that result. Sessions use a secure, HttpOnly cookie. The password is never included in exports."),
         h("li", null, "Place search is offline (bundled GeoNames data). The app uses no third-party map or analytics services."),
@@ -2034,7 +2034,7 @@
           try { await api("/api/delete-all", { method: "POST", body: { confirm: confirmIn.value } }); invalidate(); state.pid = null; localStorage.removeItem("pid"); localStorage.removeItem("panchangLoc"); await loadProfiles(); msg.appendChild(notice("good", "All data deleted.")); }
           catch (e) { msg.appendChild(errBox(e)); }
         } }, "Delete all data")), msg),
-      card("Licences & credits", h("ul", { class: "small" },
+      !(state.me && state.me.is_admin) ? null : card("Licences & credits", h("ul", { class: "small" },
         h("li", null, "Swiss Ephemeris © Astrodienst AG, via swisseph-wasm (AGPL-3.0). This app's full source code is public under AGPL-3.0."),
         h("li", null, "Place data © GeoNames (CC BY 4.0). Time-zone lookup via tz-lookup (CC0) and the IANA tz database. Password hashing via @noble/hashes (MIT)."),
         h("li", null, "Knowledge-base text is original summary writing. References point to books, not quoted verses."))),
