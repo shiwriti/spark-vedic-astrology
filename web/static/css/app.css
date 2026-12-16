@@ -1336,4 +1336,5 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 /* sign-in: serif title with italic Jyotish */
 .auth-card h1.auth-title { font-family: var(--deva), Georgia, serif; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 2rem; line-height: 1.2; color: var(--head); }
 .auth-card h1.auth-title { font-size: clamp(1.35rem, 6.6vw, 2rem); white-space: nowrap; }
-.auth-card h1.auth-title em { display: block; font-style: italic; color: var(--accent); font-size: 1.15em; }
+.auth-card h1.auth-title .auth-jyotish { display: block; color: var(--accent); font-size: 1.15em; }
+.auth-card h1.auth-title .auth-sub { display: block; font-family: var(--serif); font-size: .8rem; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: .35rem; }
