@@ -11,7 +11,9 @@
     meta: null, profiles: [], pid: null, cache: {}, sens: {},
     style: localStorage.getItem("chartStyle") || "north",
     chartView: null, overlay: true, journalDraft: null,
+    viewAs: (() => { try { return JSON.parse(sessionStorage.getItem("viewAs") || "null"); } catch (e) { return null; } })(),
   };
+  const VIEW_AS_PATHS = /^\/api\/(profiles|progress|cards)(\/|$)/;
 
   // ------------------------------------------------------------------ API --
   // Calculations (charts, dashas, transits, lessons…) run in the browser via window.LocalAPI;
@@ -61,6 +63,10 @@
       init.body = JSON.stringify(opts.body);
     }
     if (init.method !== "GET") init.headers["X-CSRF-Token"] = state.meta.csrf;
+    if (state.viewAs && !path.startsWith("/api/auth/")) {
+      if (init.method !== "GET") throw new Error(`You are viewing ${state.viewAs.username}'s account read-only. Exit the view to make changes.`);
+      if (VIEW_AS_PATHS.test(path)) init.headers["X-View-As"] = String(state.viewAs.id);
+    }
     const r = await fetch(path, init);
     let data = null;
     try { data = await r.json(); } catch (e) { data = null; }
@@ -2158,7 +2164,8 @@
         h("div", { class: "acct-head" },
           h("strong", null, u.username),
           u.is_admin ? h("span", { class: "badge" }, "admin") : null,
-          h("span", { class: "small muted" }, `${u.profiles} ${u.profiles === 1 ? "profile" : "profiles"} · since ${u.created_at.slice(0, 10)}`)),
+          h("span", { class: "small muted" }, `${u.profiles} ${u.profiles === 1 ? "profile" : "profiles"} · since ${u.created_at.slice(0, 10)}`),
+          u.me ? null : h("button", { type: "button", class: "acct-view", onclick: () => startViewAs(u) }, "View (read-only)")),
         tools));
     }
 
@@ -2188,7 +2195,7 @@
       addBtn, addMsg);
 
     return [h("h1", null, "Accounts"),
-      h("p", { class: "muted" }, "Every account has its own profiles, journal, lesson progress and flashcards. Admins can add, reset and delete accounts, but they can't open anyone else's charts or journal."),
+      h("p", { class: "muted" }, "Every account has its own profiles, journal, lesson progress and flashcards. Admins can add, reset and delete accounts, and can view another account read-only. Nothing can be changed in that view."),
       card(`People (${users.length})`, list, listMsg),
       card("Add an account", addForm)];
   }
@@ -2269,9 +2276,26 @@
     who.hidden = false; who.textContent = `Signed in as ${state.me.username}${state.me.is_admin ? " (admin)" : ""}`;
     document.getElementById("accounts-link").hidden = !state.me.is_admin;
     document.getElementById("methods-link").hidden = !state.me.is_admin;
-    state.pid = +localStorage.getItem("pid") || null;
+    if (state.viewAs && !state.me.is_admin) stopViewAs(false);
+    document.querySelector(".viewas-bar")?.remove();
+    document.body.classList.toggle("viewing-as", !!state.viewAs);
+    if (state.viewAs) {
+      document.querySelector(".topbar").after(h("div", { class: "viewas-bar", role: "status" },
+        h("span", null, "Viewing ", h("strong", null, state.viewAs.username), "'s account. Read-only, nothing can be changed."),
+        h("button", { type: "button", onclick: () => stopViewAs(true) }, "Exit view")));
+    }
+    state.pid = state.viewAs ? null : (+localStorage.getItem("pid") || null);
     await loadProfiles();
     route();
+  }
+  // Read-only "view as" lives in this tab only (sessionStorage), so a reload keeps it and closing the tab ends it.
+  function startViewAs(u) {
+    sessionStorage.setItem("viewAs", JSON.stringify({ id: u.id, username: u.username }));
+    location.hash = "#/dashboard"; location.reload();
+  }
+  function stopViewAs(reload) {
+    sessionStorage.removeItem("viewAs"); state.viewAs = null;
+    if (reload) { location.hash = "#/accounts"; location.reload(); }
   }
 
   function about() {
@@ -2359,7 +2383,7 @@
   }
   function selectProfile(id, hash) {
     state.pid = id;
-    localStorage.setItem("pid", String(id));
+    if (!state.viewAs) localStorage.setItem("pid", String(id));
     state.chartView = null; state.chartHL = null; state.practiceSeed = undefined;
     select.value = String(id);
     if (hash && location.hash !== hash) location.hash = hash; else route();
@@ -2374,6 +2398,7 @@
     try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* signed out locally regardless */ }
     // Per-account choices must not carry over to whoever signs in next on this device.
     state.me = null; state.pid = null; localStorage.removeItem("pid"); localStorage.removeItem("panchangLoc");
+    stopViewAs(false); document.body.classList.remove("viewing-as"); document.querySelector(".viewas-bar")?.remove();
     history.replaceState(null, "", "#/dashboard");
     showAuth(false);
   });

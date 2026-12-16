@@ -44,6 +44,8 @@ If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushi
 ### Accounts, login & security
 - Each account has its own profiles, journal, lesson progress and flashcards. The server scopes every query to the
   signed-in account, so one account can't read or change another's data.
+- Admins can open **View (read-only)** on any other account under **Accounts**. A banner shows whose data is on
+  screen, and the server only allows reads (profiles, journal, lessons, flashcards) in that view. Views are not logged.
 - Admins add accounts, reset their passwords and delete them under **Accounts** in the top menu. There is no public sign-up.
 - From the command line: `npm run set-password:remote -- --user=NAME` creates the account or resets its password
   (add `--admin` to make it an admin). The very first account is always an admin.

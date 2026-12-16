@@ -3,7 +3,8 @@
  * All astrology calculations run in the browser (web/static/js/local). This API only stores
  * profiles, journal, learning progress and flashcard state. Several accounts can sign in; every query is
  * scoped to the signed-in user, so one account never sees another's data. Only admins can create, reset
- * or delete accounts (the first admin is created with: npm run set-password:remote).
+ * or delete accounts (the first admin is created with: npm run set-password:remote). Admins can also
+ * open a read-only "view as" of another account (X-View-As header, GET on profiles/progress/cards only).
  *
  * Security:
  *  - Password: scrypt (N=2^15, r=8, p=1, 16-byte salt) is computed in the browser (the free Workers
@@ -421,7 +422,18 @@ async function route(req, env) {
     const tok = enc.encode(req.headers.get("X-CSRF-Token") || "");
     if (!sameBytes(tok, enc.encode(session.csrf))) throw new HttpError(403, "Forbidden");
   }
-  const uid = session.user_id;
+  let uid = session.user_id;
+
+  // Admin "view as": read-only access to another account's profiles, journal, lessons and flashcards.
+  const viewAs = req.headers.get("X-View-As");
+  if (viewAs !== null) {
+    if (session.is_admin !== 1) throw new HttpError(403, "Only an admin can view another account.");
+    if (method !== "GET" || !["profiles", "progress", "cards"].includes(seg[0]))
+      throw new HttpError(403, "This is a read-only view. Exit it to make changes.");
+    const target = await getUserById(db, idParam(viewAs));
+    if (!target) throw new HttpError(404, "That account no longer exists.");
+    uid = target.id;
+  }
 
   if (seg[0] === "auth" && seg[1] === "password" && method === "POST") {
     const d = await readJson(req);
