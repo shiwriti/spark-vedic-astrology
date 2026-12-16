@@ -2250,7 +2250,7 @@
       h("div", { class: "auth-emblem", "aria-hidden": "true" }, h("div", { class: "om-seal" }, h("span", null, "ॐ"))),
       h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
       h("h1", { class: "auth-title" }, setup ? "Create your password"
-        : [h("span", { class: "auth-eyebrow" }, "Welcome to the world of"), h("span", { class: "auth-script" }, "Jyotish")]),
+        : ["Welcome to the world of ", h("em", {}, "Jyotish")]),
       h("p", { class: "muted small" }, setup
         ? "Your birth details and journal are private. Choose a password of at least 10 characters. A short phrase works well. Only a salted hash of it is stored, never the password itself."
         : "Sign in to know your past, present and future."),
