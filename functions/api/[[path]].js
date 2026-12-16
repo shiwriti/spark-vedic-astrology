@@ -4,7 +4,7 @@
  * profiles, journal, learning progress and flashcard state. Several accounts can sign in; every query is
  * scoped to the signed-in user, so one account never sees another's data. Only admins can create, reset
  * or delete accounts (the first admin is created with: npm run set-password:remote). Admins can also
- * open a read-only "view as" of another account (X-View-As header, GET on profiles/progress/cards only).
+ * open a read-only "view as" of another account (X-View-As header, GET on profiles (incl. their journal), progress and cards only).
  *
  * Security:
  *  - Password: scrypt (N=2^15, r=8, p=1, 16-byte salt) is computed in the browser (the free Workers

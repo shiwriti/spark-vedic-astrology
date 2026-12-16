@@ -1986,13 +1986,13 @@
         h("div", { class: "prediction" }, e.prediction), e.basis ? h("p", { class: "small" }, h("strong", null, "Basis: "), e.basis) : null,
         h("p", { class: "small muted" }, "🔒 The original prediction can't be edited. Outcomes you record below are appended, never overwritten."),
         e.outcomes.map(o => h("div", { class: "small" }, badge(o.verdict), `${o.created_at}: ${o.note || ""}`)),
-        h("div", { class: "row verdicts", style: "margin-top:.5rem" }, note,
+        state.viewAs ? null : h("div", { class: "row verdicts", style: "margin-top:.5rem" }, note,
           [["match", "Seemed to match"], ["partial", "Partly"], ["miss", "Missed"], ["ambiguous", "Ambiguous"], ["too-early", "Too early to tell"]].map(([v, t]) => h("button", { onclick: () => add(v) }, t)),
           h("button", { class: "danger", onclick: async () => { if (confirm("Delete this entry and its outcomes?")) { await api(`/api/journal/${e.id}`, { method: "DELETE" }); route(); } } }, "Delete")));
     };
     return [h("h1", null, "Journal"),
       notice("info", "Write down readings before events happen, then record what happened. Misses and ambiguous outcomes teach you as much as matches do."),
-      card("New entry", h("label", { class: "field" }, h("span", null, "Title"), f.title), h("label", { class: "field" }, h("span", null, "Prediction / reading (cannot be edited after saving)"), f.prediction),
+      state.viewAs ? null : card("New entry", h("label", { class: "field" }, h("span", null, "Title"), f.title), h("label", { class: "field" }, h("span", null, "Prediction / reading (cannot be edited after saving)"), f.prediction),
         h("label", { class: "field" }, h("span", null, "Astrological basis (optional)"), f.basis),
         h("div", { class: "form-grid" }, h("label", { class: "field" }, h("span", null, "Expected from"), f.ws), h("label", { class: "field" }, h("span", null, "Expected until"), f.we)), err,
         h("button", { class: "primary", onclick: async () => {
