@@ -2249,9 +2249,9 @@
     } },
       h("div", { class: "auth-emblem", "aria-hidden": "true" }, h("div", { class: "om-seal" }, h("span", null, "ॐ"))),
       h("p", { class: "invoke-title", lang: "sa" }, "॥ श्री गणेशाय नमः ॥"),
-      h("h1", null, setup ? "Create your password" : "Enter the observatory"),
+      h("h1", null, setup ? "Create your password" : "Welcome back"),
       h("p", { class: "muted small" }, setup
-        ? "Your birth details and journal are private. Choose a password of at least 10 characters. A short phrase works well. It is stored only as a salted hash on this computer."
+        ? "Your birth details and journal are private. Choose a password of at least 10 characters. A short phrase works well. Only a salted hash of it is stored, never the password itself."
         : "Sign in to open your charts and journal."),
       h("label", { class: "field" }, h("span", null, "Username"), user),
       h("label", { class: "field" }, h("span", null, "Password"), pw),
