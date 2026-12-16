@@ -1310,3 +1310,25 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .bw-spin, .bw-sky { will-change: transform; backface-visibility: hidden; }
 .bwd-main { filter: none; }
 .cosmos .nebula, .cosmos .stars, .cosmos .mandala-bg, .shoot { will-change: transform, opacity; }
+
+/* Charts toolbar: chart views as one segmented group on the left, layout style on the right */
+.chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .8rem; }
+.seg { display: inline-flex; align-items: center; gap: .15rem; padding: .2rem; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--line); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg-btn { border: 0; background: transparent; border-radius: 999px; padding: .38rem .85rem; font-size: .9rem; white-space: nowrap; color: var(--ink); min-height: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn.on { background: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+.seg-select { width: 10.5rem; flex: 0 0 auto; border: 0; border-radius: 999px; background-color: transparent; padding: .38rem 1.8rem .38rem .85rem;
+  font-size: .9rem; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.seg-select:hover { background-color: var(--accent-soft); }
+.seg-select.on { background-color: var(--accent); color: #fff; font-weight: 600; }
+.seg-select option { color: var(--ink); background: var(--bg); font-weight: 400; }
+.seg-more, .seg-style { flex: 0 0 auto; }
+.seg-style { margin-left: auto; }
+@media (max-width: 760px) {
+  .chart-toolbar { gap: .45rem; }
+  .seg-btn, .seg-select { padding: .4rem .65rem; font-size: .85rem; }
+  .seg-select { width: 9.5rem; padding-right: 1.6rem; }
+  .seg-btn, .seg-select { min-height: 2.3rem; }
+}

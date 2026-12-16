@@ -856,15 +856,19 @@
     paintLive();
     const scrubber = state.overlay ? transitScrubber(chart, () => live, d => { live = d; paintLive(); }) : null;
     const views = [["D1", "Rashi D1"], ["D9", "Navamsa D9"], ["MOON", "Moon"], ["SUN", "Sun"], ["CHALIT", "Chalit"]];
-    const toolbar = h("div", { class: "row" },
-      views.map(([k, t]) => chip(t, state.chartView === k, () => { state.chartView = k; route(); })),
-      h("select", { style: "width:auto", "aria-label": "More divisional charts", onchange: e => { if (e.target.value) { state.chartView = e.target.value; route(); } } },
-        h("option", { value: "" }, "More vargas…"),
-        Object.entries(chart.vargas).filter(([k]) => /^D\d+$/.test(k) && !["D1", "D9"].includes(k)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1))
-          .map(([k, v]) => h("option", { value: k, selected: state.chartView === k }, `${k} ${v.name}: ${v.area}`))),
-      h("span", { class: "muted" }, " | "),
-      chip("North", state.style === "north", () => { state.style = "north"; localStorage.setItem("chartStyle", "north"); route(); }),
-      chip("South", state.style === "south", () => { state.style = "south"; localStorage.setItem("chartStyle", "south"); route(); }));
+    const seg = (label, on, onclick) => h("button", { type: "button", class: ["seg-btn", on ? "on" : ""], "aria-pressed": String(on), onclick }, label);
+    const moreKeys = Object.entries(chart.vargas).filter(([k]) => /^D\d+$/.test(k) && !["D1", "D9"].includes(k)).sort((a, b) => +a[0].slice(1) - +b[0].slice(1));
+    const moreOn = moreKeys.some(([k]) => k === state.chartView);
+    const setStyle = st => { state.style = st; localStorage.setItem("chartStyle", st); route(); };
+    const toolbar = h("div", { class: "chart-toolbar" },
+      h("div", { class: "seg", role: "group", "aria-label": "Chart" },
+        views.map(([k, t]) => seg(t, state.chartView === k, () => { state.chartView = k; route(); }))),
+      h("div", { class: "seg seg-more" }, h("select", { class: ["seg-select", moreOn ? "on" : ""], "aria-label": "More divisional charts", onchange: e => { if (e.target.value) { state.chartView = e.target.value; route(); } } },
+          h("option", { value: "" }, "More vargas"),
+          moreKeys.map(([k, v]) => h("option", { value: k, selected: state.chartView === k }, `${k} ${v.name}: ${v.area}`)))),
+      h("div", { class: "seg seg-style", role: "group", "aria-label": "Chart style" },
+        seg("North", state.style === "north", () => setStyle("north")),
+        seg("South", state.style === "south", () => setStyle("south"))));
 
     const setHL = tokens => { state.chartHL = tokensToHighlight(tokens, chart, "lagna"); draw(); };
     const planetRows = chart.planets.map(p => h("tr", { class: ["click", hl.planets.has(p.name) ? "hl" : ""], onclick: () => { setHL([`planet:${p.name}`, `aspects:${p.name}`]); explain("planet", p.name); } },
