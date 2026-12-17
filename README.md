@@ -90,6 +90,16 @@ If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushi
 
 See [docs/METHODS.md](docs/METHODS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
+### Lal Kitab (separate school)
+
+The Lal Kitab page (`#/lalkitab`) uses its own deterministic engine, `web/static/js/local/engine/lal_kitab.js`, and is kept apart from the Parashari readings. It covers:
+
+- A fixed-sign chart (house 1 = Aries ... house 12 = Pisces). Each planet keeps its whole-sign house from the D1 lagna.
+- Permanent (pucca) houses, exaltation and debilitation, Lal Kitab friendships, one-way house aspects, sleeping planets and houses, colliding and supporting pairs.
+- Special charts (religious, blind, half-blind, tender), karmic debts (rin) and the 35-year cycle of ruling planets.
+
+Two conventions are fixed and listed on the page: Rahu is exalted in Gemini and Ketu in Sagittarius, and house 9 is woken by Jupiter. Placement notes in `lal_kitab_notes.js` are short paraphrases in our own words. They leave out lifespan, death and illness claims, and only include gentle, low-cost remedies, which are optional. The reference book is not stored in this repo (`/private/` is gitignored).
+
 ## Important
 Astrology is a traditional interpretive system, not an established science. The app gives no guarantees,
 probability scores, or predictions about death or serious illness, and is not a substitute for medical, legal or financial advice.

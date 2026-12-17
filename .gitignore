@@ -12,3 +12,5 @@ node_modules/
 .wrangler/
 .DS_Store
 tests-js/golden/*.local.json
+# private reference books, kept off GitHub and the live site
+/private/

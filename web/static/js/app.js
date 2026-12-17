@@ -378,7 +378,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && navMore.open) { navMore.open = false; navMore.querySelector("summary").focus(); } });
 
   // --------------------------------------------------------------- router --
-  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods, accounts, match: matchPage };
+  const routes = { dashboard, life: lifePage, graha: grahaPage, about, contact, panchang: panchangPage, profiles: profilesPage, charts, learn, journal, privacy, methods, accounts, match: matchPage, lalkitab: lalKitabPage };
   const SCENES = {
     charts: ["charts", "A jyotishi's desk with a hand-drawn kundali"],
     panchang: ["panchang", "Temple gopuram beneath an arc of moon phases"],
@@ -1246,6 +1246,79 @@
   const areaName = (t, icon) => { const a = areaOfTheme(t); return a ? (icon ? LR_NAME[a].join(" ") : LR_NAME[a][1]) : t; };
   const LR_THEME_NOTE = { home: "There is no separate home theme yet, so this uses the closest one, Education & learning (4th and 5th houses).",
     wellbeing: "Uses the Personality & temperament theme (1st house), which covers vitality and outlook, not health." };
+  // Lal Kitab: a separate school. Built by the deterministic engine in local/engine/lal_kitab.js.
+  async function lalKitabPage() {
+    if (!state.pid) return needProfile();
+    const LK = await api(`/api/profiles/${state.pid}/lalkitab`);
+    const P = Object.fromEntries(LK.planets.map(p => [p.name, p]));
+    const STATE_TXT = { exalted: "exalted", debilitated: "debilitated", pucca: "in its permanent house", own: "in its own house",
+      friendly: "in a friend's house", unfriendly: "in an unfriendly house", neutral: "in a neutral house" };
+    const STR_CLS = { strong: "supportive", weak: "challenging", average: "" };
+    const slot = h("div");
+    const paint = () => {
+      const simple = simpleMode();
+      const svg = window.Charts.render({
+        style: state.style, lagnaSign: 0, bodies: Object.fromEntries(LK.planets.map(p => [p.name, p.house - 1])), meta: {},
+        centerTitle: "Lal Kitab", ariaLabel: "Lal Kitab chart", onPlanet: n => explain("planet", n), onHouse: () => {},
+      });
+      const ag = LK.age, agP = P[ag.planet];
+      const remedies = n => n && n.remedies && n.remedies.length ? h("div", { class: "lk-rem" },
+        h("div", { class: "small muted" }, "Optional traditional remedies. Pick one, if you like, and keep it up for 40 to 43 days."),
+        h("ul", null, n.remedies.map(r => h("li", null, r)))) : "";
+      const planetEl = p => {
+        const given = LK.aspects.filter(a => a.from === p.name), got = LK.aspects.filter(a => a.to === p.name);
+        return h("details", { class: "lk-planet" },
+          h("summary", null, h("strong", null, `${p.name} in house ${p.house}`), " ", badge(STR_CLS[p.strength], simple ? p.strength : STATE_TXT[p.state]),
+            p.asleep && !simple ? [" ", badge("", "asleep")] : ""),
+          h("div", { class: "lk-body" },
+            h("p", { class: "small muted" }, `House ${p.house} is about ${LK.houses[p.house - 1].area}.`),
+            p.note ? [h("p", null, h("strong", null, "Tends to help: "), p.note.good), h("p", null, h("strong", null, "Worth watching: "), p.note.watch)] : "",
+            simple ? "" : h("ul", { class: "small lk-why" },
+              h("li", null, `Lal Kitab sign: ${p.lk_sign}. House owner: ${p.house_lord} (${p.relation_to_lord === "own" ? "itself" : p.relation_to_lord}).`),
+              h("li", null, `Condition: ${STATE_TXT[p.state]}${p.pucca && p.state !== "pucca" ? ", also a permanent house" : ""}.`),
+              p.with.length ? h("li", null, `Shares the house with ${p.with.join(", ")}.`) : "",
+              h("li", null, given.length ? `Looks at ${given.map(a => `${a.to} (house ${a.to_house}, ${a.pct}%)`).join(", ")}.` : "Looks at no other planet, so Lal Kitab calls it asleep unless it sits in a permanent house."),
+              got.length ? h("li", null, `Looked at by ${got.map(a => `${a.from} (${a.pct}%)`).join(", ")}.`) : ""),
+            remedies(p.note)));
+      };
+      const sleepy = LK.houses.filter(x => x.asleep);
+      clear(slot).append(
+        h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
+          h("div", null,
+            card(null, h("div", { class: "chart-box" }, svg), h("p", { class: "small muted" },
+              "House 1 is always Aries here and the signs run in order. Each planet keeps the house it has in your Rashi chart.")),
+            card("This year of life", h("p", null, `You are in year ${ag.running_year} of your life. In Lal Kitab's 35-year cycle, ages ${ag.from_age} to ${ag.to_age} belong to ${ag.planet}. `,
+                `Your ${ag.planet} sits in house ${agP.house}, so ${LK.houses[agP.house - 1].area} tends to come up more in these years.`),
+              agP.note ? h("p", null, agP.note.good) : "",
+              simple ? "" : h("p", { class: "small muted" }, `${ag.planet} is ${STATE_TXT[agP.state]} (${agP.strength}). Cycle year ${ag.cycle_year} of 35.`))),
+          h("div", null,
+            card("Chart patterns", LK.special.length ? LK.special.map(s => h("div", { class: "lk-item" }, h("strong", null, s.name), h("p", null, s.plain),
+                simple ? "" : h("p", { class: "small muted" }, "Why: " + s.why.join(", ") + ".")))
+              : h("p", null, "None of the special Lal Kitab chart types (religious, blind, half-blind, tender) apply.")),
+            card(`Karmic debts (${LK.debts.length})`, LK.debts.length ? LK.debts.map(d => h("div", { class: "lk-item" }, h("strong", null, d.name), h("p", null, d.plain),
+                simple ? "" : h("p", { class: "small muted" }, "Why: " + d.why.join(", ") + "."), h("p", { class: "small" }, "Optional remedy: " + d.remedy)))
+              : h("p", null, "None of the usual debt (rin) patterns show up.")),
+            card("Sleeping houses", sleepy.length ? [h("p", { class: "small" }, "A house with no planet and nobody looking at it is called asleep. Its area of life may need a nudge from you."),
+                h("ul", null, sleepy.map(x => h("li", null, `House ${x.house} (${x.area})`, simple ? "" : h("span", { class: "muted" }, `, woken by ${x.waker}`))))]
+              : h("p", null, "Every house has a planet in it or one looking at it.")))),
+        card("Planets, the Lal Kitab way", h("div", { class: "lk-planets" }, LK.planets.map(planetEl))),
+        simple ? "" : card("Planet pairs", LK.pairs.length ? h("ul", null, LK.pairs.map(x => h("li", null,
+            x.kind === "colliding" ? `${x.from} (house ${x.houses[0]}) and ${x.to} (house ${x.houses[1]}) collide. The earlier one can make things harder for the later one.`
+              : `${x.from} (house ${x.houses[0]}) and ${x.to} (house ${x.houses[1]}) support each other.`)))
+            : h("p", null, "No colliding or supporting pairs."),
+          h("details", { class: "small" }, h("summary", null, "Conventions used"), kv(Object.entries(LK.conventions)))));
+    };
+    paint();
+    return [
+      h("h1", null, "Lal Kitab"),
+      notice("info", h("strong", null, "A different school. "), "Lal Kitab has its own rules, so its reading can differ from the Parashari readings in Charts and River of Life. ",
+        "Astrology is not proven science. Remedies are traditional, optional and low cost, and nothing here is a guarantee."),
+      LK.reliable ? "" : notice("warn", "Lal Kitab depends on houses, so it needs a reliable birth time. Treat this page as a rough sketch."),
+      h("div", { class: "row" }, readModeToggle(paint)),
+      slot,
+    ];
+  }
+
   async function lifePage() {
     if (!state.pid) return needProfile();
     const L = await api(`/api/profiles/${state.pid}/life`);

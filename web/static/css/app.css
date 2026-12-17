@@ -1417,3 +1417,16 @@ body.locked .tutor { display: none; }
 /* Simple / Detailed reading switch */
 .read-mode-row { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; margin: .2rem 0 .5rem; }
 .read-mode .seg-btn { padding: .25rem .7rem; font-size: .82rem; }
+
+/* Lal Kitab page */
+.lk-planets{display:grid;gap:.5rem;align-items:start}
+.lk-planet{border:1px solid var(--line, #e5e0d8);border-radius:10px;padding:.55rem .8rem;background:var(--card, transparent)}
+.lk-planet>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.lk-body{margin-top:.5rem}
+.lk-body p{margin:.35rem 0}
+.lk-why{margin:.4rem 0 .2rem;padding-left:1.1rem}
+.lk-rem{margin-top:.5rem;padding:.5rem .7rem;border-radius:8px;background:var(--accent-soft)}
+.lk-rem ul{margin:.3rem 0 0;padding-left:1.1rem}
+.lk-item+.lk-item{margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--line, #e5e0d8)}
+.lk-item p{margin:.25rem 0}
+@media (min-width:900px){.lk-planets{grid-template-columns:1fr 1fr}}

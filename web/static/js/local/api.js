@@ -8,6 +8,7 @@ import { analyse } from "./engine/sensitivity.js";
 import { loadTz, utc_to_wall, valid_tz } from "./engine/timeutil.js";
 import * as T from "./engine/transits.js";
 import * as AV from "./engine/ashtakavarga.js";
+import { lalKitab } from "./engine/lal_kitab.js";
 import { AREAS, life_river } from "./engine/life.js";
 import * as CS from "./engine/chart_state.js";
 import { matchCharts } from "./engine/matching.js";
@@ -176,7 +177,7 @@ const localToday = () => {
 };
 
 // ---- routes
-const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1, ashtakavarga: 1, synthesis: 1 };
+const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1, ashtakavarga: 1, synthesis: 1, lalkitab: 1 };
 
 async function profileRoute(sub, pid, method, args, body, ctx) {
   if (method === "POST" && sub === "tutor") {
@@ -243,6 +244,11 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
     const c = chart_for(await profile_or_404(ctx, pid), when);
     const cur = c.dasha.current;
     return CS.synthesis(c, AREAS, lord("md") || (cur.md ? cur.md.lord : null), lord("ad") || (cur.ad ? cur.ad.lord : null), when);
+  }
+  if (sub === "lalkitab") {
+    const when = _when(args);
+    const c = chart_for(await profile_or_404(ctx, pid), when);
+    return lalKitab(c, Date.parse(c.time.utc.replace(" UTC", "Z").replace(" ", "T")), when);
   }
   if (sub === "life") {
     const p = await profile_or_404(ctx, pid);
