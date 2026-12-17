@@ -14,7 +14,8 @@
   --bad: #ff8f8f; --bad-soft: rgba(255, 143, 143, .13); --info-soft: rgba(132, 150, 255, .13); --hl: rgba(255, 211, 77, .3);
   --transit: #9fbaff; --radius: 18px; --gold-grad: linear-gradient(100deg, #f7e1ad 0%, #f0c97c 40%, #ff9a3c 100%);
   --serif: "Cinzel", Georgia, "Times New Roman", serif; --deva: "Tiro Devanagari Sanskrit", "Kohinoor Devanagari", "Noto Serif Devanagari", serif;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  font-family: var(--sans);
 }
 @font-face { font-family: "Tangerine"; font-weight: 700; font-display: swap; src: url("/static/fonts/tangerine-latin-700-normal.woff2") format("woff2"); }
 @font-face { font-family: "Cinzel"; font-weight: 400; font-display: swap; src: url("/static/fonts/cinzel-latin-400-normal.woff2") format("woff2"); }
@@ -44,7 +45,7 @@ a { color: var(--accent); }
 .brand { display: inline-flex; align-items: center; justify-self: start; min-width: 0; text-decoration: none; border-radius: 8px; }
 .brand-logo { height: 58px; width: auto; display: block; filter: drop-shadow(0 0 10px rgba(217,188,131,.35)); }
 .brand-name { display: flex; flex-direction: column; align-items: center; text-align: center; text-decoration: none;
-  font-family: Georgia, "Times New Roman", serif; white-space: nowrap; line-height: 1.15; }
+  font-family: var(--serif); white-space: nowrap; line-height: 1.15; }
 .brand-title { color: #f6ecd9; font-size: 1.3rem; letter-spacing: .05em; }
 .brand-tag { color: var(--gold); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; opacity: .85; margin-top: .15rem; }
 .brand:focus-visible, .menu-btn:focus-visible, .profile-pick select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -298,18 +299,18 @@ label.field .dp { display: block; }
 .about { max-width: 760px; margin: 0 auto; }
 .about-hero { text-align: center; padding: 1.6rem 1.2rem; }
 .about-hero img { height: 64px; width: auto; margin-bottom: .5rem; }
-.about-hero .mantra { font-family: Georgia, "Times New Roman", serif; letter-spacing: .14em; text-transform: uppercase; font-size: .78rem; color: var(--accent); margin: 0 auto .8rem; }
+.about-hero .mantra { font-family: var(--serif); letter-spacing: .14em; text-transform: uppercase; font-size: .78rem; color: var(--accent); margin: 0 auto .8rem; }
 .about-hero p { line-height: 1.65; margin: .6rem auto; max-width: 62ch; }
 .astrologers { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .8rem; }
 .astrologer { display: flex; align-items: center; gap: .8rem; }
 .astrologer .avatar { flex: 0 0 auto; width: 3rem; height: 3rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
-  font-family: Georgia, serif; color: #f2d9a6; background: linear-gradient(135deg, #2b2118, #191427); border: 1px solid rgba(217,188,131,.6); }
-.astrologer strong { display: block; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; }
+  font-family: var(--serif); color: #f2d9a6; background: linear-gradient(135deg, #2b2118, #191427); border: 1px solid rgba(217,188,131,.6); }
+.astrologer strong { display: block; font-family: var(--serif); font-size: 1.05rem; }
 .about-note { margin-top: 1rem; text-align: center; }
 .astrologers .card { margin: 0; }
 .contact-mail { display: inline-block; margin: .6rem 0; font-size: 1.02rem; overflow-wrap: anywhere; }
 .about-hero h1 { margin: .2rem 0 .3rem; }
-.about-hero .tagline { font-family: Georgia, "Times New Roman", serif; font-style: italic; color: var(--accent); font-size: 1.05rem; margin-top: 0; }
+.about-hero .tagline { font-family: var(--sans); font-style: italic; color: var(--accent); font-size: 1.05rem; margin-top: 0; }
 .about h2 { margin-top: 1.6rem; text-align: center; }
 .about-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .8rem; }
 .about-grid .card { margin: 0; }
@@ -466,7 +467,7 @@ svg text.planet.hl { fill: var(--saffron); }
 .graha-hero { text-align: center; padding: 1rem 1rem .6rem; }
 .graha-hero h1 { margin-left: auto; margin-right: auto; font-size: 2.1rem; }
 .graha-hero h1::after { background: linear-gradient(90deg, transparent, rgb(var(--g) / .8), transparent); }
-.tagline { font-family: Georgia, serif; font-style: italic; color: var(--head); font-size: 1.08rem; }
+.tagline { font-family: var(--sans); font-style: italic; color: var(--head); font-size: 1.08rem; }
 .graha-hero p { max-width: 44rem; margin: .4rem auto; }
 .graha-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
 .graha-card, .rashi-card { --c: #f0c97c; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .25rem;
@@ -751,7 +752,7 @@ main.wide { max-width: 1400px; }
 .brand-word, .brand-astro { display: flex; flex-direction: column; line-height: 1; text-decoration: none; }
 .brand-word { align-items: flex-start; }
 .brand-astro { align-items: flex-start; }
-.bwd-main { font-family: Georgia, "Times New Roman", serif; font-size: 2.3rem; letter-spacing: .14em;
+.bwd-main { font-family: var(--serif); font-size: 2.3rem; letter-spacing: .14em;
   background: linear-gradient(180deg, #fff0c8 0%, #e8c886 55%, #c9974a 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 10px rgba(217, 188, 131, .35)); }
 .bwd-tag { margin-top: .3rem; font-size: .62rem; letter-spacing: .32em; text-transform: uppercase; color: #d9bc83; opacity: .85; }
@@ -1060,7 +1061,7 @@ main.wide { max-width: 1400px; }
 @media (max-width: 760px) { .lr-focus .chip { padding: .25rem .6rem; font-size: .8rem; } }
 .tip { display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; margin-left: .35rem; border-radius: 50%; border: 1px solid currentColor; font: italic 600 .68rem/1 Georgia, serif; text-transform: none; letter-spacing: 0; opacity: .55; cursor: help; vertical-align: .1em; }
 .tip:hover, .tip:focus { opacity: 1; outline: none; }
-.tip-bubble { position: fixed; z-index: 1000; max-width: min(300px, calc(100vw - 16px)); padding: .5rem .7rem; border-radius: 10px; background: #2b1a10; color: #fbeedd; font: 400 .8rem/1.45 system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); opacity: 0; pointer-events: none; transition: opacity .12s; }
+.tip-bubble { position: fixed; z-index: 1000; max-width: min(300px, calc(100vw - 16px)); padding: .5rem .7rem; border-radius: 10px; background: #2b1a10; color: #fbeedd; font: 400 .8rem/1.45 var(--sans); box-shadow: 0 8px 24px rgba(0, 0, 0, .25); opacity: 0; pointer-events: none; transition: opacity .12s; }
 .tip-bubble.on { opacity: 1; }
 @media (hover: none) { .tip, .tip-bubble { display: none !important; } }
 
@@ -1094,9 +1095,9 @@ h3 .badge.prov { vertical-align: 2px; margin-left: .35rem; }
 .lr-ev-focus .lr-ref-chips { margin-left: auto; padding-left: .8rem; border-left: 1px solid var(--line); }
 @media (max-width: 640px) { .lr-ev-focus .lr-ref-chips { margin-left: 0; padding-left: 0; border-left: 0; } }
 /* Key-events lanes: dasha bars use the graha's colour; transit bars use the sign's colour so each sign change is visible. */
-.lr-sh-ln { font-family: var(--serif, "Cormorant Garamond", Georgia, serif); font-size: .8rem; font-weight: 700; letter-spacing: .06em; opacity: 1; color: #7c2d12; }
+.lr-sh-ln { font-family: var(--serif); font-size: .8rem; font-weight: 700; letter-spacing: .06em; opacity: 1; color: #7c2d12; }
 .lr-sh-track { height: 24px; }
-.lr-sh-seg { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: .74rem; font-weight: 600; letter-spacing: .02em; line-height: 18px; border-radius: 7px; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); border: 1px solid rgba(0, 0, 0, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+.lr-sh-seg { font-family: var(--sans); font-size: .74rem; font-weight: 600; letter-spacing: .02em; line-height: 18px; border-radius: 7px; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); border: 1px solid rgba(0, 0, 0, .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
 .lr-sh-seg.pl-Sun     { background: linear-gradient(#e8590c, #c2410c); color: #fff; }
 .lr-sh-seg.pl-Moon    { background: linear-gradient(#f8fafc, #dbe3ec); color: #334155; text-shadow: none; border-color: #b8c4d2; }
 .lr-sh-seg.pl-Mars    { background: linear-gradient(#dc2626, #a51c1c); color: #fff; }
@@ -1173,7 +1174,7 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .match-pick-note { grid-column: 1 / -1; margin: .2rem 0 0; }
 .match-hero { text-align: center; padding-top: 1.3rem; padding-bottom: 1.1rem; }
 .match-names { display: flex; justify-content: center; align-items: center; gap: .7rem; flex-wrap: wrap;
-  font-family: var(--serif, Georgia, serif); font-size: 1.2rem; }
+  font-family: var(--serif); font-size: 1.2rem; }
 .match-amp { color: var(--accent); font-size: 1.5rem; }
 .match-score { margin: .35rem 0 .55rem; color: var(--muted); font-size: 1.15rem; }
 .match-score strong { font-size: 3rem; line-height: 1; color: var(--ink, inherit); font-variant-numeric: tabular-nums; }
@@ -1334,7 +1335,7 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 }
 
 /* sign-in: serif title with italic Jyotish */
-.auth-card h1.auth-title { font-family: var(--deva), Georgia, serif; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 2rem; line-height: 1.2; color: var(--head); }
+.auth-card h1.auth-title { font-family: var(--deva); text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 2rem; line-height: 1.2; color: var(--head); }
 .auth-card h1.auth-title { font-size: clamp(1.35rem, 6.6vw, 2rem); white-space: nowrap; }
 .auth-card h1.auth-title .auth-jyotish { display: block; color: var(--accent); font-size: 1.15em; }
 
