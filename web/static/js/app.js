@@ -1107,7 +1107,7 @@
     function setBtn(btn, dir, hit, busy) {
       btn.disabled = busy || !hit;
       const d = hit ? fmtDate(toIso(hit.day)).slice(5) : "";
-      const val = busy ? "…" : hit ? (dir < 0 ? `‹ ${d}` : `${d} ›`) : dir < 0 ? "‹ None" : "None ›";
+      const val = busy ? "…" : hit ? d : "None";
       clear(btn).append(h("small", { class: "ts-step-l" }, dir < 0 ? "Previous change" : "Next change"), h("span", null, val));
       btn.title = hit ? hit.texts.join("; ") : "";
     }
@@ -1131,8 +1131,8 @@
       if (dir < 0) clear(news);
       hit.texts.forEach(t => addNews(hit.day, t));
     }
-    const prevBtn = h("button", { type: "button", class: "ts-step", "aria-label": "Previous transit change", onclick: () => jumpChange(-1) }, "‹");
-    const nextBtn = h("button", { type: "button", class: "ts-step", "aria-label": "Next transit change", onclick: () => jumpChange(1) }, "›");
+    const prevBtn = h("button", { type: "button", class: "ts-step prev", "aria-label": "Previous transit change", onclick: () => jumpChange(-1) }, "‹");
+    const nextBtn = h("button", { type: "button", class: "ts-step next", "aria-label": "Next transit change", onclick: () => jumpChange(1) }, "›");
     const api_ = { el: null, onDate: null, jump: iso => { const d = toDay(iso); if (d < lo || d > hi) return false; go(d); return true; } };
 
     function paintInfo(prev) {

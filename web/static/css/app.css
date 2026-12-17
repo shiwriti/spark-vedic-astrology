@@ -1249,7 +1249,15 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .ts-ctrl button:disabled { opacity: .55; cursor: progress; }
 .ts-ctrl button { padding: .35rem .9rem; font-size: .8rem; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ts-step { min-width: 7.5rem; font-variant-numeric: tabular-nums; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; }
-.ts-ctrl .ts-step { border-radius: 14px; padding: .3rem .9rem; }
+/* Arrow-shaped jump buttons: the point shows the direction. */
+.ts-ctrl:has(.ts-step) { gap: 1.4rem; }
+.ts-ctrl .ts-step { --tip: 16px; border: 0; border-radius: 0; min-width: 8.5rem; padding: .4rem 1rem; background: var(--accent-soft); color: var(--ink);
+  transition: background .15s, transform .15s; }
+.ts-ctrl .ts-step.prev { padding-left: calc(1rem + var(--tip)); clip-path: polygon(var(--tip) 0, 100% 0, 100% 100%, var(--tip) 100%, 0 50%); }
+.ts-ctrl .ts-step.next { padding-right: calc(1rem + var(--tip)); clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%); }
+.ts-ctrl .ts-step:not(:disabled):hover { background: var(--accent); color: var(--on-accent); }
+.ts-ctrl .ts-step.prev:not(:disabled):hover { transform: translateX(-2px); }
+.ts-ctrl .ts-step.next:not(:disabled):hover { transform: translateX(2px); }
 .ts-step-l { font-size: .68rem; opacity: .7; letter-spacing: .02em; }
 .ts-info { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .7rem; }
 .ts-chip { font-size: .8rem; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); }
