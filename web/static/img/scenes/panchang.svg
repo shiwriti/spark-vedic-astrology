@@ -120,67 +120,125 @@
 <circle cx="298" cy="41" r="1.9" fill="#fff" opacity="0.30"/>
 <circle cx="1505" cy="67" r="1" fill="#fff" opacity="0.33"/>
 <circle cx="800" cy="330" r="300" fill="url(#dawn)"/>
+<g transform="translate(3.5 -24.76)">
 <circle cx="160.9" cy="286.9" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
+</g>
+<g transform="translate(6.97 -23.25)">
 <circle cx="167.9" cy="260.9" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M167.9 249.89999999999998 A11 11 0 0 1 167.9 271.9 A10.46 11 0 0 0 167.9 249.89999999999998Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(10.38 -21.61)">
 <circle cx="181.8" cy="235.3" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M181.8 224.3 A11 11 0 0 1 181.8 246.3 A9.53 11 0 0 0 181.8 224.3Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(13.65 -19.86)">
 <circle cx="202.5" cy="210.4" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M202.5 199.4 A11 11 0 0 1 202.5 221.4 A8.17 11 0 0 0 202.5 199.4Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(16.72 -18.05)">
 <circle cx="229.8" cy="186.5" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M229.8 175.5 A11 11 0 0 1 229.8 197.5 A6.47 11 0 0 0 229.8 175.5Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(19.66 -16.15)">
 <circle cx="263.3" cy="163.8" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M263.3 152.8 A11 11 0 0 1 263.3 174.8 A4.47 11 0 0 0 263.3 152.8Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(22.46 -14.32)">
 <circle cx="302.6" cy="142.7" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M302.6 131.7 A11 11 0 0 1 302.6 153.7 A2.29 11 0 0 0 302.6 131.7Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(24.86 -12.35)">
 <circle cx="347.5" cy="123.2" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M347.5 112.2 A11 11 0 0 1 347.5 134.2 A0.00 11 0 0 0 347.5 112.2Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(27.15 -10.46)">
 <circle cx="397.2" cy="105.7" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M397.2 94.7 A11 11 0 0 1 397.2 116.7 A2.29 11 0 0 1 397.2 94.7Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(29.05 -8.56)">
 <circle cx="451.4" cy="90.3" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M451.4 79.3 A11 11 0 0 1 451.4 101.3 A4.47 11 0 0 1 451.4 79.3Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(30.65 -6.72)">
 <circle cx="509.4" cy="77.2" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M509.4 66.2 A11 11 0 0 1 509.4 88.2 A6.47 11 0 0 1 509.4 66.2Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(31.91 -5.01)">
 <circle cx="570.6" cy="66.6" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M570.6 55.599999999999994 A11 11 0 0 1 570.6 77.6 A8.17 11 0 0 1 570.6 55.599999999999994Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(32.72 -3.32)">
 <circle cx="634.4" cy="58.5" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M634.4 47.5 A11 11 0 0 1 634.4 69.5 A9.53 11 0 0 1 634.4 47.5Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(33.3 -1.8)">
 <circle cx="699.9" cy="53.1" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M699.9 42.1 A11 11 0 0 1 699.9 64.1 A10.46 11 0 0 1 699.9 42.1Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(33.5 -0.3)">
 <circle cx="766.5" cy="50.3" r="15" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M766.5 35.3 A15 15 0 0 1 766.5 65.3 A14.92 15 0 0 1 766.5 35.3Z" fill="#fff4dc"/>
 <circle cx="766.5" cy="50.3" r="21" fill="none" stroke="#ffe8b0" stroke-opacity=".5"/>
+</g>
+<g transform="translate(33.3 1.0)">
 <circle cx="833.5" cy="50.3" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M833.5 39.3 A11 11 0 0 0 833.5 61.3 A10.94 11 0 0 0 833.5 39.3Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(32.78 2.08)">
 <circle cx="900.1" cy="53.1" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M900.1 42.1 A11 11 0 0 0 900.1 64.1 A10.46 11 0 0 0 900.1 42.1Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(31.89 3.09)">
 <circle cx="965.6" cy="58.5" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M965.6 47.5 A11 11 0 0 0 965.6 69.5 A9.53 11 0 0 0 965.6 47.5Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(30.55 3.88)">
 <circle cx="1029.4" cy="66.6" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1029.4 55.599999999999994 A11 11 0 0 0 1029.4 77.6 A8.17 11 0 0 0 1029.4 55.599999999999994Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(28.95 4.54)">
 <circle cx="1090.6" cy="77.2" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1090.6 66.2 A11 11 0 0 0 1090.6 88.2 A6.47 11 0 0 0 1090.6 66.2Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(27.05 4.94)">
 <circle cx="1148.6" cy="90.3" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1148.6 79.3 A11 11 0 0 0 1148.6 101.3 A4.47 11 0 0 0 1148.6 79.3Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(24.84 5.15)">
 <circle cx="1202.8" cy="105.7" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1202.8 94.7 A11 11 0 0 0 1202.8 116.7 A2.29 11 0 0 0 1202.8 94.7Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(22.44 5.18)">
 <circle cx="1252.5" cy="123.2" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1252.5 112.2 A11 11 0 0 0 1252.5 134.2 A0.00 11 0 0 0 1252.5 112.2Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(19.64 4.95)">
 <circle cx="1297.4" cy="142.7" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1297.4 131.7 A11 11 0 0 0 1297.4 153.7 A2.29 11 0 0 1 1297.4 131.7Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(16.78 4.65)">
 <circle cx="1336.7" cy="163.8" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1336.7 152.8 A11 11 0 0 0 1336.7 174.8 A4.47 11 0 0 1 1336.7 152.8Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(13.65 4.04)">
 <circle cx="1370.2" cy="186.5" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1370.2 175.5 A11 11 0 0 0 1370.2 197.5 A6.47 11 0 0 1 1370.2 175.5Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(10.32 3.29)">
 <circle cx="1397.5" cy="210.4" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1397.5 199.4 A11 11 0 0 0 1397.5 221.4 A8.17 11 0 0 1 1397.5 199.4Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(6.93 2.35)">
 <circle cx="1418.2" cy="235.3" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1418.2 224.3 A11 11 0 0 0 1418.2 246.3 A9.53 11 0 0 1 1418.2 224.3Z" fill="#fff4dc"/>
+</g>
+<g transform="translate(3.5 1.24)">
 <circle cx="1432.1" cy="260.9" r="11" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <path d="M1432.1 249.89999999999998 A11 11 0 0 0 1432.1 271.9 A10.46 11 0 0 1 1432.1 249.89999999999998Z" fill="#fff4dc"/>
+</g>
 <circle cx="1439.1" cy="286.9" r="15" fill="#2a2a5a" stroke="#fff4dc" stroke-opacity=".25" stroke-width=".8"/>
 <circle cx="1439.1" cy="286.9" r="21" fill="none" stroke="#ffe8b0" stroke-opacity=".5"/>
-<g font-family="Georgia, serif" font-size="15" fill="#fff4dc" opacity=".85" text-anchor="middle"><text x="800" y="34">Full Moon</text><text x="250" y="250">Waxing Moon</text><text x="1350" y="250">Waning Moon</text></g>
+<g font-family="Georgia, serif" font-size="15" fill="#fff4dc" opacity=".85" text-anchor="middle"><text x="800" y="92">Full Moon</text><text x="250" y="250">Waxing Moon</text><text x="1350" y="250">Waning Moon</text></g>
 <path d="M40 440 Q55.0 315.0 70 190" stroke="#2a1a24" stroke-width="9" fill="none" stroke-linecap="round"/>
 <path d="M70 190 Q105 166 140 222" stroke="#1e2a20" stroke-width="7" fill="none" stroke-linecap="round"/>
 <path d="M70 190 Q97 166 124 239" stroke="#1e2a20" stroke-width="7" fill="none" stroke-linecap="round"/>
