@@ -1170,7 +1170,7 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .match-pick { display: grid; grid-template-columns: 1fr auto 1fr; gap: .4rem .9rem; align-items: end; }
 .match-pick .field { margin: 0; }
 .match-pick select { width: 100%; }
-.match-swap { font-size: 1.25rem; line-height: 1; padding: .45rem .7rem; border-radius: 999px; }
+.match-swap { font-size: 1.4rem; line-height: 1; padding: .45rem .3rem; color: var(--accent); align-self: end; }
 .match-pick-note { grid-column: 1 / -1; margin: .2rem 0 0; }
 .match-hero { text-align: center; padding-top: 1.3rem; padding-bottom: 1.1rem; }
 .match-names { display: flex; justify-content: center; align-items: center; gap: .7rem; flex-wrap: wrap;
@@ -1209,7 +1209,7 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .mw90 { width: 90%; } .mw95 { width: 95%; } .mw100 { width: 100%; }
 @media (max-width: 560px) {
   .match-pick { grid-template-columns: 1fr; }
-  .match-swap { justify-self: center; transform: rotate(90deg); }
+  .match-swap { justify-self: center; }
   .match-score strong { font-size: 2.5rem; }
 }
 

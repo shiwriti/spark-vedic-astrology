@@ -745,6 +745,8 @@
     const inp = (name, attrs) => (f[name] = h("input", { name, ...attrs }));
     const field = (label, el, help) => h("label", { class: "field" }, h("span", null, label), el, help ? h("small", { class: "muted" }, help) : null);
     inp("name", { value: p.name || "", maxlength: 80, required: true });
+    f.gender = h("select", { name: "gender", required: true },
+      [["", "Select"], ["female", "Female"], ["male", "Male"]].map(([v, t]) => h("option", { value: v, selected: (p.gender || "") === v, disabled: !v }, t)));
     f.birth_date = datePicker({ value: p.birth_date || "", min: "1800-01-01", max: "2399-12-31", placeholder: "Select birth date", ariaLabel: "Birth date" });
     inp("birth_time", { type: "time", value: p.birth_time || "" });
     f.time_accuracy = h("select", { name: "time_accuracy" },
@@ -800,7 +802,7 @@
       clear(err);
       if (!f.birth_date.value) { err.appendChild(notice("warn", "Please choose a birth date.")); f.birth_date.querySelector(".dp-btn").focus(); return; }
       const body = {
-        name: f.name.value, birth_date: f.birth_date.value, birth_time: f.birth_time.value || null, time_accuracy: f.time_accuracy.value,
+        name: f.name.value, gender: f.gender.value, birth_date: f.birth_date.value, birth_time: f.birth_time.value || null, time_accuracy: f.time_accuracy.value,
         uncertainty_minutes: +f.uncertainty_minutes.value || 0, place: f.place.value, lat: f.lat.value, lon: f.lon.value,
         tz_name: f.tz_name.value.trim(), manual_offset: f.manual_offset.value === "" ? null : f.manual_offset.value, notes: f.notes.value,
         settings: Object.fromEntries(Object.entries(sel).map(([k, s]) => [k, s.value])),
@@ -812,7 +814,7 @@
         selectProfile(r.id, "#/dashboard");
       } catch (ex) { err.appendChild(errBox(ex)); }
     } },
-      card("Person", h("div", { class: "form-grid" }, field("Name", f.name), field("Birth date", f.birth_date))),
+      card("Person", h("div", { class: "form-grid" }, field("Name", f.name), field("Gender", f.gender, "Used to pair a bride and groom in Kundali matching."), field("Birth date", f.birth_date))),
       card("Birth time", h("div", { class: "form-grid" }, field("How sure are you of the time?", f.time_accuracy), timeField, unc), accHelp),
       card("Birthplace", field("Place", f.place), geoBox,
         h("div", { class: "form-grid" }, field("Latitude (° N +)", f.lat), field("Longitude (° E +)", f.lon), field("Time zone (IANA)", f.tz_name, "Historical offsets & DST come from the tz database.")),
@@ -2066,19 +2068,26 @@
     const head = [h("h1", null, "Kundali matching"),
       h("p", { class: "muted" }, "The traditional Guna Milan compares two birth Moons across eight factors (kootas) for a score out of 36. It is one old tool for starting a conversation about a match. It does not read either full chart, and nothing here decides whether two people belong together.")];
     const ps = state.profiles;
-    if (ps.length < 2) return [...head, card(null, h("p", null, "You need two profiles to compare. "), h("a", { class: "btn primary", href: "#/profiles/new" }, "Add a profile"))];
-    const ok = id => ps.some(p => p.id === id);
-    let a = +args[0], b = +args[1];
-    if (!ok(a)) a = ok(state.pid) ? state.pid : ps[0].id;
-    if (!ok(b) || b === a) b = ps.find(p => p.id !== a).id;
-    const go = (x, y) => { location.hash = `#/match/${x}/${y}`; };
-    const pick = (cur, other, onch) => h("select", { onchange: e => onch(+e.target.value) },
-      ps.map(p => h("option", { value: p.id, selected: p.id === cur, disabled: p.id === other }, p.name)));
+    const brides = ps.filter(p => p.gender === "female"), grooms = ps.filter(p => p.gender === "male");
+    const unset = ps.filter(p => !p.gender);
+    const unsetNote = unset.length ? notice("info", `${unset.length === 1 ? "1 profile has" : unset.length + " profiles have"} no gender set (${unset.map(p => p.name).join(", ")}). `,
+      "Edit ", unset.length === 1 ? "it" : "them", " under ", h("a", { href: "#/profiles" }, "Profiles"), " to use in matching.") : null;
+    if (!brides.length || !grooms.length) return [...head, card(null,
+      h("p", null, "Matching pairs a female profile (bride) with a male profile (groom). ", !brides.length && !grooms.length ? "You need one of each." : `You don't have a ${!brides.length ? "female" : "male"} profile yet.`),
+      h("a", { class: "btn primary", href: "#/profiles/new" }, "Add a profile")), unsetNote];
+    const okIn = (list, id) => list.some(p => p.id === id);
+    const a = okIn(brides, +args[0]) ? +args[0] : null, b = okIn(grooms, +args[1]) ? +args[1] : null;
+    const go = (x, y) => { location.hash = `#/match/${x ?? "-"}/${y ?? "-"}`; };
+    const pick = (list, cur, onch) => h("select", { onchange: e => onch(+e.target.value) },
+      h("option", { value: "", selected: cur == null, disabled: true }, "Choose a profile"),
+      list.map(p => h("option", { value: p.id, selected: p.id === cur }, p.name)));
     const picker = h("section", { class: "card match-pick" },
-      h("label", { class: "field" }, h("span", null, "Bride"), pick(a, b, v => go(v, b))),
-      h("button", { class: "match-swap", title: "Swap bride and groom", "aria-label": "Swap bride and groom", onclick: () => go(b, a) }, "⇄"),
-      h("label", { class: "field" }, h("span", null, "Groom"), pick(b, a, v => go(a, v))),
-      h("p", { class: "small muted match-pick-note" }, "Three kootas (Varna, Vashya and Gana) score differently when the roles are swapped. ", h("a", { href: "#/profiles/new" }, "Add someone new")));
+      h("label", { class: "field" }, h("span", null, "Bride"), pick(brides, a, v => go(v, b))),
+      h("span", { class: "match-swap", "aria-hidden": "true" }, "⚭"),
+      h("label", { class: "field" }, h("span", null, "Groom"), pick(grooms, b, v => go(a, v))),
+      h("p", { class: "small muted match-pick-note" }, "Only female profiles are listed as bride and male profiles as groom. ", h("a", { href: "#/profiles/new" }, "Add someone new")));
+    if (a == null || b == null) return [...head, picker, unsetNote,
+      h("p", { class: "empty" }, "Choose a bride and a groom to see the Guna Milan.")];
 
     const M = await api(`/api/match?a=${a}&b=${b}`);
     const K = M.ashtakoota;

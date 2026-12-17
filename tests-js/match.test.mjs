@@ -6,7 +6,8 @@ import api from "../web/static/js/local/index.js";
 import { YONI_PTS, ashtakoota } from "../web/static/js/local/engine/matching.js";
 
 const state = JSON.parse(fs.readFileSync(new URL("./golden/state.json", import.meta.url), "utf8"));
-const byId = new Map(state.profiles.map((p) => [p.id, p]));
+const GENDER = { 1: "female", 3: "female", 4: "male" };
+const byId = new Map(state.profiles.map((p) => [p.id, { ...p, gender: GENDER[p.id] ?? null }]));
 const ctx = { getProfile: async (id) => byId.get(id) ?? null, getProgress: async () => state.progress,
   getCards: async () => state.cards };
 
@@ -40,8 +41,11 @@ test("match route on golden profiles", async () => {
   assert.equal(M.ashtakoota.total, M.ashtakoota.rows.reduce((s, x) => s + x.score, 0));
   assert.ok(M.ashtakoota.total >= 0 && M.ashtakoota.total <= 36);
   assert.equal(M.certainty.bride.nakshatra_may_change, false);
-  const u = await api.handle("GET", "/api/match?a=3&b=1", null, ctx);
+  const u = await api.handle("GET", "/api/match?a=3&b=4", null, ctx);
   assert.equal((u.body ?? u).certainty.bride.hours, 12);
   assert.equal((u.body ?? u).mangal.bride.lagna_used, false);
   await assert.rejects(api.handle("GET", "/api/match?a=1&b=1", null, ctx), /different/);
+  await assert.rejects(api.handle("GET", "/api/match?a=3&b=1", null, ctx), /female profile as bride/);
+  await assert.rejects(api.handle("GET", "/api/match?a=4&b=1", null, ctx), /female profile as bride/);
+  await assert.rejects(api.handle("GET", "/api/match?a=2&b=4", null, ctx), /female profile as bride/);
 });

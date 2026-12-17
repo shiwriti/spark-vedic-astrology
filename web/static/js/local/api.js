@@ -281,6 +281,7 @@ async function route(method, pathname, args, body, ctx) {
     if (!Number.isInteger(a) || !Number.isInteger(g) || a <= 0 || g <= 0) throw badInput("Pick two profiles");
     if (a === g) throw badInput("Pick two different profiles");
     const pa = await profile_or_404(ctx, a), pb = await profile_or_404(ctx, g);
+    if (pa.gender !== "female" || pb.gender !== "male") throw badInput("Matching needs a female profile as bride and a male profile as groom");
     const when = _when(new URLSearchParams());
     const res = matchCharts(chart_for(pa, when), chart_for(pb, when), pa, pb);
     return { bride: { id: pa.id, name: pa.name, time_accuracy: pa.time_accuracy },

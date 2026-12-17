@@ -119,6 +119,12 @@ function normSettings(s) {
   return out;
 }
 
+function gender(g) {
+  if (g == null || g === "") return null;
+  if (g !== "female" && g !== "male") throw bad("Gender must be female or male");
+  return g;
+}
+
 function validateProfile(d) {
   if (!d || typeof d !== "object" || Array.isArray(d)) throw bad("Invalid body");
   const acc = d.time_accuracy;
@@ -131,6 +137,7 @@ function validateProfile(d) {
   }
   const out = {
     name: text(d.name, 80, "Name"),
+    gender: gender(d.gender),
     birth_date: isoDate(d.birth_date, "birth date"),
     birth_time: time,
     time_accuracy: acc,
@@ -182,7 +189,7 @@ function idParam(s) {
 }
 
 // ------------------------------------------------------------------- DB --
-const PROFILE_FIELDS = ["name", "birth_date", "birth_time", "time_accuracy", "uncertainty_minutes", "place",
+const PROFILE_FIELDS = ["name", "gender", "birth_date", "birth_time", "time_accuracy", "uncertainty_minutes", "place",
   "lat", "lon", "tz_name", "manual_offset", "settings", "notes"];
 
 const profileRow = r => (r ? { ...r, settings: JSON.parse(r.settings) } : null);
