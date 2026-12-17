@@ -1,4 +1,4 @@
-// Chart-grounded, rule-based tutor (port of app/interpret/tutor.py). It only reads the selected profile's
+// Chart-grounded, rule-based answers for "Talk to an Astrologer" (port of app/interpret/tutor.py). It only reads the selected profile's
 // calculated chart and the curated knowledge base. No AI model is involved and nothing leaves the browser.
 import { PLANETS, SIGNS } from "../engine/constants.js";
 import * as AV from "../engine/ashtakavarga.js";
@@ -35,6 +35,7 @@ const VARGA_WORDS = [
 const STOP = new Set(["what", "is", "a", "an", "the", "my", "does", "do", "mean", "means", "explain", "tell", "me", "about",
   "how", "why", "of", "in", "and", "to", "for", "please", "define", "meaning", "difference", "between"]);
 
+const TONE = { supportive: "In your favour: ", challenging: "Worth watching: " };
 export const EXAMPLES = ["What does my career look like?", "Explain my Navamsa", "How does my current dasha interact with transits?",
   "Tell me about my 10th house", "Where is my Saturn?", "What yogas do I have?", "What should I study next?"];
 
@@ -55,8 +56,8 @@ function planetBlocks(chart, p, mode) {
     P.combustion && P.combustion.combust ? `Combust (${P.combustion.distance}° from the Sun).` : "",
     `Navamsa sign: ${P.d9_sign_name}${P.vargottama ? ", vargottama." : "."}`,
   ];
-  return [block(`Your ${p}: calculated facts`, facts, "facts", [`planet:${p}`]),
-    block(`What ${p} signifies (knowledge base)`, [pick(mode, info), `Significations: ${info.karakas.slice(0, 8).join(", ")}.`], "kb")];
+  return [block(`Your ${p}`, facts, "facts", [`planet:${p}`]),
+    block(`What ${p} stands for`, [pick(mode, info), `Significations: ${info.karakas.slice(0, 8).join(", ")}.`], "kb")];
 }
 
 function houseBlocks(chart, n, mode) {
@@ -66,21 +67,21 @@ function houseBlocks(chart, n, mode) {
     `The ${ordinal(n)} house is ${H.sign_name}, ruled by ${H.lord}, who sits in the ${ordinal(H.lord_house)} house (${H.lord_sign}).`,
     `Occupants: ${list(H.occupants)}. Aspected by: ${list(H.aspected_by)}.`,
   ];
-  return [block(`Your ${ordinal(n)} house: calculated facts`, facts, "facts", [`house:${n}`, `lord:${n}`]),
-    block(`${ordinal(n)} house (${info.sanskrit}): knowledge base`, [pick(mode, info),
+  return [block(`Your ${ordinal(n)} house`, facts, "facts", [`house:${n}`, `lord:${n}`]),
+    block(`What the ${ordinal(n)} house (${info.sanskrit}) covers`, [pick(mode, info),
       `Groups: ${info.groups.join(", ")}. Significations: ${info.significations.join(", ")}.`], "kb")];
 }
 
 function themeBlocks(chart, tid, ref, when, mode, sens) {
   const r = interpret(chart, tid, ref, when, sens);
   const keep = mode === "advanced" ? r.natal : r.natal.filter((f) => f.polarity !== "neutral").slice(0, 6);
-  const lines = keep.map((f) => `[${f.kind} · ${f.polarity}] ${f.text}${mode === "advanced" && f.basis ? ` (${f.basis})` : ""}`);
+  const lines = keep.map((f) => `${TONE[f.polarity] || ""}${f.text}${mode === "advanced" && f.basis ? ` (${f.basis})` : ""}`);
   const hl = [...new Set(keep.flatMap((f) => f.highlight))].sort();
-  const out = [block(`${r.title}: natal factors`, lines, "rules", hl),
-    block("Current dasha", r.dasha.map((f) => `[${f.kind}] ${f.text}`), "rules", ["dasha"])];
-  if (r.transit.length) out.push(block("Current transits", r.transit.map((f) => `[${f.kind}] ${f.text}`), "rules", ["transit"]));
-  out.push(block("Rule-based synthesis (not AI)", r.combined.text, "synthesis"));
-  if (r.warnings.length) out.push(block("Limits of this answer", r.warnings, "warning"));
+  const out = [block(`${r.title}: what the birth chart shows`, lines, "rules", hl),
+    block("Current dasha", r.dasha.map((f) => f.text), "rules", ["dasha"])];
+  if (r.transit.length) out.push(block("Current transits", r.transit.map((f) => f.text), "rules", ["transit"]));
+  out.push(block("Putting it together", r.combined.text, "synthesis"));
+  if (r.warnings.length) out.push(block("Please keep in mind", r.warnings, "warning"));
   return out;
 }
 
@@ -94,7 +95,7 @@ function vargaBlocks(chart, vk, mode) {
     if (s === undefined) continue;
     lines.push(`${p}: ${SIGNS[s]}, ${ordinal(((s - v.lagna_sign + 12) % 12) + 1)} house.`);
   }
-  const out = [block(`Your ${label}: calculated`, lines, "facts", [vk.toLowerCase()])];
+  const out = [block(`Your ${label}`, lines, "facts", [vk.toLowerCase()])];
   const about = [info.area ? `Traditionally read for: ${info.area}.` : "", mode === "advanced" && info.method ? `Method: ${info.method}` : "",
     info.lagna_part_minutes_approx && chart.time.accuracy !== "exact"
       ? `Its ascendant changes roughly every ${info.lagna_part_minutes_approx} minutes of birth time, so treat it with care when the time is not exact.` : "",
@@ -110,7 +111,7 @@ function ashtakavargaBlock(chart) {
     const s = (ref + i) % 12;
     return `House ${i + 1} (${SIGNS[s]}): ${av.sav[s]} bindus${av.sav[s] >= 28 ? ", above the usual 28 average" : ""}.`;
   });
-  return block("Sarvashtakavarga by house: calculated", [...lines, av.note,
+  return block("Your Sarvashtakavarga, house by house", [...lines, av.note,
     "Tradition reads houses with more bindus as easier for transits to deliver. The total is always 337."], "facts", ["ashtakavarga"]);
 }
 
@@ -119,7 +120,7 @@ function navamsaBlocks(chart, mode) {
   const lines = [`Navamsa ascendant: ${chart.lagna.d9_sign_name}${chart.lagna.reliable ? "" : ", not valid because the birth time is unknown"}.`,
     ...PLANETS.map((p) => `${p}: ${P[p].sign_name} in D1 → ${P[p].d9_sign_name} in D9${P[p].vargottama ? " (vargottama)" : ""}`)];
   const g = kb.glossary().navamsa || {};
-  return [block("Your Navamsa (D9): calculated", lines, "facts", ["d9"]),
+  return [block("Your Navamsa (D9)", lines, "facts", ["d9"]),
     block("What the Navamsa is", [
       mode === "beginner" ? "Beginner view: the Navamsa zooms into each sign by splitting it into nine parts. It is traditionally used to " +
         "see the inner strength of planets and is especially studied for partnership and dharma." : g.long || "",
@@ -136,7 +137,7 @@ function dashaBlocks(chart, ref, q, rows) {
     lines.push(`${label}: ${lord} (${cur[lvl].start} → ${cur[lvl].end}), rules ${list(fr.owns[lord], "no houses")}, ` +
       `sits in the ${ordinal(fr.house_of[lord])} from the ${fr.label}.`);
   }
-  const out = [block("Your current Vimshottari periods: calculated", lines, "facts", ["dasha"])];
+  const out = [block("Your current Vimshottari periods", lines, "facts", ["dasha"])];
   if (/transit|gochar/.test(q)) {
     const P = byName(chart);
     const lords = [...new Set([cur.md && cur.md.lord, cur.ad && cur.ad.lord].filter(Boolean))];
@@ -161,20 +162,20 @@ function transitBlock(rows, sade, when) {
   const lines = rows.map((r) => `${r.planet} in ${r.sign} ${r.deg}°, ${ordinal(r.house_from_moon)} from Moon` +
     (r.house_from_lagna ? `, ${ordinal(r.house_from_lagna)} from Lagna` : "") + ` (${r.gochara})`);
   if (sade) lines.push(sade.active ? `Saturn: ${sade.status}.` : "Sade Sati is not running now.");
-  return block(`Transits on ${fmtDate(when)}: calculated`, lines, "facts", ["transit"]);
+  return block(`Where the planets are on ${fmtDate(when)}`, lines, "facts", ["transit"]);
 }
 
 export function answer({ question, chart, mode, ref, when, rows, sade, sens, nextLessons }) {
   const q = String(question || "").toLowerCase();
   if (DECLINE.test(q)) {
-    return { blocks: [block("Outside what this tutor covers", [
-      "This app does not make predictions about death, longevity, illness, accidents, pregnancy, legal cases " +
-      "or investments. Please consult a qualified professional for those questions.",
-      "I can explain the traditional meaning of a house or planet as a learning topic if that helps."], "warning")],
+    return { blocks: [block("I won't read the chart for this one", [
+      "I don't make predictions about death, longevity, illness, accidents, pregnancy, legal cases " +
+      "or investments. For those, please talk to a doctor, lawyer or financial adviser you trust.",
+      "I'm happy to explain what a house or planet traditionally means, if that would help you learn."], "warning")],
     missing: [], sources: [], engine: "rule-based" };
   }
   const blocks = [], missing = [], used = [];
-  for (const [re, label] of UNSUPPORTED) if (re.test(q)) missing.push(`${label} is not supported yet, so I can't calculate or interpret it.`);
+  for (const [re, label] of UNSUPPORTED) if (re.test(q)) missing.push(`${label} isn't something I practise, so I won't guess at it.`);
 
   const askedNext = /study next|learn next|what should i (study|learn|read)/.test(q);
   if (/navamsa|\bd ?9\b/.test(q)) { blocks.push(...navamsaBlocks(chart, mode)); used.push("navamsa"); }
@@ -194,8 +195,8 @@ export function answer({ question, chart, mode, ref, when, rows, sade, sens, nex
   else if (/transit|gochar|sade ?sati|saturn now|jupiter now/.test(q)) { blocks.push(transitBlock(rows, sade, when)); used.push("gochara"); }
   if (/yoga/.test(q)) {
     const ys = chart.yogas.filter((y) => y.present);
-    blocks.push(block("Yogas detected by the rule engine",
-      ys.length ? ys.map((y) => `${y.name}: ${y.facts.join(" ")} (${y.convention})`) : ["No yogas from the supported list were detected."], "facts"));
+    blocks.push(block("Yogas in your chart",
+      ys.length ? ys.map((y) => `${y.name}: ${y.facts.join(" ")} (${y.convention})`) : ["I don't see any of the yogas I check for in this chart."], "facts"));
     used.push("yoga");
   }
   if (!/transit|dasha|sade/.test(q)) {
@@ -210,7 +211,7 @@ export function answer({ question, chart, mode, ref, when, rows, sade, sens, nex
       L.reliable ? "" : "Not reliable: birth time unknown.", pick(mode, info)], "facts", ["lagna", "lord:1"]));
   }
   if (askedNext) {
-    blocks.push(block("Suggested next steps", [...nextLessons.slice(0, 3).map((l) => `Lesson: ${l.title} (${l.level})`),
+    blocks.push(block("What I'd study next", [...nextLessons.slice(0, 3).map((l) => `Lesson: ${l.title} (${l.level})`),
       "Try Practice mode on a house lord from your chart.",
       "Open the Charts tab and tap each planet to read its dignity and aspects."], "kb"));
   }
@@ -223,15 +224,15 @@ export function answer({ question, chart, mode, ref, when, rows, sade, sens, nex
       if (hits.length) break;
     }
     hits = hits.slice(0, 3);
-    if (hits.length) blocks.push(block("From the glossary", hits.map((g) => `${g.term}: ${mode === "advanced" ? g.long : g.short}`), "kb"));
-    else blocks.push(block("I couldn't match that question", ["Try asking about a planet, a house (for example '10th house'), " +
+    if (hits.length) blocks.push(block("In simple words", hits.map((g) => `${g.term}: ${mode === "advanced" ? g.long : g.short}`), "kb"));
+    else blocks.push(block("I didn't quite follow", ["Could you put it another way? You can ask me about a planet, a house (for example '10th house'), " +
       "your Navamsa or another divisional chart, career, relationships, finances, your current dasha, transits, yogas, " +
       "ashtakavarga, or what to study next."], "warning"));
   }
-  if (missing.length) blocks.push(block("Not supported", missing, "warning"));
+  if (missing.length) blocks.push(block("Outside my practice", missing, "warning"));
   if (!chart.lagna.reliable) {
-    blocks.push(block("Birth-time note", ["Birth time is unknown: ascendant, houses, house lordships and divisional-chart " +
-      "ascendants are not valid. Houses above are counted from the Moon where possible."], "warning"));
+    blocks.push(block("About the birth time", ["The birth time is unknown, so the ascendant, houses, house lordships and divisional-chart " +
+      "ascendants can't be trusted. Where I could, I counted the houses from the Moon instead."], "warning"));
   }
   return { blocks, missing, sources: used, engine: "rule-based" };
 }

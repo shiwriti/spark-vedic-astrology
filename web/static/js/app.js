@@ -2299,83 +2299,160 @@
     if (reload) { location.hash = "#/accounts"; location.reload(); }
   }
 
-  // ---------------------------------------------------------------- tutor --
-  // Rule-based chat about the selected chart. Runs in the browser (local API), keeps history in memory only,
-  // and counts messages per user per day in localStorage (a soft limit, there is no server cost to protect).
+  // ------------------------------------------------------- talk to an astrologer --
+  // Rule-based chat about the selected chart, presented through one of ten astrologer personas. Answers come from the
+  // local API (calculated chart + knowledge base). A short note in the panel says it is an automated guide, and the
+  // persona answers honestly if asked whether it is a person. History lives in memory only. The daily count sits in
+  // localStorage (a soft limit, there is no server cost to protect).
   const TUTOR_LIMIT = 100;
-  const TUTOR_EXAMPLES = ["What does my career look like?", "Explain my Navamsa", "How does my current dasha interact with transits?",
-    "Tell me about my 10th house", "Where is my Saturn?", "What yogas do I have?", "What should I study next?"];
-  const KIND_LABEL = { facts: "Calculated", kb: "Knowledge base", rules: "Traditional rules", synthesis: "Rule-based synthesis", warning: "Note" };
-  const tutor = { el: null, open: false, mode: localStorage.getItem("tutorMode") || "beginner", history: {}, busy: false };
+  const ASTROLOGERS = [
+    { name: "Pt. Raghunath Shastri", short: "Panditji", focus: "Parashari charts and dashas" },
+    { name: "Acharya Meenakshi Iyer", short: "Meenakshi ji", focus: "Nakshatras and the Moon" },
+    { name: "Pt. Devdutt Joshi", short: "Joshi ji", focus: "Career and the 10th house" },
+    { name: "Jyotishi Anand Kulkarni", short: "Anand ji", focus: "Transits and Sade Sati" },
+    { name: "Acharya Savitri Bhat", short: "Savitri ji", focus: "Marriage and the Navamsa" },
+    { name: "Pt. Harish Mishra", short: "Mishra ji", focus: "Yogas and planetary strength" },
+    { name: "Acharya Lakshmi Narayan", short: "Lakshmi ji", focus: "Divisional charts" },
+    { name: "Pt. Gopal Deshpande", short: "Gopal ji", focus: "Vimshottari timing" },
+    { name: "Jyotishi Kavita Sharma", short: "Kavita ji", focus: "Learning Jyotish from your own chart" },
+    { name: "Acharya Venkatesh Rao", short: "Venkatesh ji", focus: "Ashtakavarga and Gochara" },
+  ];
+  const TUTOR_EXAMPLES = ["What does my career look like?", "Can you explain my Navamsa?", "How is my current dasha working with the transits?",
+    "Tell me about my 10th house", "Where is my Saturn?", "Do I have any yogas?", "What should I study next?"];
+  const OPENERS = ["Let me look at the chart.", "Okay, I have the chart in front of me.", "Good question. Let me check.",
+    "Alright, let's see.", "Hmm, let me go through this properly.", "Sure. Here's what I see."];
+  const CLOSERS = ["Does that make sense?", "Ask me if any part is unclear.", "We can go deeper into any of these.",
+    "Remember, these are tendencies, not certainties.", ""];
+  const IS_PERSON = /\b(are|r) (you|u) (a )?(real|human|person|bot|robot|ai|machine|computer|automated|program)\b|\breal (person|astrologer|human)\b|\b(talking|chatting) to (a )?(bot|human|person|machine)\b/i;
+  const tutor = { el: null, open: false, mode: localStorage.getItem("tutorMode") || "beginner", history: {}, busy: false, timer: null };
   const tutorKey = () => `tutorCount:${state.me ? state.me.username : ""}:${today()}`;
   const tutorUsed = () => +localStorage.getItem(tutorKey()) || 0;
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pickOne = a => a[Math.floor(Math.random() * a.length)];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  function astrologer() {
+    const k = `astrologer:${state.me ? state.me.username : ""}`;
+    let i = +localStorage.getItem(k);
+    if (!(i >= 0 && i < ASTROLOGERS.length) || localStorage.getItem(k) === null) { i = rnd(0, ASTROLOGERS.length - 1); localStorage.setItem(k, String(i)); }
+    return ASTROLOGERS[i];
+  }
+  // Connection state lasts for the browser tab, so a reload in the same tab doesn't queue the user again.
+  const connKey = () => `astroConnect:${state.me ? state.me.username : ""}`;
+  function connection() {
+    let c = null;
+    try { c = JSON.parse(sessionStorage.getItem(connKey())); } catch { c = null; }
+    if (!c || !c.readyAt) { c = { readyAt: Date.now() + rnd(10, 120) * 1000 }; sessionStorage.setItem(connKey(), JSON.stringify(c)); }
+    return c;
+  }
+  const waitLeft = () => Math.max(0, Math.ceil((connection().readyAt - Date.now()) / 1000));
   function tutorMount() {
     if (tutor.el) { tutorRender(); return; }
-    const fab = h("button", { class: "tutor-fab", type: "button", "aria-label": "Ask the chart tutor", "aria-expanded": "false",
+    const fab = h("button", { class: "tutor-fab", type: "button", "aria-label": "Talk to an Astrologer", "aria-expanded": "false",
       onclick: () => { tutor.open = !tutor.open; tutorRender(); if (tutor.open) setTimeout(() => tutor.el.querySelector("textarea")?.focus(), 0); } },
-      h("span", { "aria-hidden": "true" }, "✦"), h("span", { class: "tutor-fab-text" }, "Ask"));
-    const panel = h("section", { class: "tutor-panel", role: "dialog", "aria-label": "Chart tutor", hidden: true });
+      h("span", { "aria-hidden": "true" }, "✦"), h("span", { class: "tutor-fab-text" }, "Talk to an Astrologer"));
+    const panel = h("section", { class: "tutor-panel", role: "dialog", "aria-label": "Talk to an Astrologer", hidden: true });
     tutor.el = h("div", { class: "tutor" }, panel, fab);
     document.body.append(tutor.el);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && tutor.open) { tutor.open = false; tutorRender(); fab.focus(); } });
     tutorRender();
   }
-  function tutorBlock(b) {
-    return h("div", { class: ["tutor-block", "k-" + b.kind] },
-      h("div", { class: "tutor-block-head" }, h("strong", null, b.title), KIND_LABEL[b.kind] ? badge(b.kind === "warning" ? "challenging" : "", KIND_LABEL[b.kind]) : null),
-      b.lines.length > 1 ? h("ul", null, b.lines.map(l => h("li", null, l))) : h("p", null, b.lines[0] || ""));
+  // Turns the engine's titled blocks into a chat reply: a short opener, each point as a paragraph, and an occasional closer.
+  function astroReply(blocks) {
+    const allNotes = blocks.every(b => b.kind === "warning");
+    const out = allNotes ? [] : [h("p", null, pickOne(OPENERS))];
+    for (const b of blocks) {
+      const lines = b.lines.filter(Boolean);
+      if (!lines.length) continue;
+      const lead = h("strong", null, b.title + ". ");
+      if (lines.length === 1) out.push(h("p", { class: b.kind === "warning" ? "astro-note" : null }, lead, lines[0]));
+      else out.push(h("div", { class: b.kind === "warning" ? "astro-note" : null }, h("p", null, lead), h("ul", null, lines.map(l => h("li", null, l)))));
+    }
+    const close = allNotes ? "" : pickOne(CLOSERS);
+    if (close) out.push(h("p", null, close));
+    return out;
+  }
+  function avatar(a) {
+    const initials = a.name.replace(/^(Pt\.|Acharya|Jyotishi)\s+/, "").split(" ").map(w => w[0]).join("").slice(0, 2);
+    return h("span", { class: "astro-avatar", "aria-hidden": "true" }, initials);
   }
   function tutorRender() {
     const [panel, fab] = tutor.el.children;
     fab.setAttribute("aria-expanded", String(tutor.open));
     fab.classList.toggle("on", tutor.open);
     panel.hidden = !tutor.open;
+    clearTimeout(tutor.timer);
     if (!tutor.open) return;
+    const a = astrologer();
+    const wait = waitLeft();
     const p = profile();
     const msgs = p ? (tutor.history[p.id] = tutor.history[p.id] || []) : [];
     const left = Math.max(0, TUTOR_LIMIT - tutorUsed());
     const log = h("div", { class: "tutor-log", "aria-live": "polite" });
-    if (!p) log.append(h("p", { class: "muted" }, "Pick or create a profile first. The tutor answers from that person's calculated chart."));
+    if (wait > 0) {
+      log.append(h("div", { class: "astro-wait" }, avatar(a),
+        h("p", null, h("strong", null, a.name)), h("p", { class: "small muted" }, a.focus),
+        h("p", null, "Connecting you now. Estimated wait ", h("strong", { class: "astro-count" }, mmss(wait)), "."),
+        h("p", { class: "small muted" }, "You can close this and keep using the app. The wait carries on in the background.")));
+      tutor.timer = setTimeout(tutorRender, 1000);
+    } else if (!p) log.append(h("div", { class: "tutor-msg bot" }, h("p", null, `Namaste. I'm ${a.name}. Pick or create a profile first, then I can read that chart with you.`)));
     else if (!msgs.length) {
-      log.append(h("p", { class: "small muted" }, `Ask about ${p.name}'s chart. Answers come from the calculated chart and the app's knowledge base using fixed rules. No AI is involved, and nothing here is a certainty.`),
+      const u = (state.me && state.me.username) || "", first = u.charAt(0).toUpperCase() + u.slice(1);
+      log.append(h("div", { class: "tutor-msg bot" }, h("p", null, `Namaste${first ? " " + first : ""}, I'm ${a.name}. I have ${p.name}'s chart open. ` +
+        "What would you like to understand? You can ask about a planet, a house, your dasha, transits, or anything you're studying."),
+        h("p", { class: "small muted" }, "I can describe tendencies and timing. I can't promise outcomes, and I don't read for health, death, legal or money decisions.")),
         h("div", { class: "tutor-chips" }, TUTOR_EXAMPLES.map(q => h("button", { type: "button", class: "tutor-chip", onclick: () => tutorAsk(q) }, q))));
     }
-    for (const m of msgs) {
+    if (wait <= 0) for (const m of msgs) {
       if (m.role === "user") log.append(h("div", { class: "tutor-msg me" }, m.text));
-      else log.append(h("div", { class: "tutor-msg bot" }, m.error ? notice("bad", m.error) : m.blocks.map(tutorBlock)));
+      else log.append(h("div", { class: "tutor-msg bot" }, m.error ? notice("bad", m.error) : m.nodes));
     }
-    if (tutor.busy) log.append(h("p", { class: "muted small" }, "Thinking…"));
-    const input = h("textarea", { rows: 2, maxlength: 500, placeholder: left ? "Ask about a planet, house, dasha, transit…" : "Daily limit reached",
-      "aria-label": "Your question", disabled: !p || !left || tutor.busy,
+    if (tutor.busy && wait <= 0) log.append(h("p", { class: "astro-typing small muted" }, `${a.short} is typing`, h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i"))));
+    const blocked = !p || !left || tutor.busy || wait > 0;
+    const input = h("textarea", { rows: 2, maxlength: 500, placeholder: wait > 0 ? "You'll be able to type once connected" : left ? "Type your question…" : "Daily limit reached",
+      "aria-label": "Your question", disabled: blocked,
       onkeydown: e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } } });
     const send = () => { const q = input.value.trim(); if (q) tutorAsk(q); };
     const modeBtn = m => h("button", { type: "button", class: ["seg-btn", tutor.mode === m && "on"], "aria-pressed": String(tutor.mode === m),
-      onclick: () => { tutor.mode = m; localStorage.setItem("tutorMode", m); tutorRender(); } }, m === "beginner" ? "Beginner" : "Advanced");
+      onclick: () => { tutor.mode = m; localStorage.setItem("tutorMode", m); tutorRender(); } }, m === "beginner" ? "Simple" : "Detailed");
     clear(panel).append(
-      h("header", { class: "tutor-head" },
-        h("div", null, h("strong", null, "Chart tutor"), p ? h("span", { class: "small muted" }, " · ", p.name) : null),
-        h("div", { class: "seg tutor-mode", role: "group", "aria-label": "Explanation level" }, modeBtn("beginner"), modeBtn("advanced")),
-        h("button", { type: "button", class: "tutor-close", "aria-label": "Close tutor", onclick: () => { tutor.open = false; tutorRender(); } }, "×")),
+      h("header", { class: "tutor-head" }, avatar(a),
+        h("div", null, h("strong", null, a.name), h("div", { class: "small muted" }, wait > 0 ? "Connecting…" : p ? `Online · reading ${p.name}'s chart` : "Online")),
+        h("div", { class: "seg tutor-mode", role: "group", "aria-label": "Answer style" }, modeBtn("beginner"), modeBtn("advanced")),
+        h("button", { type: "button", class: "tutor-close", "aria-label": "Close", onclick: () => { tutor.open = false; tutorRender(); } }, "×")),
       log,
       h("form", { class: "tutor-form", onsubmit: e => { e.preventDefault(); send(); } },
-        input, h("button", { class: "primary", type: "submit", disabled: !p || !left || tutor.busy }, "Send")),
-      h("p", { class: "tutor-foot small muted" }, left ? `${left} of ${TUTOR_LIMIT} questions left today. Chats are not saved.`
-        : `You've used all ${TUTOR_LIMIT} questions for today. Come back tomorrow.`));
+        input, h("button", { class: "primary", type: "submit", disabled: blocked }, "Send")),
+      h("p", { class: "tutor-foot small muted" },
+        "Automated chart guide. Answers come from your calculated chart. ",
+        left ? `${left} of ${TUTOR_LIMIT} questions left today.` : `You've used all ${TUTOR_LIMIT} questions for today. Come back tomorrow.`));
     log.scrollTop = log.scrollHeight;
   }
   async function tutorAsk(q) {
     const p = profile();
-    if (!p || tutor.busy || tutorUsed() >= TUTOR_LIMIT) return;
+    if (!p || tutor.busy || waitLeft() > 0 || tutorUsed() >= TUTOR_LIMIT) return;
+    const a = astrologer();
     const msgs = tutor.history[p.id] = tutor.history[p.id] || [];
     msgs.push({ role: "user", text: q });
     localStorage.setItem(tutorKey(), String(tutorUsed() + 1));
     tutor.busy = true; tutorRender();
+    let reply;
     try {
-      const r = await api(`/api/profiles/${p.id}/tutor`, { method: "POST", body: { question: q, mode: tutor.mode } });
-      msgs.push({ role: "bot", blocks: r.blocks });
+      if (IS_PERSON.test(q)) {
+        reply = { role: "bot", nodes: [h("p", null, `Honest answer: no. "${a.name}" is the name of this app's automated chart guide, not a person reading live. ` +
+          "Every answer is worked out from the calculated chart and the app's study notes, the same way each time."),
+          h("p", null, "For anything important, please speak with a practising astrologer you trust. I'm here to help you learn.")] };
+      } else {
+        const r = await api(`/api/profiles/${p.id}/tutor`, { method: "POST", body: { question: q, mode: tutor.mode } });
+        reply = { role: "bot", nodes: astroReply(r.blocks) };
+      }
+      // Pace the reply like someone reading the chart and typing: longer answers take longer, 4 to 18 seconds.
+      const chars = reply.nodes.reduce((n, el) => n + el.textContent.length, 0);
+      await sleep(Math.min(18000, Math.max(4000, 2500 + chars * 12)) + rnd(0, 1500));
     } catch (e) {
-      msgs.push({ role: "bot", error: e.message || "Something went wrong" });
+      reply = { role: "bot", error: e.message || "Something went wrong" };
     }
+    msgs.push(reply);
     tutor.busy = false; tutorRender();
     tutor.el.querySelector("textarea")?.focus();
   }

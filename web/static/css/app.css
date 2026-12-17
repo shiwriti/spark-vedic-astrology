@@ -1346,7 +1346,7 @@ main > *:has(.dp-pop:not([hidden])) { position: relative; z-index: 70; }
 .viewas-bar button:hover { background: #fde68a; color: #7c2d12; }
 .acct-view { margin-left: auto; padding: .2rem .7rem; font-size: .85rem; }
 
-/* Chart tutor: floating bubble + panel on every signed-in page */
+/* Talk to an Astrologer: floating bubble + chat panel on every signed-in page */
 .tutor { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: .6rem; }
 body.locked .tutor { display: none; }
 .tutor-fab { display: inline-flex; align-items: center; gap: .45rem; border-radius: 999px; padding: .7rem 1.1rem; border: 1px solid var(--line);
@@ -1366,7 +1366,26 @@ body.locked .tutor { display: none; }
   font-size: .85rem; min-height: 0; cursor: pointer; text-align: left; }
 .tutor-chip:hover { border-color: var(--accent); }
 .tutor-msg.me { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; padding: .5rem .8rem; border-radius: 14px 14px 4px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tutor-msg.bot { display: flex; flex-direction: column; gap: .5rem; }
+.tutor-msg.bot { align-self: flex-start; max-width: 92%; display: flex; flex-direction: column; gap: .45rem; background: var(--accent-soft);
+  border: 1px solid var(--line); padding: .6rem .8rem; border-radius: 14px 14px 14px 4px; font-size: .9rem; line-height: 1.5; }
+.tutor-msg.bot p { margin: 0; }
+.tutor-msg.bot ul { margin: 0; padding-left: 1.1rem; }
+.tutor-msg.bot li + li { margin-top: .2rem; }
+.tutor-msg.bot .astro-note { border-left: 3px solid var(--warn); padding-left: .55rem; }
+.tutor-head .astro-avatar { flex: none; }
+.astro-avatar { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--gold-grad);
+  color: #1d1530; font-weight: 700; font-size: .85rem; }
+.astro-wait { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1rem; }
+.astro-wait p { margin: 0; }
+.astro-wait .astro-avatar { width: 3.4rem; height: 3.4rem; font-size: 1.2rem; animation: astro-pulse 1.6s ease-in-out infinite; }
+.astro-count { font-variant-numeric: tabular-nums; }
+@keyframes astro-pulse { 50% { box-shadow: 0 0 0 10px rgba(240, 200, 110, .15); } }
+.astro-typing { margin: 0; }
+.astro-typing .dots i { display: inline-block; width: 4px; height: 4px; margin-left: 3px; border-radius: 50%; background: currentColor; animation: astro-dot 1.2s infinite; }
+.astro-typing .dots i:nth-child(2) { animation-delay: .2s; }
+.astro-typing .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes astro-dot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .astro-wait .astro-avatar, .astro-typing .dots i { animation: none; } }
 .tutor-block { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; padding: .55rem .7rem; font-size: .88rem; }
 .tutor-block.k-warning { border-left-color: var(--warn); }
 .tutor-block.k-synthesis { border-left-color: var(--good); }

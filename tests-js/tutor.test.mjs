@@ -37,3 +37,11 @@ test("tutor: answers vargas and ashtakavarga from the calculated chart", async (
 test("tutor: rejects over-long questions", async () => {
   await assert.rejects(api.handle("POST", "/api/profiles/1/tutor", { question: "x".repeat(501) }, ctx), /too long/);
 });
+
+test("tutor: replies read as plain sentences without engine tags", async () => {
+  const a = await ask("What does my career look like?");
+  for (const b of a.blocks) {
+    assert.ok(!/calculated|knowledge base|rule engine|\bAI\b/i.test(b.title), b.title);
+    for (const l of b.lines) assert.ok(!/^\[\w+/.test(l), l);
+  }
+});
