@@ -1434,3 +1434,23 @@ body.locked .tutor { display: none; }
 .lk-rule{margin:.3rem 0}
 .lk-signs{margin:.4rem 0;font-size:.92rem}
 li.lk-now{font-weight:600}
+
+/* Lal Kitab year-by-year view */
+.lk-top { justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+.lk-year-bar { display: flex; align-items: center; gap: 1rem; }
+.lk-year-mid { flex: 1; min-width: 0; display: grid; gap: .35rem; }
+.lk-year-label { text-align: center; font-variant-numeric: tabular-nums; }
+.lk-slider { width: 100%; accent-color: var(--accent); }
+.lk-year-ends { display: flex; justify-content: space-between; align-items: center; }
+.lk-year-ends button { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.lk-step { --tip: 14px; border: 0; border-radius: 0; min-width: 6.5rem; padding: .4rem .8rem; background: var(--accent-soft); color: var(--ink); cursor: pointer;
+  display: inline-flex; flex-direction: column; align-items: center; line-height: 1.2; font: inherit; font-size: .82rem; font-variant-numeric: tabular-nums; transition: background .15s, transform .15s; }
+.lk-step.prev { padding-left: calc(.8rem + var(--tip)); clip-path: polygon(var(--tip) 0, 100% 0, 100% 100%, var(--tip) 100%, 0 50%); }
+.lk-step.next { padding-right: calc(.8rem + var(--tip)); clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%); }
+.lk-step:disabled { opacity: .45; cursor: default; }
+.lk-step:not(:disabled):hover { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 640px) {
+  .lk-year-bar { display: grid; grid-template-columns: 1fr 1fr; }
+  .lk-year-mid { grid-column: 1 / -1; grid-row: 1; }
+  .lk-step.next { justify-self: end; }
+}

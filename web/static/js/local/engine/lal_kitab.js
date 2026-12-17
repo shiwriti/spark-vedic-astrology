@@ -4,7 +4,11 @@
 // Rules are the standard ones of the system, written in our own words. No book text is reproduced.
 import { PLANETS, SIGNS } from "./constants.js";
 import { LK_NOTES } from "./lal_kitab_notes.js";
-import { evalCond } from "./lal_kitab_cond.js";
+import { evalCond, describeCond } from "./lal_kitab_cond.js";
+import { LK_SIGN_RULES } from "./lal_kitab_sign_rules.js";
+import { LK_GENDER_RULES } from "./lal_kitab_gender_rules.js";
+import { LK_VARSH_RULES, VARSH_PRINCIPLES } from "./lal_kitab_varsh_rules.js";
+import { VARSH_MAX, annualChart } from "./lal_kitab_varsh.js";
 import { combosFor } from "./lal_kitab_combos.js";
 import { RELATIVES, SYMBOLIC_SIGNS, MASNUI, SACRIFICE, BIRTH_DAY, BIRTH_TIME, PHAL_HOUSE, ALL_GRAHPHAL, AGE_MARKS, HOUSE_STAGES,
   TENDER_YEARS, RELIGIOUS, INFLUENCES, LONE_GOOD, PITRU_RULES, PRINCIPLES } from "./lal_kitab_rules.js";
@@ -70,6 +74,16 @@ function aspectsFrom(planet, house) {
 // chart: the app's D1 chart object. birthUtc / whenUtc: epoch ms. opts: { weekday 0=Sun..6, localHour 0-23.99 } for birth planets.
 export function lalKitab(chart, birthUtc, whenUtc, opts = {}) {
   const H = Object.fromEntries(chart.planets.map((p) => [p.name, p.house]));
+  const SN = Object.fromEntries(chart.planets.map((p) => [p.name, p.sign_name]));
+  const asList = (x) => (Array.isArray(x) ? x : [x]);
+  // Sign rules use the real sidereal sign. Gender rules need the profile's gender. Neither applies to the annual chart.
+  const extraRules = (p, h) => opts.annual ? [] : [
+    ...LK_SIGN_RULES.filter((r) => r.planet === p && (!r.sign || asList(r.sign).includes(SN[p])) && (!r.house || r.house === h) && evalCond(r.cond, H))
+      .map((r) => ({ id: r.id, tone: r.tone, text: r.text, remedy: r.remedy, ages: r.ages, combo: true,
+        why: [`${p} in ${SN[p]} (real sign)`, r.house ? `house ${r.house}` : "", r.cond ? describeCond(r.cond) : ""].filter(Boolean).join(" and ") })),
+    ...LK_GENDER_RULES.filter((r) => r.planet === p && r.gender === opts.gender && evalCond(r.when, H))
+      .map((r) => ({ id: r.id, tone: r.tone, text: r.text, remedy: r.remedy, ages: r.ages, combo: true,
+        why: `${r.gender === "female" ? "a woman's" : "a man's"} chart with ${describeCond(r.when)}` }))];
   const occ = Array.from({ length: 13 }, () => []);
   for (const p of PLANETS) occ[H[p]].push(p);
 
@@ -113,7 +127,7 @@ export function lalKitab(chart, birthUtc, whenUtc, opts = {}) {
     const lone = occ[h].length === 1 && !aspects.some((a) => a.to === p) ? (LONE_GOOD[p].includes(h) ? "helpful" : "challenging") : null;
     return { name: p, house: h, lk_sign: SIGNS[h - 1], house_lord: lord, pucca, exalted, debilitated, exalt_blocked, relation_to_lord: rel,
       state, strength, asleep, with: occ[h].filter((q) => q !== p), note, phal, lone, relatives: RELATIVES[p],
-      signs: strength === "weak" ? SYMBOLIC_SIGNS[p] : [], rules: combosFor(p, h, H) };
+      signs: strength === "weak" ? SYMBOLIC_SIGNS[p] : [], rules: [...combosFor(p, h, H), ...extraRules(p, h)] };
   });
   const P = Object.fromEntries(planets.map((x) => [x.name, x]));
 
@@ -217,8 +231,12 @@ export function lalKitab(chart, birthUtc, whenUtc, opts = {}) {
   const age = ageCycle(Math.max(1, completed + 1));
   const agePlanet = planets.find((p) => p.name === age.planet);
 
+  const gender_rules = opts.annual ? [] : LK_GENDER_RULES.filter((r) => !r.planet && r.gender === opts.gender && evalCond(r.when, H))
+    .map((r) => ({ id: r.id, tone: r.tone, text: r.text, remedy: r.remedy, why: describeCond(r.when) }));
+
   return {
     school: "Lal Kitab",
+    gender_rules,
     reliable: !!chart.lagna.reliable,
     planets, houses, aspects, pairs, special, religious, debts, influences, masnui, kayam, sacrificial, birth_planets, age_marks, remedies,
     age: { ...age, house: agePlanet.house, strength: agePlanet.strength },
@@ -238,5 +256,27 @@ export function lalKitab(chart, birthUtc, whenUtc, opts = {}) {
       longevity: "The book's chapter on lifespan is intentionally excluded. This app never estimates length of life.",
       age: "35-year cycle by running year of life: Saturn 1-6, Rahu 7-12, Ketu 13-15, Jupiter 16-21, Sun 22-23, Moon 24, Venus 25-27, Mars 28-33, Mercury 34-35.",
     },
+  };
+}
+
+// Annual chart (Varshphal) for a year of life. The birth chart's planets move house by the Varshphal table, and the
+// year is read with the same Lal Kitab rules plus the annual-only rules.
+export function lalKitabYear(chart, birthUtc, year, opts = {}) {
+  if (!Number.isInteger(year) || year < 1 || year > VARSH_MAX) throw new RangeError(`year must be 1-${VARSH_MAX}`);
+  const ann = annualChart(chart, year);
+  const b = new Date(birthUtc), start = Date.UTC(b.getUTCFullYear() + year - 1, b.getUTCMonth(), b.getUTCDate());
+  const end = Date.UTC(b.getUTCFullYear() + year, b.getUTCMonth(), b.getUTCDate());
+  const LKy = lalKitab(ann, birthUtc, start + 86400e3, { ...opts, annual: true });
+  const natalH = Object.fromEntries(chart.planets.map((p) => [p.name, p.house]));
+  const H = Object.fromEntries(ann.planets.map((p) => [p.name, p.house]));
+  const rules = LK_VARSH_RULES.filter((r) => evalCond(r.when, H) && (!r.natal || evalCond(r.natal, natalH)) && (!r.ages || r.ages.includes(year)))
+    .map((r) => ({ id: r.id, tone: r.tone, text: r.text, remedy: r.remedy,
+      why: [r.natal ? "at birth " + describeCond(r.natal) : "", "this year " + describeCond(r.when)].filter(Boolean).join(", ") }));
+  return {
+    year, max: VARSH_MAX, from: new Date(start).toISOString().slice(0, 10), to: new Date(end).toISOString().slice(0, 10),
+    age_from: year - 1, age_to: year,
+    moves: ann.planets.map((p) => ({ name: p.name, natal_house: p.natal_house, house: p.house })),
+    planets: LKy.planets, houses: LKy.houses, aspects: LKy.aspects, pairs: LKy.pairs, special: LKy.special, age: LKy.age,
+    rules, principles: VARSH_PRINCIPLES,
   };
 }

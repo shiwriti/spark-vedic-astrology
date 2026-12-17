@@ -1255,6 +1255,17 @@
       friendly: "in a friend's house", unfriendly: "in an unfriendly house", neutral: "in a neutral house" };
     const STR_CLS = { strong: "supportive", weak: "challenging", average: "" };
     const slot = h("div");
+    let view = localStorage.getItem("lkView") === "year" ? "year" : "birth", year = LK.varsh.current, Y = null;
+    const years = new Map();
+    const loadYear = async (y) => {
+      year = Math.min(LK.varsh.max, Math.max(1, y));
+      if (!years.has(year)) years.set(year, await api(`/api/profiles/${state.pid}/lalkitab?year=${year}`));
+      if (Y && Y.year !== year && view === "year") { Y = years.get(year); paint(); } else Y = years.get(year);
+    };
+    const viewSeg = () => h("div", { class: "seg", role: "group", "aria-label": "Lal Kitab view" },
+      [["birth", "Birth chart"], ["year", "Year by year"]].map(([v, t]) => h("button", { type: "button", class: ["seg-btn", view === v && "on"], "aria-pressed": String(view === v),
+        onclick: async () => { if (view === v) return; view = v; localStorage.setItem("lkView", v); if (v === "year" && !Y) await loadYear(year); paint(); } }, t)));
+    const fmtD = (iso) => new Date(iso + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     const paint = () => {
       const simple = simpleMode();
       const svg = window.Charts.render({
@@ -1269,13 +1280,13 @@
       const ruleEl = r => h("li", { class: "lk-rule" }, badge(TONE[r.tone], TONE_TXT[r.tone]), " ", r.text,
         simple ? "" : [r.why ? h("div", { class: "small muted" }, "When: " + r.why + ".") : "",
           r.ages ? h("div", { class: "small muted" }, "Ages the book points to: " + r.ages.join(", ") + ".") : ""]);
-      const planetEl = p => {
-        const given = LK.aspects.filter(a => a.from === p.name), got = LK.aspects.filter(a => a.to === p.name);
+      const planetEl = (p, D = LK) => {
+        const given = D.aspects.filter(a => a.from === p.name), got = D.aspects.filter(a => a.to === p.name);
         return h("details", { class: "lk-planet" },
           h("summary", null, h("strong", null, `${p.name} in house ${p.house}`), " ", badge(STR_CLS[p.strength], simple ? p.strength : STATE_TXT[p.state]),
             p.asleep && !simple ? [" ", badge("", "asleep")] : ""),
           h("div", { class: "lk-body" },
-            h("p", { class: "small muted" }, `House ${p.house} is about ${LK.houses[p.house - 1].area}.`),
+            h("p", { class: "small muted" }, `House ${p.house} is about ${D.houses[p.house - 1].area}.`),
             p.note ? [h("p", null, h("strong", null, "Tends to help: "), p.note.good), h("p", null, h("strong", null, "Worth watching: "), p.note.watch)] : "",
             simple ? "" : h("ul", { class: "small lk-why" },
               h("li", null, `Lal Kitab sign: ${p.lk_sign}. House owner: ${p.house_lord} (${p.relation_to_lord === "own" ? "itself" : p.relation_to_lord}).`),
@@ -1294,8 +1305,10 @@
             remList([...((p.note && p.note.remedies) || []), ...p.rules.filter(r => r.remedy).map(r => r.remedy)])));
       };
       const sleepy = LK.houses.filter(x => x.asleep);
+      const top = h("div", { class: "row lk-top" }, viewSeg(), readModeToggle(paint));
+      if (view === "year" && Y) { clear(slot).append(top, ...yearView(simple, planetEl, ruleEl, remList).filter(Boolean)); return; }
       clear(slot).append(
-        h("div", { class: "row" }, readModeToggle(paint)),
+        top,
         h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
           h("div", null,
             card(null, h("div", { class: "chart-box" }, svg), h("p", { class: "small muted" },
@@ -1324,7 +1337,11 @@
             card("Sleeping houses", sleepy.length ? [h("p", { class: "small" }, "A house with no planet and nobody looking at it is called asleep. Its area of life may need a nudge from you."),
                 h("ul", null, sleepy.map(x => h("li", null, `House ${x.house} (${x.area})`, simple ? "" : h("span", { class: "muted" }, `, woken by ${x.waker}`))))]
               : h("p", null, "Every house has a planet in it or one looking at it.")))),
-        card("Planets, the Lal Kitab way", h("div", { class: "lk-planets" }, LK.planets.map(planetEl))),
+        card("Planets, the Lal Kitab way", h("div", { class: "lk-planets" }, LK.planets.map(p => planetEl(p)))),
+        LK.gender_rules.length ? card(LK.gender === "female" ? "For a woman's chart" : "For a man's chart",
+          h("p", { class: "small muted" }, "Lal Kitab reads some placements differently for women and men."), h("ul", null, LK.gender_rules.map(ruleEl)),
+          remList(LK.gender_rules.filter(r => r.remedy).map(r => r.remedy))) : "",
+        LK.gender ? "" : h("p", { class: "small muted" }, "Add a gender to this profile to see the book's rules that differ for women and men."),
         card("Ages that matter", h("p", { class: "small" }, "Lal Kitab says each planet wakes up around a certain age, and some years carry extra luck."),
           h("ul", null, LK.age_marks.filter(m => simple ? m.planet : true).map(m => h("li", { class: typeof m.age === "number" && Math.abs(m.age - ag.running_year) <= 2 ? "lk-now" : "" },
             h("strong", null, `Age ${m.age}: `), m.plain)))),
@@ -1341,6 +1358,51 @@
             : h("p", null, "No colliding or supporting pairs."),
           h("details", { class: "small" }, h("summary", null, "Conventions used"), kv(Object.entries(LK.conventions)))));
     };
+    const yearView = (simple, planetEl, ruleEl, remList) => {
+      const max = LK.varsh.max, cur = LK.varsh.current;
+      const label = h("div", { class: "lk-year-label", "aria-live": "polite" });
+      const setLabel = (y, d) => { clear(label).append(h("strong", null, `Year ${y} of life`), d ? ` · age ${d.age_from} to ${d.age_to} · ${fmtD(d.from)} to ${fmtD(d.to)}` : ` · age ${y - 1} to ${y}`,
+        ...(y === cur ? [" ", badge("supportive", "this year")] : [])); };
+      setLabel(year, Y);
+      const go = (y) => loadYear(y).then(() => { if (Y.year === y) paint(); });
+      const slider = h("input", { type: "range", min: 1, max, step: 1, value: year, class: "lk-slider", "aria-label": "Year of life",
+        oninput: e => setLabel(+e.target.value, years.get(+e.target.value)), onchange: e => go(+e.target.value) });
+      const svg = window.Charts.render({
+        style: state.style, lagnaSign: 0, bodies: Object.fromEntries(Y.moves.map(m => [m.name, m.house - 1])), meta: {},
+        centerTitle: `Year ${Y.year}`, ariaLabel: `Lal Kitab annual chart for year ${Y.year}`, onPlanet: n => explain("planet", n), onHouse: () => {},
+      });
+      const moved = Y.moves.filter(m => m.house !== m.natal_house), YP = Object.fromEntries(Y.planets.map(p => [p.name, p]));
+      const good = Y.rules.filter(r => r.tone === "good"), watch = Y.rules.filter(r => r.tone === "watch"), other = Y.rules.filter(r => r.tone === "neutral");
+      const AP = YP[Y.age.planet];
+      return [
+        card(null, h("div", { class: "lk-year-bar" },
+          h("button", { type: "button", class: "lk-step prev", disabled: year <= 1, onclick: () => go(year - 1) }, h("span", { class: "ts-step-l" }, "Previous year"), year > 1 ? `Year ${year - 1}` : "Start"),
+          h("div", { class: "lk-year-mid" }, label, slider,
+            h("div", { class: "lk-year-ends small muted" }, h("span", null, "1"), year !== cur ? h("button", { type: "button", class: "linklike", onclick: () => go(cur) }, "Back to this year") : "", h("span", null, String(max)))),
+          h("button", { type: "button", class: "lk-step next", disabled: year >= max, onclick: () => go(year + 1) }, h("span", { class: "ts-step-l" }, "Next year"), year < max ? `Year ${year + 1}` : "End")),
+          h("p", { class: "small muted" }, "Lal Kitab moves every planet to a new house each year by a fixed table (the Varshphal). Read the year on top of your birth chart, not instead of it.")),
+        h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
+          card(null, h("div", { class: "chart-box" }, svg), h("p", { class: "small muted" }, `Your planets as they sit in year ${Y.year}. Houses keep their fixed signs, house 1 is Aries.`)),
+          h("div", null,
+            card("The year's ruling planet", h("p", null, `${Y.age.planet} leads ages ${Y.age.from_age} to ${Y.age.to_age} in Lal Kitab's 35-year cycle. This year it sits in house ${AP.house} and looks `,
+              badge(STR_CLS[AP.strength], AP.strength), ".")),
+            card("Where your planets go this year", h("ul", null, Y.moves.map(m => h("li", null, h("strong", null, m.name), m.house === m.natal_house ? ` stays in house ${m.house}` : ` moves from house ${m.natal_house} to house ${m.house}`,
+              simple ? ` (${Y.houses[m.house - 1].area})` : "", " ", badge(STR_CLS[YP[m.name].strength], YP[m.name].strength)))),
+              moved.length === 9 ? "" : h("p", { class: "small muted" }, "Planets that stay put this year keep their birth-chart results.")))),
+        card("What the book says about this year", Y.rules.length ? [
+            good.length ? [h("h3", null, "Helping you"), h("ul", null, good.map(ruleEl))] : "",
+            watch.length ? [h("h3", null, "Worth watching"), h("ul", null, watch.map(ruleEl))] : "",
+            other.length && !simple ? [h("h3", null, "Notes"), h("ul", null, other.map(ruleEl))] : "",
+            remList(Y.rules.filter(r => r.remedy).map(r => r.remedy))]
+          : h("p", null, "None of the book's annual-chart rules are triggered this year. The planet notes below still apply.")),
+        card("Planets this year", h("p", { class: "small muted" }, "The same Lal Kitab rules, read on this year's positions."),
+          h("div", { class: "lk-planets" }, Y.planets.map(p => planetEl(p, Y)))),
+        simple ? "" : card("How to read a year", h("ol", { class: "small" }, Y.principles.map(x => h("li", null, x))),
+          h("details", { class: "small" }, h("summary", null, "About the table"), h("p", null,
+            "Years 1 to 100 as printed in the original Lal Kitab. Checked against two separate transcriptions from different editions. They agree on all but 4 cells, and the table's own 12-year pattern settles those. Year 1 runs from birth to the first birthday."))),
+      ];
+    };
+    if (view === "year") await loadYear(year);
     paint();
     return [
       h("h1", null, "Lal Kitab"),
