@@ -62,9 +62,9 @@ If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushi
   warnings and a manual-offset override; birth time marked exact / approximate (± window) / unknown.
   Unknown times are never invented — the ascendant, houses and lordships are marked unreliable and readings use the Moon chart.
 - **Charts** — D1, D9, Moon chart, Sun chart, Bhava Chalit; North and South Indian layouts; transit overlay for any date.
-- **Simple / Detailed readings**: the Charts reading and River of Life default to everyday language. Detailed shows the houses, lords, bindus and weights behind each line. The choice is remembered.
   Planet degrees, signs, houses, nakshatra/pada, retrograde, combustion, dignity, aspects, lordships, vargottama; yogas
   (present and checked-absent); birth panchanga; Vimshottari MD/AD/PD; birth-time sensitivity scan. Tap anything to learn about it.
+- **Simple / Detailed readings**: the Charts reading and River of Life default to everyday language. Detailed shows the houses, lords, bindus and weights behind each line. The choice is remembered.
 - **Panchang** — daily almanac for any place and date: tithi, nakshatra, yoga, karana and Moon sign with end times,
   sunrise/sunset/moonrise, Rahu Kaal, Yamaganda, Gulika, Abhijit and Brahma muhurta, day/night Choghadiya and Hora,
   with the current period highlighted. A summary card sits on the Dashboard. Spot-checked against DrikPanchang.
