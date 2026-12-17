@@ -1262,9 +1262,13 @@
         centerTitle: "Lal Kitab", ariaLabel: "Lal Kitab chart", onPlanet: n => explain("planet", n), onHouse: () => {},
       });
       const ag = LK.age, agP = P[ag.planet];
-      const remedies = n => n && n.remedies && n.remedies.length ? h("div", { class: "lk-rem" },
+      const remList = (items) => items.length ? h("div", { class: "lk-rem" },
         h("div", { class: "small muted" }, "Optional traditional remedies. Pick one, if you like, and keep it up for 40 to 43 days."),
-        h("ul", null, n.remedies.map(r => h("li", null, r)))) : "";
+        h("ul", null, items.map(r => h("li", null, r)))) : "";
+      const TONE = { good: "supportive", watch: "challenging", neutral: "" }, TONE_TXT = { good: "helps", watch: "watch", neutral: "note" };
+      const ruleEl = r => h("li", { class: "lk-rule" }, badge(TONE[r.tone], TONE_TXT[r.tone]), " ", r.text,
+        simple ? "" : [r.why ? h("div", { class: "small muted" }, "When: " + r.why + ".") : "",
+          r.ages ? h("div", { class: "small muted" }, "Ages the book points to: " + r.ages.join(", ") + ".") : ""]);
       const planetEl = p => {
         const given = LK.aspects.filter(a => a.from === p.name), got = LK.aspects.filter(a => a.to === p.name);
         return h("details", { class: "lk-planet" },
@@ -1279,10 +1283,19 @@
               p.with.length ? h("li", null, `Shares the house with ${p.with.join(", ")}.`) : "",
               h("li", null, given.length ? `Looks at ${given.map(a => `${a.to} (house ${a.to_house}, ${a.pct}%)`).join(", ")}.` : "Looks at no other planet, so Lal Kitab calls it asleep unless it sits in a permanent house."),
               got.length ? h("li", null, `Looked at by ${got.map(a => `${a.from} (${a.pct}%)`).join(", ")}.`) : ""),
-            remedies(p.note)));
+            p.rules.length ? h("div", { class: "lk-rules" }, h("strong", null, simple ? "More from the book" : `Book rules that apply (${p.rules.length})`),
+              h("ul", null, (simple ? p.rules.filter(r => r.tone !== "neutral" || r.combo) : p.rules).map(ruleEl))) : "",
+            p.signs && p.signs.length ? h("div", { class: "lk-signs" }, h("strong", null, "Early signs it may need care: "), p.signs.join(", ") + ".") : "",
+            simple ? "" : h("ul", { class: "small lk-why" },
+              h("li", null, `Stands for: ${p.relatives.join(", ")}.`),
+              h("li", null, `Gives ${p.phal === "grahphal" ? "fixed results (grahphal) that are hard to change" : "changeable results (rashiphal) that respond to effort and remedies"}.`),
+              p.exalt_blocked ? h("li", null, "Exalted, but an enemy sits opposite, so the book says the boost is held back.") : "",
+              p.lone ? h("li", null, `Sits alone with nobody looking at it, which the book reads as ${p.lone}.`) : ""),
+            remList([...((p.note && p.note.remedies) || []), ...p.rules.filter(r => r.remedy).map(r => r.remedy)])));
       };
       const sleepy = LK.houses.filter(x => x.asleep);
       clear(slot).append(
+        h("div", { class: "row" }, readModeToggle(paint)),
         h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
           h("div", null,
             card(null, h("div", { class: "chart-box" }, svg), h("p", { class: "small muted" },
@@ -1298,12 +1311,32 @@
             card(`Karmic debts (${LK.debts.length})`, LK.debts.length ? LK.debts.map(d => h("div", { class: "lk-item" }, h("strong", null, d.name), h("p", null, d.plain),
                 simple ? "" : h("p", { class: "small muted" }, "Why: " + d.why.join(", ") + "."), h("p", { class: "small" }, "Optional remedy: " + d.remedy)))
               : h("p", null, "None of the usual debt (rin) patterns show up.")),
+            LK.birth_planets && LK.birth_planets.day ? card("Your birth planets", h("p", null, LK.birth_planets.plain)) : "",
+            LK.masnui.length ? card("Planets acting together", h("p", { class: "small" }, "When certain planets share a house, Lal Kitab says they behave like a third planet."),
+              LK.masnui.map(m => h("div", { class: "lk-item" }, h("strong", null, `${m.by.join(" + ")} in house ${m.house} act like ${m.forms}`), h("p", null, m.plain)))) : "",
+            LK.kayam.length ? card("Settled planets", LK.kayam.map(k => h("div", { class: "lk-item" }, h("strong", null, k.planet), h("p", null, k.plain),
+              simple ? "" : h("p", { class: "small muted" }, "Why: " + k.why + ".")))) : "",
+            LK.influences.length ? card("Planets lifting or pressing others", h("ul", null, LK.influences.map(x => h("li", null, badge(x.good ? "supportive" : "challenging", x.good ? "lifts" : "presses"), " ", x.plain)))) : "",
+            LK.sacrificial.length ? card("Who carries the strain", h("p", { class: "small" }, "In Lal Kitab a planet under pressure can pass its trouble to another planet, so that planet's people and areas may need care."),
+              h("ul", null, LK.sacrificial.map(x => h("li", null, x.plain, simple ? "" : h("span", { class: "muted small" }, ` (${x.why})`))))) : "",
+            LK.religious.length ? card("Gentle planets", LK.religious.map(x => h("div", { class: "lk-item" }, h("strong", null, x.planet), h("p", null, x.plain),
+              simple ? "" : h("p", { class: "small muted" }, "Why: " + x.why.join(", ") + ".")))) : "",
             card("Sleeping houses", sleepy.length ? [h("p", { class: "small" }, "A house with no planet and nobody looking at it is called asleep. Its area of life may need a nudge from you."),
                 h("ul", null, sleepy.map(x => h("li", null, `House ${x.house} (${x.area})`, simple ? "" : h("span", { class: "muted" }, `, woken by ${x.waker}`))))]
               : h("p", null, "Every house has a planet in it or one looking at it.")))),
         card("Planets, the Lal Kitab way", h("div", { class: "lk-planets" }, LK.planets.map(planetEl))),
+        card("Ages that matter", h("p", { class: "small" }, "Lal Kitab says each planet wakes up around a certain age, and some years carry extra luck."),
+          h("ul", null, LK.age_marks.filter(m => simple ? m.planet : true).map(m => h("li", { class: typeof m.age === "number" && Math.abs(m.age - ag.running_year) <= 2 ? "lk-now" : "" },
+            h("strong", null, `Age ${m.age}: `), m.plain)))),
+        card("Remedies for your chart", h("p", { class: "small" }, "All optional. Pick one or two that feel right, not all of them."),
+          LK.remedies.weak.length ? [h("h3", null, "For planets under strain"), LK.remedies.weak.map(w => h("details", { class: "lk-planet" }, h("summary", null, w.planet), h("ul", null, w.items.map(i => h("li", null, i)))))] : "",
+          simple ? "" : LK.remedies.houses.length ? [h("h3", null, "For the houses those planets sit in"), LK.remedies.houses.map(x => h("details", { class: "lk-planet" }, h("summary", null, `House ${x.house}`), h("ul", null, x.items.map(i => h("li", null, i)))))] : "",
+          h("details", { class: "small" }, h("summary", null, "How to do remedies"), h("ul", null, LK.remedies.precautions.map(i => h("li", null, i))),
+            simple || !LK.remedies.displacement ? "" : h("p", null, typeof LK.remedies.displacement === "string" ? LK.remedies.displacement : LK.remedies.displacement.summary || ""))),
+        simple ? "" : card("Lal Kitab principles", h("ol", { class: "small" }, LK.principles.map(x => h("li", null, x)))),
         simple ? "" : card("Planet pairs", LK.pairs.length ? h("ul", null, LK.pairs.map(x => h("li", null,
-            x.kind === "colliding" ? `${x.from} (house ${x.houses[0]}) and ${x.to} (house ${x.houses[1]}) collide. The earlier one can make things harder for the later one.`
+            x.kind === "colliding" ? `${x.from} (house ${x.houses[0]}) and ${x.to} (house ${x.houses[1]}) collide. ${x.from} can make things harder for ${x.to}.`
+              : x.kind === "exchange" ? `${x.from} (house ${x.houses[0]}) and ${x.to} (house ${x.houses[1]}) sit in each other's houses, so they act as friends.`
               : `${x.from} (house ${x.houses[0]}) and ${x.to} (house ${x.houses[1]}) support each other.`)))
             : h("p", null, "No colliding or supporting pairs."),
           h("details", { class: "small" }, h("summary", null, "Conventions used"), kv(Object.entries(LK.conventions)))));
@@ -1314,7 +1347,6 @@
       notice("info", h("strong", null, "A different school. "), "Lal Kitab has its own rules, so its reading can differ from the Parashari readings in Charts and River of Life. ",
         "Astrology is not proven science. Remedies are traditional, optional and low cost, and nothing here is a guarantee."),
       LK.reliable ? "" : notice("warn", "Lal Kitab depends on houses, so it needs a reliable birth time. Treat this page as a rough sketch."),
-      h("div", { class: "row" }, readModeToggle(paint)),
       slot,
     ];
   }

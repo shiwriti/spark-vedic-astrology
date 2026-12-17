@@ -8,7 +8,7 @@ import { analyse } from "./engine/sensitivity.js";
 import { loadTz, utc_to_wall, valid_tz } from "./engine/timeutil.js";
 import * as T from "./engine/transits.js";
 import * as AV from "./engine/ashtakavarga.js";
-import { lalKitab } from "./engine/lal_kitab.js";
+import { lalKitab, PRINCIPLES } from "./engine/lal_kitab.js";
 import { AREAS, life_river } from "./engine/life.js";
 import * as CS from "./engine/chart_state.js";
 import { matchCharts } from "./engine/matching.js";
@@ -248,7 +248,8 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
   if (sub === "lalkitab") {
     const when = _when(args);
     const c = chart_for(await profile_or_404(ctx, pid), when);
-    return lalKitab(c, Date.parse(c.time.utc.replace(" UTC", "Z").replace(" ", "T")), when);
+    const bu = Date.parse(c.time.utc.replace(" UTC", "Z").replace(" ", "T")), loc = new Date(bu + c.time.offset_hours * 3600e3);
+    return { ...lalKitab(c, bu, when, { weekday: loc.getUTCDay(), localHour: c.lagna.reliable ? loc.getUTCHours() + loc.getUTCMinutes() / 60 : undefined }), principles: PRINCIPLES };
   }
   if (sub === "life") {
     const p = await profile_or_404(ctx, pid);

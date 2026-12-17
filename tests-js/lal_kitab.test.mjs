@@ -24,7 +24,9 @@ test("lal kitab: houses, aspects, sleep and pairs", () => {
   const asleep = L.houses.filter((x) => x.asleep).map((x) => x.house);
   assert.deepEqual(asleep, [5, 8]);
   assert.equal(L.houses[4].waker, "Sun");
-  assert.ok(L.pairs.some((x) => x.kind === "colliding" && x.from === "Sun" && x.to === "Saturn"));
+  assert.ok(L.pairs.some((x) => x.kind === "colliding" && x.from === "Saturn" && x.to === "Sun"), "Saturn has the Sun in its 8th");
+  assert.deepEqual(L.kayam.map((k) => k.planet), ["Sun", "Moon", "Jupiter"]);
+  assert.deepEqual(L.birth_planets, { day: null, time: null, same: false, plain: null });
   assert.ok(L.pairs.some((x) => x.kind === "foundational" && x.from === "Sun" && x.to === "Jupiter"));
   assert.ok(L.special.some((s) => s.id === "blind") === false);
 });
@@ -32,10 +34,25 @@ test("lal kitab: houses, aspects, sleep and pairs", () => {
 test("lal kitab: special charts and debts", () => {
   const L = lalKitab(mk({ Sun: 4, Moon: 6, Mars: 6, Mercury: 1, Jupiter: 10, Venus: 10, Saturn: 7, Rahu: 2, Ketu: 4 }), birth, at(2026, 1, 1));
   const ids = (xs) => xs.map((x) => x.id).sort();
-  assert.deepEqual(ids(L.special), ["blind", "dharmi", "night_blind"]);
-  assert.deepEqual(ids(L.debts), ["divine", "mother", "sister", "wife"]);
+  assert.deepEqual(ids(L.special), ["blind", "night_blind"], "dharmi needs Jupiter with Saturn");
+  assert.ok(L.religious.some((r) => r.planet === "Ketu"));
+  assert.deepEqual(ids(L.debts), ["divine", "father", "mother", "sister", "wife"]);
+  const F = L.debts.find((d) => d.id === "father");
+  assert.ok(F.why.includes("Rahu in house 2") && F.complete);
+  assert.deepEqual(L.masnui.map((m) => [m.by, m.house]), [[["Venus", "Jupiter"], 10]]);
+  assert.deepEqual(L.remedies.weak.map((w) => w.planet), ["Mars", "Jupiter", "Rahu", "Ketu"]);
+  assert.deepEqual(L.remedies.houses.map((h) => h.house), [2, 4, 6, 10]);
+  assert.ok(L.remedies.weak.every((w) => w.items.length) && L.planets.find((p) => p.name === "Mars").signs.length);
   const T = lalKitab(mk({ Sun: 2, Moon: 3, Mars: 5, Mercury: 6, Jupiter: 9, Venus: 11, Saturn: 1, Rahu: 4, Ketu: 10 }), birth, at(2026, 1, 1));
   assert.ok(T.special.some((s) => s.id === "tender"));
+});
+
+test("lal kitab: self debt and birth planets", () => {
+  const L = lalKitab(mk({ Sun: 1, Moon: 4, Mars: 3, Mercury: 2, Jupiter: 2, Venus: 11, Saturn: 5, Rahu: 6, Ketu: 12 }), birth, at(2026, 1, 1), { weekday: 4, localHour: 20 });
+  assert.ok(L.debts.some((d) => d.id === "self"));
+  assert.deepEqual([L.birth_planets.day, L.birth_planets.time, L.birth_planets.same], ["Rahu", "Rahu", true]);
+  const M = lalKitab(mk({ Sun: 1, Moon: 4, Mars: 3, Mercury: 2, Jupiter: 2, Venus: 11, Saturn: 5, Rahu: 6, Ketu: 12 }), birth, at(2026, 1, 1), { weekday: 1, localHour: 9 });
+  assert.deepEqual([M.birth_planets.day, M.birth_planets.time, M.birth_planets.same], ["Moon", "Sun", false]);
 });
 
 test("lal kitab: 35-year cycle", () => {

@@ -4,15 +4,23 @@
 // Rules are the standard ones of the system, written in our own words. No book text is reproduced.
 import { PLANETS, SIGNS } from "./constants.js";
 import { LK_NOTES } from "./lal_kitab_notes.js";
+import { evalCond } from "./lal_kitab_cond.js";
+import { combosFor } from "./lal_kitab_combos.js";
+import { RELATIVES, SYMBOLIC_SIGNS, MASNUI, SACRIFICE, BIRTH_DAY, BIRTH_TIME, PHAL_HOUSE, ALL_GRAHPHAL, AGE_MARKS, HOUSE_STAGES,
+  TENDER_YEARS, RELIGIOUS, INFLUENCES, LONE_GOOD, PITRU_RULES, PRINCIPLES } from "./lal_kitab_rules.js";
+import { HOUSE_REMEDIES, WEAK_PLANET_REMEDIES, GENERAL_PRECAUTIONS, DISPLACEMENT } from "./lal_kitab_remedies.js";
+export { RELATIVES, SYMBOLIC_SIGNS, PRINCIPLES, HOUSE_REMEDIES, WEAK_PLANET_REMEDIES, GENERAL_PRECAUTIONS, DISPLACEMENT };
 
 // Permanent (pucca) houses: where each planet is considered at home in Lal Kitab.
 export const PUCCA = { Sun: [1], Moon: [4], Mars: [3, 8], Mercury: [6, 7], Jupiter: [2, 5, 9, 11, 12],
   Venus: [7], Saturn: [8, 10], Rahu: [12], Ketu: [6] };
-// Exaltation / debilitation by house (= fixed sign). Convention: Rahu exalted in 3 (Gemini), Ketu in 9 (Sagittarius).
+// Exaltation / debilitation by house (= fixed sign). Rahu exalted in 3 (Gemini), Ketu in 9 (Sagittarius): the book gives both this and Taurus/Scorpio.
 export const EXALT = { Sun: 1, Moon: 2, Mars: 10, Mercury: 6, Jupiter: 4, Venus: 12, Saturn: 7, Rahu: 3, Ketu: 9 };
 export const DEBIL = Object.fromEntries(Object.entries(EXALT).map(([p, h]) => [p, ((h + 5) % 12) + 1]));
 // Lord of each fixed house (lord of its fixed sign).
 const HOUSE_LORD = ["Mars", "Venus", "Mercury", "Moon", "Sun", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Saturn", "Jupiter"];
+// Houses a planet counts as its own for exchanges: fixed-sign lordship, exaltation and pucca houses.
+const homes = (p) => new Set([...HOUSE_LORD.flatMap((l, i) => l === p ? [i + 1] : []), EXALT[p], ...PUCCA[p]]);
 
 // Lal Kitab friendships (differ from Parashari natural friendships).
 export const REL = {
@@ -59,8 +67,8 @@ function aspectsFrom(planet, house) {
   return out;
 }
 
-// chart: the app's D1 chart object. birthUtc / whenUtc: epoch ms.
-export function lalKitab(chart, birthUtc, whenUtc) {
+// chart: the app's D1 chart object. birthUtc / whenUtc: epoch ms. opts: { weekday 0=Sun..6, localHour 0-23.99 } for birth planets.
+export function lalKitab(chart, birthUtc, whenUtc, opts = {}) {
   const H = Object.fromEntries(chart.planets.map((p) => [p.name, p.house]));
   const occ = Array.from({ length: 13 }, () => []);
   for (const p of PLANETS) occ[H[p]].push(p);
@@ -70,72 +78,138 @@ export function lalKitab(chart, birthUtc, whenUtc) {
     for (const q of occ[a.to]) if (q !== p) aspects.push({ from: p, to: q, from_house: H[p], to_house: a.to, pct: a.pct, special: !!a.special });
   }
   const aspectedHouses = new Set(PLANETS.flatMap((p) => aspectsFrom(p, H[p]).map((a) => a.to)));
+  const together = (a, b) => H[a] === H[b];
+  const enemyWith = (p) => occ[H[p]].filter((q) => q !== p && hostile(p, q));
+  const enemyLooks = (p) => aspects.filter((a) => a.to === p && hostile(a.from, p)).map((a) => a.from);
+  // With no planet in houses 1-6, planets in 7-12 lie dormant, and the other way round.
+  const former = [1, 2, 3, 4, 5, 6].some((n) => occ[n].length), latter = [7, 8, 9, 10, 11, 12].some((n) => occ[n].length);
+  const dormant = (h) => (h > 6 && !former) || (h <= 6 && !latter);
+
+  // Pairs by house distance. A planet harms the one in the 8th house from it (6/8 collision). 5/9 apart support each other.
+  const pairs = [];
+  for (let i = 0; i < PLANETS.length; i++) for (let j = i + 1; j < PLANETS.length; j++) {
+    let [a, b] = [PLANETS[i], PLANETS[j]];
+    if (H[a] > H[b]) [a, b] = [b, a];
+    const d = H[b] - H[a];
+    if (d === 7) pairs.push({ kind: "colliding", from: a, to: b, houses: [H[a], H[b]] });
+    else if (d === 5) pairs.push({ kind: "colliding", from: b, to: a, houses: [H[b], H[a]] });
+    else if (d === 4 || d === 8) pairs.push({ kind: "foundational", from: a, to: b, houses: [H[a], H[b]] });
+    if (d && homes(b).has(H[a]) && homes(a).has(H[b])) pairs.push({ kind: "exchange", from: a, to: b, houses: [H[a], H[b]] });
+  }
+  const exchanged = (p) => pairs.some((x) => x.kind === "exchange" && (x.from === p || x.to === p));
 
   const planets = PLANETS.map((p) => {
     const h = H[p], lord = HOUSE_LORD[h - 1];
     const pucca = PUCCA[p].includes(h), exalted = EXALT[p] === h, debilitated = DEBIL[p] === h;
     const rel = lord === p ? "own" : relation(p, lord);
-    const asleep = !pucca && !aspects.some((a) => a.from === p);
+    const asleep = dormant(h) || (!pucca && !aspects.some((a) => a.from === p));
+    const exalt_blocked = exalted && occ[(h + 5) % 12 + 1].some((q) => hostile(p, q));
     let state = exalted ? "exalted" : debilitated ? "debilitated" : pucca ? "pucca" : rel === "own" ? "own" : rel === "friend" ? "friendly" : rel === "enemy" ? "unfriendly" : "neutral";
-    const strength = ["exalted", "pucca", "own", "friendly"].includes(state) ? "strong" : state === "debilitated" || state === "unfriendly" ? "weak" : "average";
+    const strength = exalt_blocked ? "average" : ["exalted", "pucca", "own", "friendly"].includes(state) ? "strong" : state === "debilitated" || state === "unfriendly" ? "weak" : "average";
     const note = (LK_NOTES[p] || {})[h] || null;
-    return { name: p, house: h, lk_sign: SIGNS[h - 1], house_lord: lord, pucca, exalted, debilitated, relation_to_lord: rel,
-      state, strength, asleep, with: occ[h].filter((q) => q !== p), note };
+    const ph = PHAL_HOUSE[h] || {};
+    const phal = ALL_GRAHPHAL.includes(h) || (ph.g || []).includes(p) ? "grahphal" : (ph.r || []).includes(p) ? "rashiphal"
+      : exalted || debilitated || exchanged(p) || !pucca ? "rashiphal" : "grahphal";
+    const lone = occ[h].length === 1 && !aspects.some((a) => a.to === p) ? (LONE_GOOD[p].includes(h) ? "helpful" : "challenging") : null;
+    return { name: p, house: h, lk_sign: SIGNS[h - 1], house_lord: lord, pucca, exalted, debilitated, exalt_blocked, relation_to_lord: rel,
+      state, strength, asleep, with: occ[h].filter((q) => q !== p), note, phal, lone, relatives: RELATIVES[p],
+      signs: strength === "weak" ? SYMBOLIC_SIGNS[p] : [], rules: combosFor(p, h, H) };
   });
+  const P = Object.fromEntries(planets.map((x) => [x.name, x]));
 
   const houses = Array.from({ length: 12 }, (_, i) => {
     const n = i + 1, asleep = !occ[n].length && !aspectedHouses.has(n);
     return { house: n, sign: SIGNS[i], lord: HOUSE_LORD[i], occupants: occ[n], asleep, waker: asleep ? WAKER[n] : null, area: HOUSE_AREA[n] };
   });
 
-  // Pairs by house distance: 6/8 apart collide (earlier house harms later), 5/9 apart support each other.
-  const pairs = [];
-  for (let i = 0; i < PLANETS.length; i++) for (let j = i + 1; j < PLANETS.length; j++) {
-    let [a, b] = [PLANETS[i], PLANETS[j]];
-    if (H[a] > H[b]) [a, b] = [b, a];
-    const d = H[b] - H[a];
-    if (d === 5 || d === 7) pairs.push({ kind: "colliding", from: a, to: b, houses: [H[a], H[b]] });
-    else if (d === 4 || d === 8) pairs.push({ kind: "foundational", from: a, to: b, houses: [H[a], H[b]] });
-  }
-
-  const together = (a, b) => H[a] === H[b];
-  const nodes = ["Rahu", "Ketu"];
   const special = [];
-  const dharmiWhy = [];
-  if (together("Jupiter", "Saturn")) dharmiWhy.push("Jupiter and Saturn sit together");
-  if (nodes.some((n) => H[n] === 4)) dharmiWhy.push(`${nodes.find((n) => H[n] === 4)} is in house 4`);
-  if (nodes.some((n) => together(n, "Moon"))) dharmiWhy.push(`${nodes.find((n) => together(n, "Moon"))} sits with the Moon`);
-  if (H.Saturn === 11) dharmiWhy.push("Saturn is in house 11");
-  if (dharmiWhy.length) special.push({ id: "dharmi", name: "Dharmi teva (religious chart)", why: dharmiWhy,
-    plain: "Lal Kitab treats this as a protective chart. Harsh planets are said to soften their results, especially when you keep a decent, honest routine." });
+  if (together("Jupiter", "Saturn")) special.push({ id: "dharmi", name: "Dharmi teva (religious chart)", why: [`Jupiter and Saturn sit together in house ${H.Jupiter}`],
+    plain: "Lal Kitab treats this as a protective chart. Help tends to arrive when things look stuck, especially when you keep a decent, honest routine." });
+  const religious = [];
+  for (const r of RELIGIOUS) if (evalCond(r.cond, H)) {
+    const hit = religious.find((x) => x.planet === r.planet);
+    if (hit) hit.why.push(r.why); else religious.push({ planet: r.planet, why: [r.why], plain: `${r.planet} turns mild here and is said to hold back its harsh side.` });
+  }
   const t10 = occ[10];
   if (t10.length >= 2 && t10.some((a, i) => t10.slice(i + 1).some((b) => hostile(a, b))))
     special.push({ id: "blind", name: "Blind chart", why: [`${t10.join(", ")} share house 10 and some of them are hostile to each other`],
       plain: "Career choices can feel like walking without a torch. Slow down on big work decisions and take advice from people you trust." });
-  if (H.Sun === 4 && H.Saturn === 7) special.push({ id: "night_blind", name: "Half-blind chart", why: ["Sun in house 4 and Saturn in house 7"],
+  if (H.Sun === 4 && H.Saturn === 7) special.push({ id: "night_blind", name: "Half-blind chart (ratandh)", why: ["Sun in house 4 and Saturn in house 7"], planets: ["Sun", "Saturn"],
     plain: "Some things are seen clearly and others are missed. Double-check agreements and partnerships." });
   const kendraOcc = [1, 4, 7, 10].flatMap((n) => occ[n]);
   if (!kendraOcc.length || kendraOcc.every((p) => ["Saturn", "Rahu", "Ketu"].includes(p)) || kendraOcc.every((p) => p === "Mercury"))
     special.push({ id: "tender", name: "Tender chart (nabalig teva)", why: [kendraOcc.length ? `houses 1, 4, 7 and 10 hold only ${kendraOcc.join(", ")}` : "houses 1, 4, 7 and 10 are empty"],
-      plain: "Lal Kitab says results in early life depend a lot on family and surroundings. Steady effort tends to matter more than luck." });
+      plain: "Lal Kitab says results in early life depend a lot on family and surroundings. Steady effort tends to matter more than luck.",
+      years: TENDER_YEARS.map((h, i) => ({ age: i + 1, house: h, planets: occ[h] })) });
 
   const debts = [];
   const any = (ps, hs) => ps.filter((p) => hs.includes(H[p]));
   const addDebt = (id, name, hits, plain, remedy) => { if (hits.length) debts.push({ id, name, why: hits, plain, remedy }); };
-  addDebt("mother", "Mother's debt (matri rin)", H.Ketu === 4 ? ["Ketu in house 4"] : [],
-    "A reminder to stay close to your mother or mother figures and look after the home.", "Spend time with your mother or an elder woman, and serve her in small ways.");
-  addDebt("wife", "Partner's debt (stri rin)", any(["Sun", "Moon", "Rahu"], [2, 7]).map((p) => `${p} in house ${H[p]}`),
-    "Partnerships ask for respect and fairness from your side.", "Feed a few cows or animals together with family members on one day.");
-  addDebt("sister", "Sister or daughter debt (bhagini rin)", H.Moon === 3 || H.Moon === 6 ? [`Moon in house ${H.Moon}`] : [],
-    "Be generous and kind with sisters, daughters and young girls around you.", "Give small sweets or gifts to young girls on a festive day.");
-  addDebt("cruelty", "Debt of harshness (nirdayi rin)", any(["Sun", "Moon", "Mars"], [10, 11]).map((p) => `${p} in house ${H[p]}`),
-    "A nudge to stay gentle with people and animals, especially those who depend on you.", "Feed labourers or people in need on any one day.");
-  addDebt("unknown", "Hidden debt (ajanma rin)", any(["Sun", "Moon", "Mars"], [12]).map((p) => `${p} in house 12`),
-    "Look after old family ties and help distant relatives when you can.", "Contribute a small amount with family members towards a shared good cause.");
-  addDebt("divine", "Divine debt (daivik rin)", H.Moon === 6 && H.Mars === 6 ? ["Moon and Mars together in house 6"] : [],
-    "Keep a simple spiritual habit and show kindness to animals.", "Feed dogs or other animals on one day each week.");
-  addDebt("relatives", "Relatives' debt", any(["Mercury", "Ketu"], [1, 7]).length === 2 && together("Mercury", "Ketu") ? [`Mercury and Ketu together in house ${H.Mercury}`] : [],
-    "Stay on good terms with relatives and help them when you reasonably can.", "Join relatives in a small shared act of charity.");
+  const pitru = [];
+  for (const r of PITRU_RULES) for (const q of r.p) {
+    if (!r.h.includes(H[q]) || !(r.with || []).every(([w, hs]) => hs.includes(H[w])) || (r.unless && r.unless[1].includes(H[r.unless[0]]))) continue;
+    const txt = [`${q} in house ${H[q]}`, ...(r.with || []).map(([w]) => `${w} in house ${H[w]}`)].join(" and ")
+      + (r.unless ? ` while ${r.unless[0]} is not in house ${r.unless[1].join(" or ")}` : "");
+    if (!pitru.includes(txt)) pitru.push(txt);
+  }
+  const pitruFull = pitru.length > 0 && [2, 5, 7, 12].some((n) => occ[n].some((q) => P[q].strength === "weak"));
+  addDebt("father", "Father's debt (pitru rin)", pitru,
+    "Old family patterns may weigh on luck, studies or savings, and the same strain can show up across relatives. Lal Kitab ties this to Jupiter and to honouring elders and ancestors."
+      + (pitruFull ? " Houses 2, 5, 7 or 12 also hold a strained planet, so the book counts it as a full debt." : ""),
+    "Collect a small equal sum from each family member and give it at a nearby temple, or serve there. Care for a peepal tree and keep a turmeric or saffron mark on the forehead.");
+  if (pitru.length) debts[debts.length - 1].complete = pitruFull;
+  addDebt("self", "Self debt (sva rin)", any(["Venus", "Saturn", "Rahu", "Ketu"], [5]).map((p) => `${p} in house 5, which strains the Sun`),
+    "Gains may rise fast and then swing back. Lal Kitab links this to the Sun and to keeping up family customs and faith.",
+    "Before starting any task, eat something sweet and drink a little water. Join family members, each sharing the cost equally, in a simple prayer to the Sun.");
+  addDebt("mother", "Mother's debt (matri rin)", H.Ketu === 4 ? ["Ketu in house 4, which strains the Moon"] : [],
+    "A reminder to stay close to your mother or mother figures and look after the home.", "On one day, gather a small silver item from each family member and release them together into running water. Take the blessings of elders.");
+  addDebt("wife", "Partner's debt (stri rin)", any(["Sun", "Moon", "Rahu"], [2, 7]).map((p) => `${p} in house ${H[p]}, which strains Venus`),
+    "Partnerships ask for respect and fairness from your side.", "With family members, feed cows on a single day. Keep your clothes clean and neat.");
+  addDebt("sister", "Sister or daughter debt (bhagini rin)", H.Moon === 3 || H.Moon === 6 ? [`Moon in house ${H.Moon}, which strains Mercury`] : [],
+    "Be generous and kind with sisters, daughters and young girls around you.", "Keep your teeth clean and give small sweets or gifts to young girls on a festive day.");
+  addDebt("cruelty", "Debt of harshness (nirdayi rin)", any(["Sun", "Moon", "Mars"], [10, 11]).map((p) => `${p} in house ${H[p]}, which strains Saturn`),
+    "A nudge to stay gentle with people and animals, especially those who depend on you.", "Pool a little money with the family and feed labourers on one day. Feed crows a piece of bread for 43 days.");
+  addDebt("unknown", "Hidden debt (ajanma rin)", any(["Sun", "Moon", "Mars"], [12]).map((p) => `${p} in house 12, which strains Rahu`),
+    "Look after old family ties and help distant relatives when you can.", "Have each family member give one coconut and release them together into running water. Keep warm ties with your in-laws.");
+  addDebt("divine", "Divine debt (daivik rin)", H.Moon === 6 && H.Mars === 6 ? ["Moon and Mars together in house 6, which strains Ketu"] : [],
+    "Keep a simple spiritual habit and show kindness to animals.", "Pool money with the family to feed dogs on one day, and help widows in your area when you can.");
+  addDebt("relatives", "Relatives' debt", any(["Mercury", "Ketu"], [1, 7]).length === 2 && together("Mercury", "Ketu") ? [`Mercury and Ketu together in house ${H.Mercury}, which strains Mars`] : [],
+    "Stay on good terms with relatives and help them when you reasonably can.", "Pool money with relatives and give it to a doctor who treats poor patients.");
+
+  const influences = INFLUENCES.filter((r) => evalCond(r.cond, H)).map(({ on, good, plain }) => ({ on, good, plain }));
+  const masnui = [];
+  for (const m of MASNUI) if (together(...m.by)) masnui.push({ forms: m.forms, by: m.by, house: H[m.by[0]], plain: m.plain });
+  const kayam = planets.filter((x) => (x.house_lord === x.name || x.pucca) && !enemyWith(x.name).length && !enemyLooks(x.name).length)
+    .map((x) => ({ planet: x.name, why: `${x.name} sits in its ${x.pucca ? "permanent" : "own"} house ${x.house} with no enemy beside it or looking at it`,
+      plain: `${x.name} is fully established. Its results, good or hard, tend to hold firm and run their course.` }));
+  const troubled = (p) => enemyWith(p).length > 0 || enemyLooks(p).length > 0 || pairs.some((x) => x.kind === "colliding" && x.to === p && hostile(x.from, p));
+  const sacrificial = [];
+  for (const [p, goats] of Object.entries(SACRIFICE)) if (troubled(p)) for (const g of goats)
+    sacrificial.push({ planet: g, for: p, why: `${p} is under strain and passes it to ${g}`,
+      plain: `${g} may carry the strain meant for ${p}, so matters of ${RELATIVES[g].join(", ")} may need a little extra care.` });
+  if (together("Sun", "Saturn") || pairs.some((x) => x.kind === "colliding" && [x.from, x.to].sort().join() === "Saturn,Sun")
+    || aspects.some((a) => [a.from, a.to].sort().join() === "Saturn,Sun"))
+    sacrificial.push({ planet: "Venus", for: "Sun and Saturn", why: "the Sun and Saturn clash and Venus takes the strain",
+      plain: "Venus may carry the friction between the Sun and Saturn, so give your partner extra warmth and patience." });
+
+  const wd = opts.weekday, hr = opts.localHour;
+  const okDay = Number.isInteger(wd) && wd >= 0 && wd <= 6, okHr = Number.isFinite(hr) && hr >= 0 && hr < 24;
+  const timeP = okHr ? BIRTH_TIME.find(([a, b]) => hr >= a && hr < b)[2] : null;
+  const dayP = okDay ? (wd === 4 && timeP === "Rahu" ? "Rahu" : wd === 0 && timeP === "Ketu" ? "Ketu" : BIRTH_DAY[wd]) : null;
+  const birth_planets = { day: dayP, time: timeP, same: !!dayP && dayP === timeP,
+    plain: dayP && timeP ? (dayP === timeP ? `${dayP} rules both your birth day and birth hour. Lal Kitab treats it as a planet that stays on your side.`
+      : `${dayP} rules your birth day and ${timeP} your birth hour. Both carry extra weight in your chart.`)
+      : dayP ? `${dayP} rules your birth day.` : timeP ? `${timeP} rules your birth hour.` : null };
+
+  const age_marks = [...AGE_MARKS.map(([planet, age, plain]) => ({ planet, age, plain })),
+    ...HOUSE_STAGES.map(([hs, age, what]) => ({ houses: hs, age, plain: `Houses ${hs.join(", ")} speak most for ages ${age}, ${what}.` }))];
+
+  const weakP = planets.filter((x) => x.strength === "weak" || x.debilitated);
+  const weakHouses = [...new Set(weakP.map((x) => x.house))].sort((a, b) => a - b);
+  const remedies = { weak: weakP.map((x) => ({ planet: x.name, items: WEAK_PLANET_REMEDIES[x.name] })),
+    houses: weakHouses.map((h) => ({ house: h, items: HOUSE_REMEDIES[h] })),
+    precautions: GENERAL_PRECAUTIONS.filter((x) => !x.when || (x.when.weak ? P[x.when.weak].strength === "weak" : evalCond(x.when, H))).map((x) => x.text),
+    displacement: DISPLACEMENT.summary };
 
   const birth = new Date(birthUtc), now = new Date(whenUtc);
   let completed = now.getUTCFullYear() - birth.getUTCFullYear();
@@ -146,13 +220,22 @@ export function lalKitab(chart, birthUtc, whenUtc) {
   return {
     school: "Lal Kitab",
     reliable: !!chart.lagna.reliable,
-    planets, houses, aspects, pairs, special, debts,
+    planets, houses, aspects, pairs, special, religious, debts, influences, masnui, kayam, sacrificial, birth_planets, age_marks, remedies,
     age: { ...age, house: agePlanet.house, strength: agePlanet.strength },
     conventions: {
       chart: "Whole-sign houses from the D1 lagna, each house given a fixed sign (1 = Aries ... 12 = Pisces).",
-      exaltation: "Rahu exalted in house 3 (Gemini), Ketu in house 9 (Sagittarius). Some tables use Taurus and Scorpio instead.",
+      exaltation: "Rahu exalted in house 3 (Gemini), Ketu in house 9 (Sagittarius). The book itself also gives Taurus and Scorpio in another table.",
       waker_9: "House 9 is woken by Jupiter. One table in the tradition lists Saturn.",
       aspects: "1>7 and 4>10 and 8>2 full, 3>9, 3>11 and 5>9 half, 2>6, 6>12 and 8>12 quarter. Mercury in 12 also looks at 6, in 9 at 3. Saturn in 6 also looks at 2.",
+      collision: "Of two planets 6 and 8 houses apart, the one that has the other in its 8th house is the one that harms.",
+      sleep: "Pucca-house planets count as awake (the book's waking list drops Jupiter in 11 and adds Saturn in 11, we follow the pucca table). With no planet in houses 1-6, planets in 7-12 lie dormant, and vice versa.",
+      religious: "Dharmi teva needs Jupiter and Saturn together. Rahu or Ketu in 4 or with the Moon, and Saturn in 11, are listed as mild (religious) planets. One passage says any planet beside Jupiter turns mild, we use Saturn only.",
+      kayam: "Kayam means own or pucca house with no hostile planet in the same house or looking at it.",
+      phal: "Grahphal or rashiphal uses the book's per-house lists first, then: exalted, debilitated, exchanged or away from a pucca house means rashiphal.",
+      pitru_rin: "Jupiter is strained by Mercury, Venus or Rahu in houses 2, 5, 9 or 12 (Jupiter's own houses, the text once prints 7 for 9). Mercury, Venus or Saturn in 4 counts only when the Moon is not in 4. Full debt when houses 2, 5, 7 or 12 also hold a weak planet.",
+      relatives_debt: "Mercury and Ketu must share house 1 or 7.",
+      birth_time: "Birth hour assumes sunrise near 6 and sunset near 18. Night hours default to Saturn because the moonlit (Moon) and dark (Venus) night variants need the lunar phase. Rahu rules a Thursday evening birth, Ketu a Sunday dawn birth.",
+      longevity: "The book's chapter on lifespan is intentionally excluded. This app never estimates length of life.",
       age: "35-year cycle by running year of life: Saturn 1-6, Rahu 7-12, Ketu 13-15, Jupiter 16-21, Sun 22-23, Moon 24, Venus 25-27, Mars 28-33, Mercury 34-35.",
     },
   };

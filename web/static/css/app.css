@@ -1430,3 +1430,7 @@ body.locked .tutor { display: none; }
 .lk-item+.lk-item{margin-top:.7rem;padding-top:.7rem;border-top:1px solid var(--line, #e5e0d8)}
 .lk-item p{margin:.25rem 0}
 @media (min-width:900px){.lk-planets{grid-template-columns:1fr 1fr}}
+.lk-rules ul{margin:.3rem 0 .6rem;padding-left:1.1rem}
+.lk-rule{margin:.3rem 0}
+.lk-signs{margin:.4rem 0;font-size:.92rem}
+li.lk-now{font-weight:600}
