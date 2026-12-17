@@ -111,45 +111,62 @@ const scored = (ps) => [...ps.strength.plus, ...ps.strength.minus].map((x) => x.
 const fmtQ = (name, ps) => `${name} (${ps.role}, ${ps.strength.label}${scored(ps).length ? ": " + scored(ps).slice(0, 3).join(", ") : ""})`;
 
 const AREA_VARGA = { career: "D10", love: "D9" };
+const VARGA_PLAIN = { D10: "career chart", D9: "marriage chart" };
+
+// Everyday words for each house, used by the plain-language (Simple) readings.
+export const HOUSE_PLAIN = { 1: "you, your body and energy", 2: "family, speech and savings", 3: "courage and skills",
+  4: "home and peace of mind", 5: "studies, creativity and children", 6: "health habits, daily work and rivals",
+  7: "your partner and marriage", 8: "sudden changes and shared money", 9: "luck, teachers and beliefs",
+  10: "career and reputation", 11: "income, gains and friends", 12: "expenses, rest and travel abroad" };
 
 export function area_promise(chart, S, area) {
   const plus = [], minus = [];
-  const put = (v, w, text) => (v > 0 ? plus : minus).push({ w: r1(Math.abs(w)), text });
+  const put = (v, w, text, plain) => (v > 0 ? plus : minus).push({ w: r1(Math.abs(w)), text, plain });
+  const HP = (h) => HOUSE_PLAIN[h];
   const ref = S.ref_sign;
   for (const h of area.houses) {
     const lord = SIGN_LORDS[(ref + h - 1) % 12];
     const ps = S.planets[lord];
     const q = quality(ps);
-    if (Math.abs(q) >= 0.25) put(q, Math.min(2, Math.abs(q)), `H${h} lord ${fmtQ(lord, ps)}`);
-    if (KENDRAS.includes(ps.house) || TRIKONAS.includes(ps.house)) put(1, 1, `H${h} lord ${lord} sits in H${ps.house}, an angle or trine`);
-    else if (DUSTHANAS.includes(ps.house) && !DUSTHANAS.includes(h)) put(-1, 1, `H${h} lord ${lord} sits in H${ps.house}, a dusthana`);
+    if (Math.abs(q) >= 0.25) put(q, Math.min(2, Math.abs(q)), `H${h} lord ${fmtQ(lord, ps)}`,
+      q > 0 ? `${lord}, the planet in charge of ${HP(h)}, is in good shape in your chart.`
+        : `${lord}, the planet in charge of ${HP(h)}, is under some strain in your chart.`);
+    if (KENDRAS.includes(ps.house) || TRIKONAS.includes(ps.house)) put(1, 1, `H${h} lord ${lord} sits in H${ps.house}, an angle or trine`,
+      `${lord}, which looks after ${HP(h)}, sits in one of the strongest spots in your chart.`);
+    else if (DUSTHANAS.includes(ps.house) && !DUSTHANAS.includes(h)) put(-1, 1, `H${h} lord ${lord} sits in H${ps.house}, a dusthana`,
+      `${lord}, which looks after ${HP(h)}, sits in a harder spot, so results here can take more work.`);
     for (const [p, o] of Object.entries(S.planets)) {
       if (p === lord) continue;
       const sits = o.house === h, asp = o.aspects.includes(h);
       if (!sits && !asp) continue;
       const how = sits ? "occupies" : "aspects";
-      if (o.role === "yogakaraka" || o.role === "benefic") put(1, sits ? 1 : 0.75, `functional ${o.role} ${p} ${how} H${h}`);
+      if (o.role === "yogakaraka" || o.role === "benefic") put(1, sits ? 1 : 0.75, `functional ${o.role} ${p} ${how} H${h}`,
+        `${p}, a helpful planet for you, ${sits ? "sits in" : "looks at"} the part of your chart for ${HP(h)}.`);
       else if (o.role === "malefic") {
-        if (UPACHAYAS.includes(h)) put(1, 0.5, `functional malefic ${p} ${how} H${h}, an upachaya where effort pays off`);
-        else put(-1, sits ? 1 : 0.75, `functional malefic ${p} ${how} H${h}`);
+        if (UPACHAYAS.includes(h)) put(1, 0.5, `functional malefic ${p} ${how} H${h}, an upachaya where effort pays off`,
+          `${p} adds some pressure to ${HP(h)}, but this is an area where hard work tends to pay off.`);
+        else put(-1, sits ? 1 : 0.75, `functional malefic ${p} ${how} H${h}`,
+          `${p} puts some pressure on ${HP(h)}.`);
       }
     }
     const sav = S.av.sav[(ref + h - 1) % 12];
-    if (sav >= 30) put(1, 0.75, `H${h} has ${sav} SAV bindus`);
-    else if (sav <= 24) put(-1, 0.75, `H${h} has only ${sav} SAV bindus`);
+    if (sav >= 30) put(1, 0.75, `H${h} has ${sav} SAV bindus`, `Overall, the planets give good backing to ${HP(h)}.`);
+    else if (sav <= 24) put(-1, 0.75, `H${h} has only ${sav} SAV bindus`, `Overall, the planets give less backing to ${HP(h)}.`);
   }
   for (const k of area.karakas) {
     const ps = S.planets[k];
-    if (ps.strength.score >= 1) put(1, 0.75, `significator ${k} is ${ps.strength.label} (${scored(ps).slice(0, 2).join(", ")})`);
-    else if (ps.strength.score <= -1) put(-1, 0.75, `significator ${k} is weak (${scored(ps).slice(0, 2).join(", ")})`);
+    if (ps.strength.score >= 1) put(1, 0.75, `significator ${k} is ${ps.strength.label} (${scored(ps).slice(0, 2).join(", ")})`,
+      `${k}, the natural planet for this part of life, is in decent strength.`);
+    else if (ps.strength.score <= -1) put(-1, 0.75, `significator ${k} is weak (${scored(ps).slice(0, 2).join(", ")})`,
+      `${k}, the natural planet for this part of life, is on the weaker side.`);
   }
   const vk = AREA_VARGA[area.id];
   if (vk && chart.charts[vk]) {
     const lord = SIGN_LORDS[(ref + area.houses[0] - 1) % 12];
     const s = chart.charts[vk].bodies[lord];
-    if (Object.hasOwn(EXALTATION, lord) && s === EXALTATION[lord][0]) put(1, 1, `H${area.houses[0]} lord ${lord} is exalted in ${vk}`);
-    else if (Object.hasOwn(EXALTATION, lord) && s === DEBILITATION[lord][0]) put(-1, 1, `H${area.houses[0]} lord ${lord} is debilitated in ${vk}`);
-    else if (SIGN_LORDS[s] === lord) put(1, 0.75, `H${area.houses[0]} lord ${lord} is in its own sign in ${vk}`);
+    if (Object.hasOwn(EXALTATION, lord) && s === EXALTATION[lord][0]) put(1, 1, `H${area.houses[0]} lord ${lord} is exalted in ${vk}`, `${lord} is at its best in your ${VARGA_PLAIN[vk]}.`);
+    else if (Object.hasOwn(EXALTATION, lord) && s === DEBILITATION[lord][0]) put(-1, 1, `H${area.houses[0]} lord ${lord} is debilitated in ${vk}`, `${lord} is at its weakest in your ${VARGA_PLAIN[vk]}.`);
+    else if (SIGN_LORDS[s] === lord) put(1, 0.75, `H${area.houses[0]} lord ${lord} is in its own sign in ${vk}`, `${lord} is comfortable in your ${VARGA_PLAIN[vk]}.`);
   }
   const s = plus.reduce((a, x) => a + x.w, 0), c = minus.reduce((a, x) => a + x.w, 0);
   return { s: r1(s), c: r1(c), signal: promise_signal(s, c), plus: plus.sort((a, b) => b.w - a.w), minus: minus.sort((a, b) => b.w - a.w) };
@@ -237,9 +254,10 @@ export function synthesis(chart, areas, mdLord, adLord, when) {
     const tone = state === "quiet" || state === "stirring" ? "background"
       : net >= 1.5 ? "supported" : net <= -1 ? "effort" : "mixed";
     return { id: area.id, title: area.title, words: area.words, note: area.note || null, promise, dasha, transits: trans,
-      double_transit: dbl, state, tone, net, text: area_text(area, promise, dasha, trans, state, tone, dbl) };
+      double_transit: dbl, state, tone, net, text: area_text(area, promise, dasha, trans, state, tone, dbl),
+      simple: area_simple(area, promise, state, tone) };
   });
-  return { as_of: fmtDate(when), ref: S.ref, md: mdLord, ad: adLord || null, areas: out, summary: summary(out),
+  return { as_of: fmtDate(when), ref: S.ref, md: mdLord, ad: adLord || null, areas: out, summary: summary(out), simple_summary: simple_summary(out),
     planets: S.planets, method: METHOD };
 }
 
@@ -257,6 +275,39 @@ function area_text(area, promise, dasha, trans, state, tone, dbl) {
   if (state === "stirring")
     return `Natal promise: ${pp}. Jupiter and Saturn both touch it (double transit) but the running period does not, so tradition reads this as passing activity rather than a main theme.`;
   return `Natal promise: ${pp}. Neither the period nor slow transits activate it right now.`;
+}
+
+// Plain-language versions for readers who don't know the jargon. Same signals, everyday words.
+export const STATE_PLAIN = { "in focus": "big theme now", building: "slowly growing", stirring: "brief activity", quiet: "quiet" };
+export const TONE_PLAIN = { supported: "looks good", mixed: "ups and downs", effort: "needs patience" };
+export const PROMISE_PLAIN = { strong: "strong base", "strong with effort": "good base, needs effort", mixed: "mixed base",
+  "slow to build": "builds slowly" };
+const PROMISE_SENT = { strong: "Your birth chart gives this part of life a strong base.",
+  "strong with effort": "Your birth chart gives this a good base, though it asks for effort.",
+  mixed: "Your birth chart shows both strengths and weak spots here.",
+  "slow to build": "Your birth chart suggests results here come slowly and with steady effort." };
+const TONE_SENT = { supported: "Right now things here look well supported, so it is a good time to put energy into it.",
+  mixed: "Expect a mix of easy and harder moments.",
+  effort: "It may feel slow for now. Patience and steady effort help more than pushing hard.", background: "" };
+
+function area_simple(area, promise, state, tone) {
+  const nm = area.title.split(" & ")[0].split(" ")[0];
+  const lead = state === "in focus" ? `${nm} is one of the big themes in your life right now. Your current planetary period and the slow-moving planets Jupiter and Saturn all point here.`
+    : state === "building" ? `Your current planetary period is slowly bringing ${nm.toLowerCase()} forward. It may not feel big yet.`
+      : state === "stirring" ? `Jupiter and Saturn are passing over this part of your chart, so you may notice short bursts of activity around ${nm.toLowerCase()}, but it isn't a main theme of this period.`
+        : `Not much is being triggered around ${nm.toLowerCase()} right now.`;
+  return [lead, PROMISE_SENT[promise.signal], TONE_SENT[tone]].filter(Boolean).join(" ");
+}
+
+function simple_summary(rows) {
+  const nm = (r) => r.title.split(" ")[0].replace("&", "").toLowerCase();
+  const and = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const focus = rows.filter((r) => r.state === "in focus"), build = rows.filter((r) => r.state === "building");
+  const parts = [];
+  if (focus.length) parts.push(`Your main themes right now: ${and(focus.map((r) => `${nm(r)} (${TONE_PLAIN[r.tone]})`))}.`);
+  if (build.length) parts.push(`Slowly growing in the background: ${and(build.map(nm))}.`);
+  if (!focus.length && !build.length) parts.push("This is a quieter chapter. No part of life is being strongly pushed forward right now.");
+  return parts.join(" ");
 }
 
 function summary(rows) {

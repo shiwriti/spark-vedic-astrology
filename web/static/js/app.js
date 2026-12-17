@@ -10,6 +10,7 @@
   const state = {
     meta: null, profiles: [], pid: null, cache: {}, sens: {},
     style: localStorage.getItem("chartStyle") || "north",
+    readMode: localStorage.getItem("readMode") === "detailed" ? "detailed" : "simple",
     chartView: null, overlay: true, journalDraft: null,
     viewAs: (() => { try { return JSON.parse(sessionStorage.getItem("viewAs") || "null"); } catch (e) { return null; } })(),
   };
@@ -964,6 +965,19 @@
     10: "career & public role", 11: "gains, friends & networks", 12: "expenses, rest & distant places" };
   const TR_DOES = { Jupiter: "expands and protects", Saturn: "tests, slows and builds structure in", Rahu: "amplifies and unsettles", Ketu: "detaches you from" };
   const SYN_TONE = { supported: "well supported", mixed: "mixed", effort: "asks effort" };
+  // Plain-language labels for Simple mode. Detailed mode keeps the technical wording.
+  const STATE_PLAIN = { "in focus": "big theme now", building: "slowly growing", stirring: "brief activity", quiet: "quiet" };
+  const TONE_PLAIN = { supported: "looks good", mixed: "ups and downs", effort: "needs patience" };
+  const PROMISE_PLAIN = { strong: "strong base", "strong with effort": "good base, needs effort", mixed: "mixed base", "slow to build": "builds slowly" };
+  const simpleMode = () => state.readMode !== "detailed";
+  // Simple / Detailed switch shared by the Charts reading and River of Life. Saved for next time.
+  function readModeToggle(onChange) {
+    const btn = m => h("button", { type: "button", class: ["seg-btn", state.readMode === m && "on"], "aria-pressed": String(state.readMode === m),
+      title: m === "simple" ? "Everyday language" : "Show the astrological reasoning (houses, lords, bindus)",
+      onclick: () => { if (state.readMode === m) return; state.readMode = m; localStorage.setItem("readMode", m); onChange(); } },
+      m === "simple" ? "Simple" : "Detailed");
+    return h("div", { class: "seg read-mode", role: "group", "aria-label": "Reading style" }, btn("simple"), btn("detailed"));
+  }
   function transitReading(natal, live, S) {
     const t = live.transits, cur = live.chart.dasha.current || {}, useLagna = natal.lagna.reliable;
     const P = Object.fromEntries(natal.planets.map(p => [p.name, p]));
@@ -976,12 +990,13 @@
     const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
     const dig = d => !d || d === "-" ? "" : /sign$/.test(d) ? `, in ${/^own/.test(d) ? "its" : "a"} ${d}` : `, ${d}`;
     const SP = S && S.planets ? S.planets : {};
+    const simple = simpleMode();
     const dashaItems = lords.map((l, i) => {
       const hs = [...new Set([natalH(l), ...ownsH(l)])], sp = SP[l];
       return h("li", null, h("strong", null, `${l} ${i ? "antardasha" : "mahadasha"}: `),
-        sp ? [badge(/benefic|yogakaraka/.test(sp.role) ? "supportive" : /malefic/.test(sp.role) ? "challenging" : "", sp.role), " ", badge("", sp.strength && sp.strength.label || sp.strength), " "] : "",
+        sp && !simple ? [badge(/benefic|yogakaraka/.test(sp.role) ? "supportive" : /malefic/.test(sp.role) ? "challenging" : "", sp.role), " ", badge("", sp.strength && sp.strength.label || sp.strength), " "] : "",
         `brings ${hs.map(x => AREA[x]).join("; ")} to the front. `,
-        h("span", { class: "muted" }, `Why: ${l} sits in your ${fmtOrd(natalH(l))}${from}` + (ownsH(l).length ? ` and rules the ${ownsH(l).map(fmtOrd).join(" and ")}` : "") + dig(P[l].dignity.label) + "."));
+        simple ? "" : h("span", { class: "muted" }, `Why: ${l} sits in your ${fmtOrd(natalH(l))}${from}` + (ownsH(l).length ? ` and rules the ${ownsH(l).map(fmtOrd).join(" and ")}` : "") + dig(P[l].dignity.label) + "."));
     });
     const trItems = ["Jupiter", "Saturn", "Rahu", "Ketu"].map(p => {
       const r = t.rows.find(x => x.planet === p);
@@ -993,27 +1008,30 @@
       if (linked) why.push(`this house is tied to your running ${lords.join("/")} period, so it is more likely to be felt`);
       return h("li", null, h("strong", null, `${p} in ${r.sign}${r.retro && !["Rahu", "Ketu"].includes(p) ? " (retrograde)" : ""}: `),
         hN ? `${TR_DOES[p]} your ${area(hN)}. ` : "",
-        badge(fav ? "supportive" : "challenging", fav ? "favourable" : "testing"), linked ? [" ", badge("rule", "linked to dasha")] : "",
-        h("div", { class: "small muted" }, "Why: " + why.join("; ") + "."));
+        badge(fav ? "supportive" : "challenging", fav ? "favourable" : "testing"), linked ? [" ", badge("rule", simple ? "linked to your period" : "linked to dasha")] : "",
+        simple ? "" : h("div", { class: "small muted" }, "Why: " + why.join("; ") + "."));
     });
     const ss = t.sade_sati;
     // Resolved per-area view from the engine. Only areas the dasha or a double transit actually touches are listed.
     const order = { "in focus": 0, building: 1, stirring: 2, quiet: 3 };
     const live_areas = S ? [...S.areas].filter(a => a.state !== "quiet").sort((x, y) => order[x.state] - order[y.state]) : [];
     const areaList = S ? (live_areas.length ? h("ul", { class: "rd-list" }, live_areas.map(a => h("li", null,
-        h("strong", null, a.title, " "), h("span", { class: "lr-st" }, a.state), " ",
-        a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, SYN_TONE[a.tone]) : "",
-        h("div", { class: "small" }, a.text))))
+        h("strong", null, a.title, " "), h("span", { class: "lr-st" }, simple ? STATE_PLAIN[a.state] : a.state), " ",
+        a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, simple ? TONE_PLAIN[a.tone] : SYN_TONE[a.tone]) : "",
+        h("div", { class: "small" }, simple ? a.simple || a.text : a.text))))
       : h("p", { class: "small muted" }, "No life area is strongly switched on by the dasha or a double transit on this date."))
       : h("p", { class: "small muted" }, "Working out which areas are active…");
-    return card(`What ${dmy(t.date)} brings`,
-      S ? h("p", null, S.summary) : h("p", { class: "small muted" }, "From the dasha you are running and where the slow planets are on this date."),
+    const el = card(`What ${dmy(t.date)} brings`,
+      h("div", { class: "read-mode-row" }, h("span", { class: "small muted" }, simple ? "In everyday words" : "With the astrological reasoning"),
+        readModeToggle(() => el.replaceWith(transitReading(natal, live, S)))),
+      S ? h("p", null, simple && S.simple_summary ? S.simple_summary : S.summary) : h("p", { class: "small muted" }, "From the dasha you are running and where the slow planets are on this date."),
       h("h4", { class: "rd-h" }, "Active areas"), areaList,
       lords.length ? [h("h4", { class: "rd-h" }, "Your period"), h("ul", { class: "rd-list" }, dashaItems)] : "",
       h("h4", { class: "rd-h" }, "Slow planets"), h("ul", { class: "rd-list" }, trItems),
       ss && ss.active ? notice("warn", `${ss.status}. Tradition reads this as a stretch of pressure and responsibility that tends to build maturity. It isn't a prediction of misfortune.`) : "",
       useLagna ? "" : notice("info", "Birth time unknown, so houses are counted from the Moon."),
       h("p", { class: "small muted" }, "These are traditional readings, not certainties. Faster planets (Sun to Mars) move within weeks. See the transit table below and Planet details for the birth chart."));
+    return el;
   }
 
   // Transit range: the birth date to the same day 100 years later.
@@ -1533,10 +1551,27 @@
       const synP = h("p", null, syn), synList = h("div", { class: "lr-syn" });
       const fillSyn = S => {
         if (!S) return;
-        synP.textContent = S.summary;
+        const simple = simpleMode();
+        synP.textContent = simple && S.simple_summary ? S.simple_summary : S.summary;
         const order = { "in focus": 0, building: 1, stirring: 2, quiet: 3 };
         const li = (xs, cls) => xs.map(x => h("li", { class: cls }, x.text, h("span", { class: "lr-w" }, x.w >= 1.5 ? "strong" : x.w >= 1 ? "moderate" : "minor")));
-        clear(synList).append(...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
+        // Simple mode: the top three reasons each way, in everyday words, without weights.
+        const sli = (xs, cls) => xs.filter(x => x.plain).slice(0, 3).map(x => h("li", { class: cls }, x.plain));
+        const head = h("div", { class: "read-mode-row" }, h("span", { class: "small muted" }, simple ? "In everyday words" : "With the astrological reasoning"),
+          readModeToggle(() => fillSyn(S)));
+        if (simple) {
+          clear(synList).append(head, ...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
+            h("summary", null, h("b", null, a.title), h("span", { class: "lr-st" }, STATE_PLAIN[a.state]), a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, TONE_PLAIN[a.tone]) : "",
+              h("span", { class: "lr-pr" }, PROMISE_PLAIN[a.promise.signal])),
+            h("p", null, a.simple || a.text),
+            h("div", { class: "lr-sa-cols" },
+              h("div", null, h("h4", null, "Working for you"), a.promise.plus.length ? h("ul", null, sli(a.promise.plus, "plus")) : h("p", { class: "muted small" }, "Nothing stands out.")),
+              h("div", null, h("h4", null, "Worth watching"), a.promise.minus.length ? h("ul", null, sli(a.promise.minus, "minus")) : h("p", { class: "muted small" }, "Nothing stands out."))),
+            a.note ? h("p", { class: "small muted" }, a.note) : "")),
+            h("p", { class: "small muted" }, "These are traditional readings to reflect on, not certainties. Switch to Detailed to see the exact chart factors behind each line."));
+          return;
+        }
+        clear(synList).append(head, ...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
           h("summary", null, h("b", null, a.title), h("span", { class: "lr-st" }, a.state), a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, { supported: "well supported", mixed: "mixed", effort: "asks effort" }[a.tone]) : "",
             h("span", { class: "lr-pr" }, "Natal: ", a.promise.signal)),
           h("p", null, a.text),
