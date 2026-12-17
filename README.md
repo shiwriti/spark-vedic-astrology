@@ -76,6 +76,13 @@ If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushi
 - **Learn** — 17 lessons (beginner → advanced), worked examples, quizzes, chart-specific quizzes,
   "Teach me using my chart" step-throughs, Leitner flashcards (153 cards), glossary (100 terms), practice mode with guided feedback.
 - **Journal** — predictions are immutable (DB triggers); outcomes are appended: match / partial / miss / ambiguous / too early.
+- **Chart tutor**: a chat bubble on every page after sign-in. It answers from the selected profile's calculated chart and
+  the knowledge base using fixed rules (`web/static/js/local/interpret/tutor.js`, ported from `app/interpret/tutor.py`).
+  No AI model is used and nothing leaves the browser. It covers themes, planets, houses, Lagna, D9 and the other vargas,
+  dashas and transits, yogas, ashtakavarga and the glossary. It declines death, illness, legal and investment questions
+  and says plainly when a technique (KP, Jaimini, Shadbala, other dashas, prashna, muhurta) isn't supported.
+  Beginner and advanced modes. Chats are kept in memory only. Each user gets 100 questions a day, counted in
+  localStorage, so this is a soft limit.
 - **Privacy** — password login, browser-side calculation, D1 storage, CSRF + Origin checks, strict CSP, JSON export/import, delete-all.
 
 See [docs/METHODS.md](docs/METHODS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).

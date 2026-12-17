@@ -2286,6 +2286,7 @@
     }
     state.pid = state.viewAs ? null : (+localStorage.getItem("pid") || null);
     await loadProfiles();
+    tutorMount();
     route();
   }
   // Read-only "view as" lives in this tab only (sessionStorage), so a reload keeps it and closing the tab ends it.
@@ -2296,6 +2297,87 @@
   function stopViewAs(reload) {
     sessionStorage.removeItem("viewAs"); state.viewAs = null;
     if (reload) { location.hash = "#/accounts"; location.reload(); }
+  }
+
+  // ---------------------------------------------------------------- tutor --
+  // Rule-based chat about the selected chart. Runs in the browser (local API), keeps history in memory only,
+  // and counts messages per user per day in localStorage (a soft limit, there is no server cost to protect).
+  const TUTOR_LIMIT = 100;
+  const TUTOR_EXAMPLES = ["What does my career look like?", "Explain my Navamsa", "How does my current dasha interact with transits?",
+    "Tell me about my 10th house", "Where is my Saturn?", "What yogas do I have?", "What should I study next?"];
+  const KIND_LABEL = { facts: "Calculated", kb: "Knowledge base", rules: "Traditional rules", synthesis: "Rule-based synthesis", warning: "Note" };
+  const tutor = { el: null, open: false, mode: localStorage.getItem("tutorMode") || "beginner", history: {}, busy: false };
+  const tutorKey = () => `tutorCount:${state.me ? state.me.username : ""}:${today()}`;
+  const tutorUsed = () => +localStorage.getItem(tutorKey()) || 0;
+  function tutorMount() {
+    if (tutor.el) { tutorRender(); return; }
+    const fab = h("button", { class: "tutor-fab", type: "button", "aria-label": "Ask the chart tutor", "aria-expanded": "false",
+      onclick: () => { tutor.open = !tutor.open; tutorRender(); if (tutor.open) setTimeout(() => tutor.el.querySelector("textarea")?.focus(), 0); } },
+      h("span", { "aria-hidden": "true" }, "✦"), h("span", { class: "tutor-fab-text" }, "Ask"));
+    const panel = h("section", { class: "tutor-panel", role: "dialog", "aria-label": "Chart tutor", hidden: true });
+    tutor.el = h("div", { class: "tutor" }, panel, fab);
+    document.body.append(tutor.el);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && tutor.open) { tutor.open = false; tutorRender(); fab.focus(); } });
+    tutorRender();
+  }
+  function tutorBlock(b) {
+    return h("div", { class: ["tutor-block", "k-" + b.kind] },
+      h("div", { class: "tutor-block-head" }, h("strong", null, b.title), KIND_LABEL[b.kind] ? badge(b.kind === "warning" ? "challenging" : "", KIND_LABEL[b.kind]) : null),
+      b.lines.length > 1 ? h("ul", null, b.lines.map(l => h("li", null, l))) : h("p", null, b.lines[0] || ""));
+  }
+  function tutorRender() {
+    const [panel, fab] = tutor.el.children;
+    fab.setAttribute("aria-expanded", String(tutor.open));
+    fab.classList.toggle("on", tutor.open);
+    panel.hidden = !tutor.open;
+    if (!tutor.open) return;
+    const p = profile();
+    const msgs = p ? (tutor.history[p.id] = tutor.history[p.id] || []) : [];
+    const left = Math.max(0, TUTOR_LIMIT - tutorUsed());
+    const log = h("div", { class: "tutor-log", "aria-live": "polite" });
+    if (!p) log.append(h("p", { class: "muted" }, "Pick or create a profile first. The tutor answers from that person's calculated chart."));
+    else if (!msgs.length) {
+      log.append(h("p", { class: "small muted" }, `Ask about ${p.name}'s chart. Answers come from the calculated chart and the app's knowledge base using fixed rules. No AI is involved, and nothing here is a certainty.`),
+        h("div", { class: "tutor-chips" }, TUTOR_EXAMPLES.map(q => h("button", { type: "button", class: "tutor-chip", onclick: () => tutorAsk(q) }, q))));
+    }
+    for (const m of msgs) {
+      if (m.role === "user") log.append(h("div", { class: "tutor-msg me" }, m.text));
+      else log.append(h("div", { class: "tutor-msg bot" }, m.error ? notice("bad", m.error) : m.blocks.map(tutorBlock)));
+    }
+    if (tutor.busy) log.append(h("p", { class: "muted small" }, "Thinking…"));
+    const input = h("textarea", { rows: 2, maxlength: 500, placeholder: left ? "Ask about a planet, house, dasha, transit…" : "Daily limit reached",
+      "aria-label": "Your question", disabled: !p || !left || tutor.busy,
+      onkeydown: e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } } });
+    const send = () => { const q = input.value.trim(); if (q) tutorAsk(q); };
+    const modeBtn = m => h("button", { type: "button", class: ["seg-btn", tutor.mode === m && "on"], "aria-pressed": String(tutor.mode === m),
+      onclick: () => { tutor.mode = m; localStorage.setItem("tutorMode", m); tutorRender(); } }, m === "beginner" ? "Beginner" : "Advanced");
+    clear(panel).append(
+      h("header", { class: "tutor-head" },
+        h("div", null, h("strong", null, "Chart tutor"), p ? h("span", { class: "small muted" }, " · ", p.name) : null),
+        h("div", { class: "seg tutor-mode", role: "group", "aria-label": "Explanation level" }, modeBtn("beginner"), modeBtn("advanced")),
+        h("button", { type: "button", class: "tutor-close", "aria-label": "Close tutor", onclick: () => { tutor.open = false; tutorRender(); } }, "×")),
+      log,
+      h("form", { class: "tutor-form", onsubmit: e => { e.preventDefault(); send(); } },
+        input, h("button", { class: "primary", type: "submit", disabled: !p || !left || tutor.busy }, "Send")),
+      h("p", { class: "tutor-foot small muted" }, left ? `${left} of ${TUTOR_LIMIT} questions left today. Chats are not saved.`
+        : `You've used all ${TUTOR_LIMIT} questions for today. Come back tomorrow.`));
+    log.scrollTop = log.scrollHeight;
+  }
+  async function tutorAsk(q) {
+    const p = profile();
+    if (!p || tutor.busy || tutorUsed() >= TUTOR_LIMIT) return;
+    const msgs = tutor.history[p.id] = tutor.history[p.id] || [];
+    msgs.push({ role: "user", text: q });
+    localStorage.setItem(tutorKey(), String(tutorUsed() + 1));
+    tutor.busy = true; tutorRender();
+    try {
+      const r = await api(`/api/profiles/${p.id}/tutor`, { method: "POST", body: { question: q, mode: tutor.mode } });
+      msgs.push({ role: "bot", blocks: r.blocks });
+    } catch (e) {
+      msgs.push({ role: "bot", error: e.message || "Something went wrong" });
+    }
+    tutor.busy = false; tutorRender();
+    tutor.el.querySelector("textarea")?.focus();
   }
 
   function about() {
@@ -2386,6 +2468,7 @@
     if (!state.viewAs) localStorage.setItem("pid", String(id));
     state.chartView = null; state.chartHL = null; state.practiceSeed = undefined;
     select.value = String(id);
+    if (tutor.el) tutorRender();
     if (hash && location.hash !== hash) location.hash = hash; else route();
   }
   select.addEventListener("change", () => selectProfile(+select.value));

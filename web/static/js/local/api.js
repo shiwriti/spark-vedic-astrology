@@ -14,6 +14,7 @@ import { matchCharts } from "./engine/matching.js";
 import * as geo from "./geo.js";
 import * as kb from "./interpret/kb.js";
 import * as rules from "./interpret/rules.js";
+import * as tutor from "./interpret/tutor.js";
 import * as LE from "./learn/engine.js";
 import { ApiError, LRU, badInput, dtMs, dtParts, fmtDate, isoDate, isoformat, notFound, nowUtcMs, parseIsoDate,
   pyFloat, pyIntArg, pySlice, pyStr, pyStrip, pyLen, sortKeysDeep, truthy } from "./util.js";
@@ -178,6 +179,20 @@ const localToday = () => {
 const PROFILE_GET = { chart: 1, sensitivity: 1, transits: 1, interpret: 1, timeline: 1, practice: 1, life: 1, ashtakavarga: 1, synthesis: 1 };
 
 async function profileRoute(sub, pid, method, args, body, ctx) {
+  if (method === "POST" && sub === "tutor") {
+    const d = isDict(body) ? body : {};
+    const question = _text(d.question, 500, "Question");
+    const mode = d.mode === "advanced" ? "advanced" : "beginner";
+    const p = await profile_or_404(ctx, pid);
+    const when = nowUtcMs();
+    const c = chart_for(p, when);
+    const [rows, sade] = transit_rows(c, when);
+    let prog = {};
+    try { prog = (await ctx.getProgress()) || {}; } catch { prog = {}; }
+    const nextLessons = (await LE.lessons()).filter((l) => !(prog[l.id] && prog[l.id].completed_at));
+    return tutor.answer({ question, chart: c, mode, ref: default_ref(c, new URLSearchParams()), when, rows, sade,
+      sens: p.time_accuracy !== "exact" ? sens_for(p) : null, nextLessons });
+  }
   if (method === "POST") {
     const d = truthy(body) ? body : {};
     if (!isDict(d)) throw pyError();
@@ -251,7 +266,7 @@ async function profileRoute(sub, pid, method, args, body, ctx) {
 
 async function route(method, pathname, args, body, ctx) {
   let m = /^\/api\/profiles\/(\d+)\/([a-z]+)$/.exec(pathname);
-  if (m && ((method === "GET" && PROFILE_GET[m[2]]) || (method === "POST" && m[2] === "practice")))
+  if (m && ((method === "GET" && PROFILE_GET[m[2]]) || (method === "POST" && (m[2] === "practice" || m[2] === "tutor"))))
     return profileRoute(m[2], Number(m[1]), method, args, body, ctx);
   if (method !== "GET") return undefined;
   if (pathname === "/api/meta") {

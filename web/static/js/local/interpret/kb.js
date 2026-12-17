@@ -6,6 +6,7 @@ import { pyStrip } from "../util.js";
 let D = null;
 export async function load() { D = D || await loadJSON("knowledge.json"); return D; }
 const data = () => { if (!D) throw new Error("knowledge base not loaded"); return D; };
+export const data_ = data;
 
 export const house_significations = (h) => data().HOUSES[h - 1].significations;
 export const planet_karakas = (p) => data().PLANETS[p].karakas;
