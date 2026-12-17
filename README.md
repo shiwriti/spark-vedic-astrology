@@ -77,7 +77,7 @@ If you add a file in `migrations/`, run `npm run db:migrate:remote` before pushi
   "Teach me using my chart" step-throughs, Leitner flashcards (153 cards), glossary (100 terms), practice mode with guided feedback.
 - **Journal** — predictions are immutable (DB triggers); outcomes are appended: match / partial / miss / ambiguous / too early.
 - **Talk to an Astrologer**: a chat bubble on every page after sign-in. Each user is given one of ten astrologer
-  personas at random (kept in localStorage). Opening the chat shows a 10 second to 2 minute "connecting" wait once per
+  personas at random (kept in localStorage). Opening the chat shows a 5 to 30 second "connecting" wait once per
   browser tab, and each reply arrives after a short typing pause (4 to 18 seconds, longer for longer answers).
   Answers come from the selected profile's calculated chart and the knowledge base using fixed rules
   (`web/static/js/local/interpret/tutor.js`, ported from `app/interpret/tutor.py`), and nothing leaves the browser.

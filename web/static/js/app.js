@@ -2342,7 +2342,7 @@
   function connection() {
     let c = null;
     try { c = JSON.parse(sessionStorage.getItem(connKey())); } catch { c = null; }
-    if (!c || !c.readyAt) { c = { readyAt: Date.now() + rnd(10, 120) * 1000 }; sessionStorage.setItem(connKey(), JSON.stringify(c)); }
+    if (!c || !c.readyAt) { c = { readyAt: Date.now() + rnd(5, 30) * 1000 }; sessionStorage.setItem(connKey(), JSON.stringify(c)); }
     return c;
   }
   const waitLeft = () => Math.max(0, Math.ceil((connection().readyAt - Date.now()) / 1000));
