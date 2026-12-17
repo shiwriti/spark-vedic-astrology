@@ -1107,7 +1107,8 @@
     function setBtn(btn, dir, hit, busy) {
       btn.disabled = busy || !hit;
       const d = hit ? fmtDate(toIso(hit.day)).slice(5) : "";
-      btn.textContent = busy ? "…" : hit ? (dir < 0 ? `‹ ${d}` : `${d} ›`) : dir < 0 ? "‹ None" : "None ›";
+      const val = busy ? "…" : hit ? (dir < 0 ? `‹ ${d}` : `${d} ›`) : dir < 0 ? "‹ None" : "None ›";
+      clear(btn).append(h("small", { class: "ts-step-l" }, dir < 0 ? "Previous change" : "Next change"), h("span", null, val));
       btn.title = hit ? hit.texts.join("; ") : "";
     }
     function refreshNav(delay) {
