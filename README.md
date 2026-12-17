@@ -97,6 +97,10 @@ The Lal Kitab page (`#/lalkitab`) uses its own deterministic engine, `web/static
 - A fixed-sign chart (house 1 = Aries ... house 12 = Pisces). Each planet keeps its whole-sign house from the D1 lagna.
 - Permanent (pucca) houses, exaltation and debilitation, Lal Kitab friendships, one-way house aspects, sleeping planets and houses, colliding and supporting pairs.
 - Special charts (religious, blind, half-blind, tender), karmic debts (rin) and the 35-year cycle of ruling planets.
+- About 1,280 placement and combination rules from the planet chapters (`lal_kitab_combos_*.js`), written in a small condition language (`lal_kitab_cond.js`). Each rule shows the condition that triggered it.
+- All nine debts, including father's (pitru) and self debt, artificial planets (masnui), settled planets (kayam), sacrificial planets, birth day and hour planets, relatives and symbolic signs per planet, ages when planets wake, house and weak-planet remedies, and the book's core principles.
+
+Not encoded: the annual chart (varshphal), rules that depend on the actual zodiac sign, gender-specific rules, and the longevity chapter. Where the book says one planet "aspects" or is "strong", the rules use house placements as an approximation.
 
 Two conventions are fixed and listed on the page: Rahu is exalted in Gemini and Ketu in Sagittarius, and house 9 is woken by Jupiter. Placement notes in `lal_kitab_notes.js` are short paraphrases in our own words. They leave out lifespan, death and illness claims, and only include gentle, low-cost remedies, which are optional. The reference book is not stored in this repo (`/private/` is gitignored).
 
