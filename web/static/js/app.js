@@ -2774,7 +2774,8 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && topMenu.open) { topMenu.open = false; topMenu.querySelector("summary").focus(); } });
   window.addEventListener("hashchange", () => { if (!document.body.classList.contains("locked")) route(); });
   const langBtn = document.getElementById("lang-toggle");
-  langBtn.textContent = window.I18N.lang === "hi" ? "A English" : "अ हिंदी";
+  langBtn.dataset.cur = window.I18N.lang;
+  langBtn.setAttribute("aria-label", window.I18N.lang === "hi" ? "भाषा: हिंदी। अंग्रेज़ी में बदलें" : "Language: English. Switch to Hindi");
   langBtn.addEventListener("click", () => window.I18N.setLang(window.I18N.lang === "hi" ? "en" : "hi"));
   document.getElementById("sign-out").addEventListener("click", async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* signed out locally regardless */ }

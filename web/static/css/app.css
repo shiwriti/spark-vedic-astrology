@@ -1460,7 +1460,16 @@ li.lk-now{font-weight:600}
 /* Hindi: headings fall back to the Devanagari serif, and letter-spacing is dropped because it breaks the joined headline of Devanagari letters. */
 html[lang="hi"] { --serif: "Cinzel", "Tiro Devanagari Sanskrit", "Kohinoor Devanagari", "Noto Serif Devanagari", Georgia, serif; }
 html[lang="hi"] body :not(.brand, .brand *) { letter-spacing: normal !important; }
-#lang-toggle { font-family: var(--sans); }
+.lang-pill { flex: 0 0 auto; display: inline-flex; align-items: center; height: 2.5rem; padding: .25rem; gap: .15rem; border-radius: 999px;
+  border: 1px solid rgba(217,188,131,.35); background: none; cursor: pointer; font-family: var(--sans); }
+.lang-pill span { display: grid; place-items: center; min-width: 1.9rem; height: 100%; padding: 0 .4rem; border-radius: 999px;
+  color: rgba(243,234,217,.6); font-size: .8rem; font-weight: 650; line-height: 1; }
+.lang-pill span[data-l="hi"] { font-size: .95rem; }
+.lang-pill[data-cur="en"] span[data-l="en"], .lang-pill[data-cur="hi"] span[data-l="hi"] { background: var(--gold); color: #1d1a2e; }
+.lang-pill:hover span { color: #f3ead9; }
+.lang-pill[data-cur="en"]:hover span[data-l="en"], .lang-pill[data-cur="hi"]:hover span[data-l="hi"] { color: #1d1a2e; }
+.lang-pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 640px) { .lang-pill { height: 2.75rem; } .lang-pill span { min-width: 1.75rem; padding: 0 .3rem; } }
 html[lang=hi] .scene-panchang { background-image: url("/static/img/scenes/panchang.hi.svg"); }
 html[lang=hi] .scene-navagraha { background-image: url("/static/img/scenes/navagraha.hi.svg"); }
 /* The Sanskrit name above already reads as Hindi, so skip the repeated romanised and English names. */
