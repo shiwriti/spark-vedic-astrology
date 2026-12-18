@@ -1502,9 +1502,7 @@
       kids.push(s("defs", null, grad, clip));
 
       // lane labels: drawn last and shifted by the scroll offset (pinLanes) so they stay on the left while the timeline scrolls
-      const lanes = s("g", { class: "lr-lanes" },
-        s("rect", { x: -2, y: 0, width: X0 - 4, height: H, class: "lr-lane-bg" }),
-        s("line", { x1: X0 - 6, x2: X0 - 6, y1: 0, y2: H, class: "lr-lane-edge" }));
+      const lanes = s("g", { class: "lr-lanes" });
       [["Mahadasha", LANE.md], ["Antardasha", LANE.ad], ["Saturn", LANE.sat], ["Jupiter", LANE.jup], ["Rahu–Ketu", LANE.rah]].forEach(([t, [y1, y2]]) =>
         lanes.append(s("rect", { x: 4, y: (y1 + y2) / 2 - 11, width: X0 - 14, height: 22, rx: 11, class: "lr-lane-pill" }),
           s("text", { x: (X0 - 10) / 2, y: (y1 + y2) / 2 + 4, "text-anchor": "middle", class: "lr-lane" }, t)));
@@ -1678,7 +1676,10 @@
       const svg = riverSlot.querySelector(".lr-svg"), lanes = svg && svg.querySelector(".lr-lanes");
       if (!lanes) return;
       const k = W / (svg.getBoundingClientRect().width || 1200);
-      lanes.setAttribute("transform", `translate(${riverSlot.scrollLeft * k} 0)`);
+      const off = riverSlot.scrollLeft * k, clip = svg.querySelector("clipPath rect");
+      lanes.setAttribute("transform", `translate(${off} 0)`);
+      // the timeline is clipped at the label column, so it never slides under the (transparent) labels
+      if (clip) clip.setAttribute("x", X0 + off);
       lanes.classList.toggle("pinned", riverSlot.scrollLeft > 4);
     }
     riverSlot.addEventListener("scroll", pinLanes, { passive: true });
