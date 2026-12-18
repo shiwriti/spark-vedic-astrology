@@ -1500,9 +1500,10 @@
       const clip = s("clipPath", { id: uid + "-c" }, s("rect", { x: X0, y: 0, width: X1 - X0, height: H }));
       kids.push(s("defs", null, grad, clip));
 
-      // lane labels
+      // lane labels: drawn last and shifted by the scroll offset (pinLanes) so they stay on the left while the timeline scrolls
+      const lanes = s("g", { class: "lr-lanes" });
       [["Mahadasha", LANE.md], ["Antardasha", LANE.ad], ["Saturn", LANE.sat], ["Jupiter", LANE.jup], ["Rahu–Ketu", LANE.rah]].forEach(([t, [y1, y2]]) =>
-        kids.push(s("rect", { x: 4, y: (y1 + y2) / 2 - 11, width: X0 - 14, height: 22, rx: 11, class: "lr-lane-pill" }),
+        lanes.append(s("rect", { x: 4, y: (y1 + y2) / 2 - 11, width: X0 - 14, height: 22, rx: 11, class: "lr-lane-pill" }),
           s("text", { x: (X0 - 10) / 2, y: (y1 + y2) / 2 + 4, "text-anchor": "middle", class: "lr-lane" }, t)));
 
       // axis ticks
@@ -1593,7 +1594,7 @@
         const lx = anchor === "start" ? Math.max(X0, nx - 8) : anchor === "end" ? Math.min(X1, nx + 8) : nx;
         g.appendChild(s("text", { x: lx, y: H - 6, class: "lr-now-l", "text-anchor": anchor }, `You are here · ${ageAt(NOW).toFixed(1)}`));
       }
-      kids.push(g);
+      kids.push(g, lanes);
       return s("svg", { viewBox: `0 0 ${W} ${H}`, class: "lr-svg", role: "img", "aria-label": "River of Life timeline of dashas and slow-planet cycles" }, ...kids);
     }
 
@@ -1670,15 +1671,28 @@
 
     const detailSlot = h("div"), focusSlot = h("div"), chartsSlot = h("div"), readSlot = h("div"), areaSlot = h("div"), riverSlot = h("div", { class: "lr-scroll" }), zoomSlot = h("div", { class: "lr-zoom" });
 
+    function pinLanes() {
+      const svg = riverSlot.querySelector(".lr-svg"), lanes = svg && svg.querySelector(".lr-lanes");
+      if (!lanes) return;
+      const k = W / (svg.getBoundingClientRect().width || 1200);
+      lanes.setAttribute("transform", `translate(${riverSlot.scrollLeft * k} 0)`);
+      lanes.classList.toggle("pinned", riverSlot.scrollLeft > 4);
+    }
+    riverSlot.addEventListener("scroll", pinLanes, { passive: true });
+
     function render() {
       const keep = riverSlot.scrollLeft;
       clear(riverSlot).appendChild(river());
       requestAnimationFrame(() => {
-        if (riverSlot.scrollWidth <= riverSlot.clientWidth) return;
-        const now = riverSlot.querySelector(".lr-now");
-        if (keep || !now) { riverSlot.scrollLeft = keep; return; }
-        const r = now.getBoundingClientRect(), box = riverSlot.getBoundingClientRect();
-        riverSlot.scrollLeft = r.left - box.left - riverSlot.clientWidth / 2;
+        if (riverSlot.scrollWidth > riverSlot.clientWidth) {
+          const now = riverSlot.querySelector(".lr-now");
+          if (keep || !now) riverSlot.scrollLeft = keep;
+          else {
+            const r = now.getBoundingClientRect(), box = riverSlot.getBoundingClientRect();
+            riverSlot.scrollLeft = r.left - box.left - riverSlot.clientWidth / 2;
+          }
+        }
+        pinLanes();
       });
       const [a, b] = win();
       const life = st.zoom === "life", yA = new Date(a).getUTCFullYear(), yB = new Date(b).getUTCFullYear();
