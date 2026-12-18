@@ -384,6 +384,8 @@
     panchang: ["panchang", "Temple gopuram beneath an arc of moon phases"],
     graha: ["navagraha", "The nine grahas above a navagraha shrine"],
     journal: ["journal", "A journal open on a desk beside a moonlit window"],
+    lalkitab: ["lalkitab", "An open red book glowing between oil lamps under the night sky"],
+    match: ["matching", "Two birth charts meeting above a wedding mandap and sacred fire"],
   };
   async function route() {
     const parts = (location.hash.replace(/^#\//, "") || "dashboard").split("/");
