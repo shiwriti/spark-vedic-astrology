@@ -107,6 +107,15 @@ Not encoded: the longevity chapter, and the book's rules on death, fertility and
 
 Two conventions are fixed and listed on the page: Rahu is exalted in Gemini and Ketu in Sagittarius, and house 9 is woken by Jupiter. Placement notes in `lal_kitab_notes.js` are short paraphrases in our own words. They leave out lifespan, death and illness claims, and only include gentle, low-cost remedies, which are optional. The reference book is not stored in this repo (`/private/` is gitignored).
 
+## Hindi
+The "अ हिंदी" / "A English" item in the account menu switches the interface to Hindi. The choice is saved in the browser. The Hindi text is written in plain, natural Hindi rather than word-for-word transliteration, and it uses the usual Jyotish terms (भाव, दशा, गोचर, नवांश).
+
+- `web/static/js/i18n.js` translates text on the page after it renders. Numbers, dates, planet and sign names inside a sentence become `{0}` slots, so one entry covers every chart. Long passages are matched one sentence at a time.
+- `web/static/i18n/hi.js` is the dictionary, about 3,300 entries. It is loaded only when Hindi is on.
+- The Panchang and Navagraha banners have Hindi versions (`img/scenes/*.hi.svg`).
+- These stay in English: lessons, the glossary, Lal Kitab rule texts, anything you type (journal, tutor questions) and profile names.
+- A sentence the dictionary hasn't seen appears in English. `I18N.misses()` in the browser console lists them. The tutor's replies follow English keywords, so questions typed in Hindi may not be understood.
+
 ## Important
 Astrology is a traditional interpretive system, not an established science. The app gives no guarantees,
 probability scores, or predictions about death or serious illness, and is not a substitute for medical, legal or financial advice.

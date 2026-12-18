@@ -565,7 +565,7 @@
         const el = h("button", { class: "graha-card", onclick: () => grahaDrawer(g.name) },
           M.orb(g.name, true),
           h("span", { class: "graha-sa", lang: "sa" }, g.sa),
-          h("strong", { class: "graha-name" }, g.iast), h("span", { class: "muted small" }, `${g.name} · ${g.title}`),
+          h("strong", { class: "graha-name" }, g.iast), h("span", { class: "muted small" }, h("span", { class: "graha-en" }, `${g.name} · `), g.title),
           p ? h("span", { class: "graha-now small" }, `Now in ${p.sign_name} ${M.dms(p.deg)}${p.retro ? " ᴿ" : ""}`) : null);
         el.style.setProperty("--c", g.color); el.style.setProperty("--i", i);
         return el;
@@ -574,8 +574,8 @@
       h("div", { class: "rashi-grid" }, M.RASHIS.map((r, i) => {
         const el = h("button", { class: ["rashi-card", r.element], onclick: () => explain("sign", r.name) },
           h("span", { class: "rashi-big", "aria-hidden": "true" }, r.glyph),
-          h("span", { class: "graha-sa", lang: "sa" }, r.sa), h("strong", null, r.iast),
-          h("span", { class: "muted small" }, `${r.name} · ${r.symbol} · lord ${r.lord}`));
+          h("span", { class: "graha-sa", lang: "sa" }, r.sa), h("strong", { class: "graha-name" }, r.iast),
+          h("span", { class: "muted small" }, h("span", { class: "graha-en" }, `${r.name} · `), `${r.symbol} · lord ${r.lord}`));
         el.style.setProperty("--i", i);
         return el;
       })),
@@ -1277,9 +1277,9 @@
       const ag = LK.age, agP = P[ag.planet];
       const remList = (items) => items.length ? h("div", { class: "lk-rem" },
         h("div", { class: "small muted" }, "Optional traditional remedies. Pick one, if you like, and keep it up for 40 to 43 days."),
-        h("ul", null, items.map(r => h("li", null, r)))) : "";
+        h("ul", { lang: "en" }, items.map(r => h("li", null, r)))) : "";
       const TONE = { good: "supportive", watch: "challenging", neutral: "" }, TONE_TXT = { good: "helps", watch: "watch", neutral: "note" };
-      const ruleEl = r => h("li", { class: "lk-rule" }, badge(TONE[r.tone], TONE_TXT[r.tone]), " ", r.text,
+      const ruleEl = r => h("li", { class: "lk-rule" }, badge(TONE[r.tone], TONE_TXT[r.tone]), " ", h("span", { lang: "en" }, r.text),
         simple ? "" : [r.why ? h("div", { class: "small muted" }, "When: " + r.why + ".") : "",
           r.ages ? h("div", { class: "small muted" }, "Ages the book points to: " + r.ages.join(", ") + ".") : ""]);
       const planetEl = (p, D = LK) => {
@@ -2187,12 +2187,12 @@
       const note = h("input", { placeholder: "What actually happened? (optional)", maxlength: 4000 });
       const add = async v => { await api(`/api/journal/${e.id}/outcomes`, { method: "POST", body: { verdict: v, note: note.value } }); route(); };
       return h("div", { class: "card entry" },
-        h("div", { class: "spread" }, h("strong", null, e.title), h("span", null, badge(e.source === "me" ? "" : e.source === "ai" ? "ai" : "rule", e.source === "me" ? "my reading" : e.source), badge(latest(e)))),
+        h("div", { class: "spread" }, h("strong", { translate: "no" }, e.title), h("span", null, badge(e.source === "me" ? "" : e.source === "ai" ? "ai" : "rule", e.source === "me" ? "my reading" : e.source), badge(latest(e)))),
         h("p", { class: "small muted" }, `Recorded ${e.created_at}` + (e.window_start ? ` · window ${e.window_start} → ${e.window_end || "?"}` : "") +
           (e.chart_snapshot.dasha_current && e.chart_snapshot.dasha_current.md ? ` · dasha then: ${e.chart_snapshot.dasha_current.md.lord}/${(e.chart_snapshot.dasha_current.ad || {}).lord || ""}` : "")),
-        h("div", { class: "prediction" }, e.prediction), e.basis ? h("p", { class: "small" }, h("strong", null, "Basis: "), e.basis) : null,
+        h("div", { class: "prediction", translate: "no" }, e.prediction), e.basis ? h("p", { class: "small" }, h("strong", null, "Basis: "), h("span", { translate: "no" }, e.basis)) : null,
         h("p", { class: "small muted" }, "🔒 The original prediction can't be edited. Outcomes you record below are appended, never overwritten."),
-        e.outcomes.map(o => h("div", { class: "small" }, badge(o.verdict), `${o.created_at}: ${o.note || ""}`)),
+        e.outcomes.map(o => h("div", { class: "small" }, badge(o.verdict), h("span", { translate: "no" }, `${o.created_at}: ${o.note || ""}`))),
         state.viewAs ? null : h("div", { class: "row verdicts", style: "margin-top:.5rem" }, note,
           [["match", "Seemed to match"], ["partial", "Partly"], ["miss", "Missed"], ["ambiguous", "Ambiguous"], ["too-early", "Too early to tell"]].map(([v, t]) => h("button", { onclick: () => add(v) }, t)),
           h("button", { class: "danger", onclick: async () => { if (confirm("Delete this entry and its outcomes?")) { await api(`/api/journal/${e.id}`, { method: "DELETE" }); route(); } } }, "Delete")));
@@ -2531,6 +2531,10 @@
     { name: "Jyotishi Kavita Sharma", short: "Kavita ji", focus: "Learning Jyotish from your own chart" },
     { name: "Acharya Venkatesh Rao", short: "Venkatesh ji", focus: "Ashtakavarga and Gochara" },
   ];
+  const ASTRO_HI = ["पं. रघुनाथ शास्त्री", "पंडितजी", "आचार्य मीनाक्षी अय्यर", "मीनाक्षी जी", "पं. देवदत्त जोशी", "जोशी जी", "ज्योतिषी आनंद कुलकर्णी", "आनंद जी",
+    "आचार्य सावित्री भट", "सावित्री जी", "पं. हरीश मिश्र", "मिश्र जी", "आचार्य लक्ष्मी नारायण", "लक्ष्मी जी", "पं. गोपाल देशपांडे", "गोपाल जी",
+    "ज्योतिषी कविता शर्मा", "कविता जी", "आचार्य वेंकटेश राव", "वेंकटेश जी"];
+  window.I18N.addNames(ASTROLOGERS.flatMap(a => [a.name, a.short]).map((n, i) => [n, ASTRO_HI[i]]));
   const TUTOR_EXAMPLES = ["What does my career look like?", "Can you explain my Navamsa?", "How is my current dasha working with the transits?",
     "Tell me about my 10th house", "Where is my Saturn?", "Do I have any yogas?", "What should I study next?"];
   const OPENERS = ["Let me look at the chart.", "Okay, I have the chart in front of me.", "Good question. Let me check.",
@@ -2618,7 +2622,7 @@
         h("div", { class: "tutor-chips" }, TUTOR_EXAMPLES.map(q => h("button", { type: "button", class: "tutor-chip", onclick: () => tutorAsk(q) }, q))));
     }
     if (wait <= 0) for (const m of msgs) {
-      if (m.role === "user") log.append(h("div", { class: "tutor-msg me" }, m.text));
+      if (m.role === "user") log.append(h("div", { class: "tutor-msg me", translate: "no" }, m.text));
       else log.append(h("div", { class: "tutor-msg bot" }, m.error ? notice("bad", m.error) : m.nodes));
     }
     if (tutor.busy && wait <= 0) log.append(h("p", { class: "astro-typing small muted" }, `${a.short} is typing`, h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i"))));
@@ -2749,6 +2753,7 @@
   async function loadProfiles() {
     const { profiles } = await api("/api/profiles");
     state.profiles = profiles;
+    window.I18N.addNames(profiles.flatMap(p => [p.name, p.name.split(" ")[0]]).map(n => [n, n]));
     if (!profiles.find(p => p.id === state.pid)) state.pid = profiles.length ? profiles[0].id : null;
     clear(select);
     if (!profiles.length) select.appendChild(h("option", { value: "" }, "No profiles"));
@@ -2768,6 +2773,9 @@
   document.addEventListener("click", e => { if (topMenu.open && !topMenu.contains(e.target)) topMenu.open = false; });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && topMenu.open) { topMenu.open = false; topMenu.querySelector("summary").focus(); } });
   window.addEventListener("hashchange", () => { if (!document.body.classList.contains("locked")) route(); });
+  const langBtn = document.getElementById("lang-toggle");
+  langBtn.textContent = window.I18N.lang === "hi" ? "A English" : "अ हिंदी";
+  langBtn.addEventListener("click", () => window.I18N.setLang(window.I18N.lang === "hi" ? "en" : "hi"));
   document.getElementById("sign-out").addEventListener("click", async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* signed out locally regardless */ }
     // Per-account choices must not carry over to whoever signs in next on this device.

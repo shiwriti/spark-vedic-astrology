@@ -9,11 +9,12 @@
 <title>Spark Vedic Astrology</title>
 <link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
 <link rel="stylesheet" href="/static/css/app.css">
+<script src="/static/js/i18n.js"></script>
 </head>
 <body>
 <div class="cosmos" aria-hidden="true"><div class="nebula"></div><div class="stars"></div><div class="mandala-bg"></div><span class="shoot s1"></span><span class="shoot s2"></span></div>
 <header class="topbar">
-  <a class="brand" href="#/dashboard" aria-label="Spark Vedic Astrology, home"><span class="brand-word"><span class="bwd-main">Spark Astrology</span><span class="bwd-tag">together we shine</span></span></a>
+  <a class="brand" href="#/dashboard" aria-label="Spark Vedic Astrology, home"><span class="brand-word"><span class="bwd-main" translate="no">Spark Astrology</span><span class="bwd-tag">together we shine</span></span></a>
   <a class="brand-name brand-wheel" href="#/dashboard" title="Vasishtha and Arundhati: together we shine" tabindex="-1" aria-hidden="true"><span class="bw-spin"><img src="/static/img/hero-wheel.svg" alt=""></span><span class="bw-hub"><img src="/static/img/logo-hub.svg" alt=""></span><span class="bw-sky"><img src="/static/img/logo-sky.svg" alt=""></span></a>
   <div class="profile-bar">
     <details class="menu" id="top-menu">
@@ -27,6 +28,7 @@
         <a href="#/privacy" role="menuitem">Privacy &amp; password</a>
         <a id="methods-link" href="#/methods" role="menuitem" hidden>Methods</a>
         <a id="accounts-link" href="#/accounts" role="menuitem" hidden>Accounts</a>
+        <button id="lang-toggle" type="button" role="menuitem" translate="no">अ हिंदी</button>
         <button id="sign-out" type="button" role="menuitem">⏻ Sign out</button>
       </div>
     </details>
@@ -47,7 +49,7 @@
     <summary class="more-btn">More <span aria-hidden="true">▾</span></summary>
     <div class="menu-pop" id="nav-more-pop"></div>
   </details>
-  <label class="profile-pick"><span class="sr">Active profile</span><select id="profile-select"></select></label>
+  <label class="profile-pick"><span class="sr">Active profile</span><select id="profile-select" translate="no"></select></label>
 </nav>
 <main id="view" tabindex="-1"></main>
 <aside id="drawer" class="drawer" aria-live="polite" hidden>

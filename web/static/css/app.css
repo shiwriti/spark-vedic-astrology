@@ -1456,3 +1456,12 @@ li.lk-now{font-weight:600}
   .lk-year-mid { grid-column: 1 / -1; grid-row: 1; }
   .lk-step.next { justify-self: end; }
 }
+
+/* Hindi: headings fall back to the Devanagari serif, and letter-spacing is dropped because it breaks the joined headline of Devanagari letters. */
+html[lang="hi"] { --serif: "Cinzel", "Tiro Devanagari Sanskrit", "Kohinoor Devanagari", "Noto Serif Devanagari", Georgia, serif; }
+html[lang="hi"] body :not(.brand, .brand *) { letter-spacing: normal !important; }
+#lang-toggle { font-family: var(--sans); }
+html[lang=hi] .scene-panchang { background-image: url("/static/img/scenes/panchang.hi.svg"); }
+html[lang=hi] .scene-navagraha { background-image: url("/static/img/scenes/navagraha.hi.svg"); }
+/* The Sanskrit name above already reads as Hindi, so skip the repeated romanised and English names. */
+html[lang=hi] .graha-name, html[lang=hi] .graha-en { display: none; }
