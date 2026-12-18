@@ -1460,6 +1460,37 @@ li.lk-now{font-weight:600}
 /* Hindi: headings fall back to the Devanagari serif, and letter-spacing is dropped because it breaks the joined headline of Devanagari letters. */
 html[lang="hi"] { --serif: "Cinzel", "Tiro Devanagari Sanskrit", "Kohinoor Devanagari", "Noto Serif Devanagari", Georgia, serif; }
 html[lang="hi"] body :not(.brand, .brand *) { letter-spacing: normal !important; }
+.music-pill { flex: 0 0 auto; position: relative; display: inline-flex; align-items: center; height: 2.5rem; padding: .25rem; gap: .1rem;
+  border-radius: 999px; border: 1px solid rgba(217,188,131,.35); }
+.mp-btn { display: grid; place-items: center; width: 1.95rem; height: 100%; padding: 0; border: 0; border-radius: 999px; background: none;
+  color: rgba(243,234,217,.75); cursor: pointer; list-style: none; }
+.mp-btn::-webkit-details-marker { display: none; }
+.mp-btn svg { width: 1.05rem; height: 1.05rem; fill: currentColor; }
+.mp-btn:hover { color: #f3ead9; background: rgba(217,188,131,.14); }
+.mp-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+#music-play .i-pause, .music-pill.on #music-play .i-play { display: none; }
+.music-pill.on #music-play .i-pause { display: block; }
+.music-pill.on #music-play { background: var(--gold); color: #1d1a2e; }
+.music-vol summary svg path:not(.spk) { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.music-vol .mx, .music-pill.muted .music-vol .w1, .music-pill.muted .music-vol .w2 { display: none; }
+.music-pill.muted .music-vol .mx { display: inline; }
+.music-vol[open] summary { color: #f3ead9; background: rgba(217,188,131,.18); }
+.music-pop { position: absolute; top: calc(100% + .5rem); right: 0; z-index: 60; width: 15rem; padding: .75rem .9rem .6rem; border-radius: 14px;
+  background: #1d1a2e; border: 1px solid rgba(217,188,131,.35); box-shadow: 0 12px 30px rgba(0,0,0,.45); color: #f3ead9; }
+.mp-title { margin: 0 0 .5rem; font-family: var(--serif); font-size: .85rem; letter-spacing: .04em; color: var(--gold); }
+.mp-row { display: flex; align-items: center; gap: .5rem; }
+.mp-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--gold); }
+.mp-step { width: 2rem; height: 2rem; flex: 0 0 auto; border-radius: 999px; border: 1px solid rgba(217,188,131,.4); background: none; color: #f3ead9;
+  font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.mp-step:hover { background: rgba(217,188,131,.16); }
+.mp-pct { display: block; margin-top: .35rem; text-align: center; font-size: .8rem; color: rgba(243,234,217,.7); }
+/* phones: no room beside the wordmark, so the player floats bottom-left, opposite the astrologer button */
+@media (max-width: 640px) {
+  .music-pill { position: fixed; left: .75rem; bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); z-index: 70; height: 2.75rem;
+    background: rgba(29,26,46,.9); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .mp-btn { width: 2.1rem; }
+  .music-pop { top: auto; bottom: calc(100% + .5rem); right: auto; left: 0; }
+}
 .lang-pill { flex: 0 0 auto; display: inline-flex; align-items: center; height: 2.5rem; padding: .25rem; gap: .15rem; border-radius: 999px;
   border: 1px solid rgba(217,188,131,.35); background: none; cursor: pointer; font-family: var(--sans); }
 .lang-pill span { display: grid; place-items: center; min-width: 1.9rem; height: 100%; padding: 0 .4rem; border-radius: 999px;

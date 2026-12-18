@@ -2797,6 +2797,7 @@
   langBtn.dataset.cur = window.I18N.lang;
   langBtn.setAttribute("aria-label", window.I18N.lang === "hi" ? "भाषा: हिंदी। अंग्रेज़ी में बदलें" : "Language: English. Switch to Hindi");
   langBtn.addEventListener("click", () => window.I18N.setLang(window.I18N.lang === "hi" ? "en" : "hi"));
+  initMusic();
   document.getElementById("sign-out").addEventListener("click", async () => {
     try { await api("/api/auth/logout", { method: "POST" }); } catch (e) { /* signed out locally regardless */ }
     // Per-account choices must not carry over to whoever signs in next on this device.
@@ -2805,6 +2806,69 @@
     history.replaceState(null, "", "#/dashboard");
     showAuth(false);
   });
+
+  // Background chant. Browsers only allow sound after a user gesture, so playback starts on the first tap or key
+  // unless the user paused it earlier. Volume goes through a Web Audio gain node because iOS ignores audio.volume.
+  function initMusic() {
+    const hi = window.I18N.lang === "hi";
+    const L = hi ? { play: "संगीत चलाएँ", pause: "संगीत रोकें", vol: "आवाज़", title: "गणेश मंत्र", down: "आवाज़ कम करें", up: "आवाज़ बढ़ाएँ" }
+      : { play: "Play music", pause: "Pause music", vol: "Volume", title: "Ganesha mantra", down: "Lower volume", up: "Raise volume" };
+    const box = document.getElementById("music"), playBtn = document.getElementById("music-play"), volBox = document.getElementById("music-vol");
+    const range = document.getElementById("music-range"), pct = document.getElementById("music-pct");
+    // The top bar is transformed (hide on scroll), which would trap a fixed child, so phones host the player on <body>.
+    const home = box.parentElement, anchor = box.nextElementSibling, phone = window.matchMedia("(max-width: 640px)");
+    const place = () => { if (phone.matches) document.body.appendChild(box); else home.insertBefore(box, anchor); };
+    place(); phone.addEventListener("change", place);
+    const audio = new Audio("/static/audio/ganesha-mantra.mp3");
+    audio.loop = true; audio.preload = "none";
+    let vol = Math.max(0, Math.min(100, parseInt(localStorage.getItem("musicVol") ?? "25", 10) || 0));
+    let off = localStorage.getItem("music") === "off";
+    let ctx = null, gain = null;
+    const t0 = parseFloat(sessionStorage.getItem("musicAt") || "0");
+    if (t0 > 0) audio.currentTime = t0;
+    window.addEventListener("pagehide", () => sessionStorage.setItem("musicAt", String(audio.currentTime || 0)));
+    const applyVol = () => { if (gain) gain.gain.value = vol / 100; else audio.volume = vol / 100; };
+    const sync = () => {
+      const on = !audio.paused;
+      box.classList.toggle("on", on); box.classList.toggle("muted", vol === 0);
+      playBtn.setAttribute("aria-label", on ? L.pause : L.play); playBtn.title = on ? L.pause : L.play;
+      range.value = vol; pct.textContent = `${vol}%`;
+    };
+    const start = () => {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!ctx && AC) {
+        try { ctx = new AC(); gain = ctx.createGain(); ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination); audio.volume = 1; }
+        catch { ctx = null; gain = null; }
+      }
+      applyVol();
+      return Promise.all([ctx ? ctx.resume() : null, audio.play()]).then(() => {
+        if (ctx && ctx.state !== "running") { audio.pause(); throw new Error("blocked"); }
+      });
+    };
+    const kick = e => {
+      if (off || box.contains(e.target)) return;
+      start().then(() => drop()).catch(() => {});
+    };
+    const drop = () => ["pointerdown", "keydown"].forEach(t => document.removeEventListener(t, kick, true));
+    ["pointerdown", "keydown"].forEach(t => document.addEventListener(t, kick, true));
+    playBtn.addEventListener("click", () => {
+      if (audio.paused) { off = false; localStorage.setItem("music", "on"); drop(); start().catch(() => {}); }
+      else { off = true; localStorage.setItem("music", "off"); audio.pause(); }
+    });
+    const setVol = v => { vol = Math.max(0, Math.min(100, Math.round(v))); localStorage.setItem("musicVol", String(vol)); applyVol(); sync(); };
+    range.addEventListener("input", () => setVol(+range.value));
+    volBox.querySelectorAll(".mp-step").forEach(b => {
+      b.setAttribute("aria-label", +b.dataset.d < 0 ? L.down : L.up);
+      b.addEventListener("click", () => setVol(vol + +b.dataset.d));
+    });
+    volBox.querySelector("summary").setAttribute("aria-label", L.vol); volBox.querySelector("summary").title = L.vol;
+    range.setAttribute("aria-label", L.vol); volBox.querySelector(".mp-title").textContent = L.title;
+    document.addEventListener("click", e => { if (volBox.open && !volBox.contains(e.target)) volBox.open = false; });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && volBox.open) { volBox.open = false; volBox.querySelector("summary").focus(); } });
+    audio.addEventListener("play", sync); audio.addEventListener("pause", sync);
+    sync();
+    if (!off) start().then(drop).catch(() => {});
+  }
 
   (async function boot() {
     try {

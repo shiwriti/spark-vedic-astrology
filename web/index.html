@@ -17,6 +17,21 @@
   <a class="brand" href="#/dashboard" aria-label="Spark Vedic Astrology, home"><span class="brand-word"><span class="bwd-main" translate="no">Spark Astrology</span><span class="bwd-tag">together we shine</span></span></a>
   <a class="brand-name brand-wheel" href="#/dashboard" title="Vasishtha and Arundhati: together we shine" tabindex="-1" aria-hidden="true"><span class="bw-spin"><img src="/static/img/hero-wheel.svg" alt=""></span><span class="bw-hub"><img src="/static/img/logo-hub.svg" alt=""></span><span class="bw-sky"><img src="/static/img/logo-sky.svg" alt=""></span></a>
   <div class="profile-bar">
+    <div class="music-pill" id="music" translate="no">
+      <button id="music-play" class="mp-btn" type="button"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+      <details class="music-vol" id="music-vol">
+        <summary class="mp-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w1" d="M15 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M17.6 6.8a7.5 7.5 0 0 1 0 10.4"/><path class="mx" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></summary>
+        <div class="music-pop">
+          <p class="mp-title"></p>
+          <div class="mp-row">
+            <button type="button" class="mp-step" data-d="-10">−</button>
+            <input type="range" id="music-range" min="0" max="100" step="5">
+            <button type="button" class="mp-step" data-d="10">+</button>
+          </div>
+          <output id="music-pct" class="mp-pct"></output>
+        </div>
+      </details>
+    </div>
     <button id="lang-toggle" class="lang-pill" type="button" translate="no" aria-label="Language: English. Switch to Hindi" title="भाषा / Language"><span data-l="en">EN</span><span data-l="hi">हिं</span></button>
     <details class="menu" id="top-menu">
       <summary class="menu-btn" aria-label="Menu" title="Menu">⋯</summary>
