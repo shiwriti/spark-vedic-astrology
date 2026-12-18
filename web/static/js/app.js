@@ -972,13 +972,24 @@
   const TONE_PLAIN = { supported: "looks good", mixed: "ups and downs", effort: "needs patience" };
   const PROMISE_PLAIN = { strong: "strong base", "strong with effort": "good base, needs effort", mixed: "mixed base", "slow to build": "builds slowly" };
   const simpleMode = () => state.readMode !== "detailed";
-  // Simple / Detailed switch shared by the Charts reading and River of Life. Saved for next time.
-  function readModeToggle(onChange) {
-    const btn = m => h("button", { type: "button", class: ["seg-btn", state.readMode === m && "on"], "aria-pressed": String(state.readMode === m),
-      title: m === "simple" ? "Everyday language" : "Show the astrological reasoning (houses, lords, bindus)",
-      onclick: () => { if (state.readMode === m) return; state.readMode = m; localStorage.setItem("readMode", m); onChange(); } },
-      m === "simple" ? "Simple" : "Detailed");
-    return h("div", { class: "seg read-mode", role: "group", "aria-label": "Reading style" }, btn("simple"), btn("detailed"));
+  // One Simple / Detailed switch in the top bar drives every reading in the app. Sections that depend on it
+  // register a redraw with onReadMode(); redraws for sections no longer on the page are dropped.
+  const readSubs = new Map();
+  function onReadMode(el, redraw) {
+    for (const k of readSubs.keys()) if (!k.isConnected) readSubs.delete(k);
+    readSubs.set(el, redraw);
+  }
+  function setReadMode(m) {
+    if (state.readMode === m) return;
+    state.readMode = m; localStorage.setItem("readMode", m); syncReadToggle();
+    [...readSubs].forEach(([el, redraw]) => { readSubs.delete(el); if (el.isConnected) redraw(); });
+    if (tutor.el) tutorRender();
+  }
+  function syncReadToggle() {
+    const b = document.getElementById("read-toggle");
+    if (!b) return;
+    b.dataset.cur = state.readMode;
+    b.setAttribute("aria-label", simpleMode() ? "Reading style: Simple. Switch to Detailed" : "Reading style: Detailed. Switch to Simple");
   }
   function transitReading(natal, live, S) {
     const t = live.transits, cur = live.chart.dasha.current || {}, useLagna = natal.lagna.reliable;
@@ -1024,8 +1035,6 @@
       : h("p", { class: "small muted" }, "No life area is strongly switched on by the dasha or a double transit on this date."))
       : h("p", { class: "small muted" }, "Working out which areas are active…");
     const el = card(`What ${dmy(t.date)} brings`,
-      h("div", { class: "read-mode-row" }, h("span", { class: "small muted" }, simple ? "In everyday words" : "With the astrological reasoning"),
-        readModeToggle(() => el.replaceWith(transitReading(natal, live, S)))),
       S ? h("p", null, simple && S.simple_summary ? S.simple_summary : S.summary) : h("p", { class: "small muted" }, "From the dasha you are running and where the slow planets are on this date."),
       h("h4", { class: "rd-h" }, "Active areas"), areaList,
       lords.length ? [h("h4", { class: "rd-h" }, "Your period"), h("ul", { class: "rd-list" }, dashaItems)] : "",
@@ -1033,6 +1042,7 @@
       ss && ss.active ? notice("warn", `${ss.status}. Tradition reads this as a stretch of pressure and responsibility that tends to build maturity. It isn't a prediction of misfortune.`) : "",
       useLagna ? "" : notice("info", "Birth time unknown, so houses are counted from the Moon."),
       h("p", { class: "small muted" }, "These are traditional readings, not certainties. Faster planets (Sun to Mars) move within weeks. See the transit table below and Planet details for the birth chart."));
+    onReadMode(el, () => el.replaceWith(transitReading(natal, live, S)));
     return el;
   }
 
@@ -1307,7 +1317,8 @@
             remList([...((p.note && p.note.remedies) || []), ...p.rules.filter(r => r.remedy).map(r => r.remedy)])));
       };
       const sleepy = LK.houses.filter(x => x.asleep);
-      const top = h("div", { class: "row lk-top" }, viewSeg(), readModeToggle(paint));
+      onReadMode(slot, paint);
+      const top = h("div", { class: "row lk-top" }, viewSeg());
       if (view === "year" && Y) { clear(slot).append(top, ...yearView(simple, planetEl, ruleEl, remList).filter(Boolean)); return; }
       clear(slot).append(
         top,
@@ -1747,10 +1758,9 @@
         const li = (xs, cls) => xs.map(x => h("li", { class: cls }, x.text, h("span", { class: "lr-w" }, x.w >= 1.5 ? "strong" : x.w >= 1 ? "moderate" : "minor")));
         // Simple mode: the top three reasons each way, in everyday words, without weights.
         const sli = (xs, cls) => xs.filter(x => x.plain).slice(0, 3).map(x => h("li", { class: cls }, x.plain));
-        const head = h("div", { class: "read-mode-row" }, h("span", { class: "small muted" }, simple ? "In everyday words" : "With the astrological reasoning"),
-          readModeToggle(() => fillSyn(S)));
+        onReadMode(synList, () => fillSyn(S));
         if (simple) {
-          clear(synList).append(head, ...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
+          clear(synList).append(...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
             h("summary", null, h("b", null, a.title), h("span", { class: "lr-st" }, STATE_PLAIN[a.state]), a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, TONE_PLAIN[a.tone]) : "",
               h("span", { class: "lr-pr" }, PROMISE_PLAIN[a.promise.signal])),
             h("p", null, a.simple || a.text),
@@ -1758,10 +1768,10 @@
               h("div", null, h("h4", null, "Working for you"), a.promise.plus.length ? h("ul", null, sli(a.promise.plus, "plus")) : h("p", { class: "muted small" }, "Nothing stands out.")),
               h("div", null, h("h4", null, "Worth watching"), a.promise.minus.length ? h("ul", null, sli(a.promise.minus, "minus")) : h("p", { class: "muted small" }, "Nothing stands out."))),
             a.note ? h("p", { class: "small muted" }, a.note) : "")),
-            h("p", { class: "small muted" }, "These are traditional readings to reflect on, not certainties. Switch to Detailed to see the exact chart factors behind each line."));
+            h("p", { class: "small muted" }, "These are traditional readings to reflect on, not certainties. Switch to Detailed at the top of the page to see the exact chart factors behind each line."));
           return;
         }
-        clear(synList).append(head, ...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
+        clear(synList).append(...[...S.areas].sort((x, y) => order[x.state] - order[y.state]).map(a => h("details", { class: ["lr-sa", a.state.replace(" ", "-")] },
           h("summary", null, h("b", null, a.title), h("span", { class: "lr-st" }, a.state), a.tone !== "background" ? h("span", { class: ["lr-tn", a.tone] }, { supported: "well supported", mixed: "mixed", effort: "asks effort" }[a.tone]) : "",
             h("span", { class: "lr-pr" }, "Natal: ", a.promise.signal)),
           h("p", null, a.text),
@@ -1905,7 +1915,10 @@
         const buildShifts = () => {
           const t0 = ms(rA), t1 = ms(rB) + 864e5, span = t1 - t0;
           const pct = d => Math.max(0, Math.min(100, ((d == null ? t1 : ms(d)) - t0) / span * 100));
-          const kindOf = x => x.type === "transit" ? "Transit" : x.type === "dasha" ? "Antardasha" : "Pratyantar";
+          const simple = simpleMode();
+          const kindOf = x => simple ? (x.type === "transit" ? "Planet move" : x.type === "dasha" ? "Chapter" : "Short phase")
+            : x.type === "transit" ? "Transit" : x.type === "dasha" ? "Antardasha" : "Pratyantar";
+          const pl = x => simple && x.insight && x.insight.plain;
           const yrs = [], ys = Math.max(1, Math.ceil(span / (365.25 * 864e5) / 10));
           for (let y = new Date(t0).getUTCFullYear() + 1; Date.UTC(y, 0, 1) < t1; y++)
             if (y % ys === 0 && pct(y + "-01-01") > 7 && pct(y + "-01-01") < 93) yrs.push(y);
@@ -1927,10 +1940,11 @@
               h("div", { class: "lr-ev-body" },
                 h("div", { class: "lr-ev-title" }, h("span", { class: "lr-ev-kind" }, kindOf(x)),
                   h("b", null, x.type === "transit" ? x.title : x.title.replace(/ period$/, "")), now ? h("span", { class: "lr-sh-now" }, "Now") : ""),
-                x.insight ? h("p", { class: "lr-ev-head" }, h("span", { class: ["lr-ev-tone", `t-${x.insight.tone}`] }, TONE[x.insight.tone]), x.insight.headline) : "",
-                h("p", { class: "lr-ev-basis" }, x.basis, x.varga ? h("span", { class: "lr-ev-varga" }, ` · ${x.varga}`) : ""),
+                x.insight ? h("p", { class: "lr-ev-head" }, h("span", { class: ["lr-ev-tone", `t-${x.insight.tone}`] }, TONE[x.insight.tone]), pl(x) ? pl(x).head : x.insight.headline) : "",
+                pl(x) ? h("p", { class: "lr-ev-basis" }, pl(x).why, pl(x).varga ? ` ${pl(x).varga}` : "")
+                  : h("p", { class: "lr-ev-basis" }, x.basis, x.varga ? h("span", { class: "lr-ev-varga" }, ` · ${x.varga}`) : ""),
                 h("div", { class: "lr-sh-themes" }, x.themes.map(t => h("span", { class: t === r.title ? "on" : "", title: t }, areaName(t, true)))),
-                x.insight ? whyBox(x) : ""),
+                x.insight && !simple ? whyBox(x) : ""),
               UPAYA[x.lord] ? h("div", { class: "lr-ev-do" },
                 h("span", { class: "lr-ev-kind" }, "What you can do", tip(UPAYA_NOTE)),
                 h("p", { class: "lr-ev-do-lead" }, (x.insight && UPAYA_LEAD[x.insight.tone]) || "Optional practices", ` · ${x.lord}`),
@@ -1984,7 +1998,12 @@
               r.varga ? layer(`Divisional chart ${r.varga} ${r.varga_info.name}`, r.varga_factors, false) : "",
               layer(`Natal tendencies (D1, from ${r.frame})`, r.natal, false)))));
         // "What shifts inside this period": visual lanes + cards, built from rules.timeline (calculated dates).
-        chartsSlot.querySelector(".lr-wb-period").after(buildShifts());
+        const placeShifts = old => {
+          const sh = buildShifts();
+          if (old) old.replaceWith(sh); else chartsSlot.querySelector(".lr-wb-period").after(sh);
+          onReadMode(sh, () => placeShifts(sh));
+        };
+        placeShifts();
       }).catch(() => { if (tok === st.chartTok) { clear(readSlot); clear(chartsSlot).append(notice("warn", "Could not load the reading for this period.")); } });
 
       // One focus selector (shown above the Key events list) drives the event filter, life-area cards and reading theme.
@@ -2562,7 +2581,7 @@
   const CLOSERS = ["Does that make sense?", "Ask me if any part is unclear.", "We can go deeper into any of these.",
     "Remember, these are tendencies, not certainties.", ""];
   const IS_PERSON = /\b(are|r) (you|u) (a )?(real|human|person|bot|robot|ai|machine|computer|automated|program)\b|\breal (person|astrologer|human)\b|\b(talking|chatting) to (a )?(bot|human|person|machine)\b/i;
-  const tutor = { el: null, open: false, mode: localStorage.getItem("tutorMode") || "beginner", history: {}, busy: false, timer: null };
+  const tutor = { el: null, open: false, history: {}, busy: false, timer: null };
   const tutorKey = () => `tutorCount:${state.me ? state.me.username : ""}:${today()}`;
   const tutorUsed = () => +localStorage.getItem(tutorKey()) || 0;
   const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -2651,12 +2670,9 @@
       "aria-label": "Your question", disabled: blocked,
       onkeydown: e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } } });
     const send = () => { const q = input.value.trim(); if (q) tutorAsk(q); };
-    const modeBtn = m => h("button", { type: "button", class: ["seg-btn", tutor.mode === m && "on"], "aria-pressed": String(tutor.mode === m),
-      onclick: () => { tutor.mode = m; localStorage.setItem("tutorMode", m); tutorRender(); } }, m === "beginner" ? "Simple" : "Detailed");
     clear(panel).append(
       h("header", { class: "tutor-head" }, avatar(a),
         h("div", null, h("strong", null, a.name), h("div", { class: "small muted" }, wait > 0 ? "Connecting…" : p ? `Online · reading ${p.name}'s chart` : "Online")),
-        h("div", { class: "seg tutor-mode", role: "group", "aria-label": "Answer style" }, modeBtn("beginner"), modeBtn("advanced")),
         h("button", { type: "button", class: "tutor-close", "aria-label": "Close", onclick: () => { tutor.open = false; tutorRender(); } }, "×")),
       log,
       h("form", { class: "tutor-form", onsubmit: e => { e.preventDefault(); send(); } },
@@ -2681,7 +2697,7 @@
           "Every answer is worked out from the calculated chart and the app's study notes, the same way each time."),
           h("p", null, "For anything important, please speak with a practising astrologer you trust. I'm here to help you learn.")] };
       } else {
-        const r = await api(`/api/profiles/${p.id}/tutor`, { method: "POST", body: { question: q, mode: tutor.mode } });
+        const r = await api(`/api/profiles/${p.id}/tutor`, { method: "POST", body: { question: q, mode: simpleMode() ? "beginner" : "advanced" } });
         reply = { role: "bot", nodes: astroReply(r.blocks) };
       }
       // Pace the reply like someone reading the chart and typing: longer answers take longer, 4 to 18 seconds.
@@ -2793,6 +2809,16 @@
   document.addEventListener("click", e => { if (topMenu.open && !topMenu.contains(e.target)) topMenu.open = false; });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && topMenu.open) { topMenu.open = false; topMenu.querySelector("summary").focus(); } });
   window.addEventListener("hashchange", () => { if (!document.body.classList.contains("locked")) route(); });
+  // Global reading style. On phones the top bar is full, so the switch lives at the top of the ⋯ menu.
+  (() => {
+    const btn = document.getElementById("read-toggle");
+    if (!btn) return;
+    const home = btn.parentElement, next = btn.nextElementSibling, menu = document.querySelector("#top-menu .menu-pop");
+    btn.onclick = () => setReadMode(simpleMode() ? "detailed" : "simple");
+    const mq = matchMedia("(max-width: 640px)");
+    const place = () => { if (mq.matches && menu) menu.prepend(btn); else home.insertBefore(btn, next); };
+    mq.addEventListener("change", place); place(); syncReadToggle();
+  })();
   const langBtn = document.getElementById("lang-toggle");
   langBtn.dataset.cur = window.I18N.lang;
   langBtn.setAttribute("aria-label", window.I18N.lang === "hi" ? "भाषा: हिंदी। अंग्रेज़ी में बदलें" : "Language: English. Switch to Hindi");

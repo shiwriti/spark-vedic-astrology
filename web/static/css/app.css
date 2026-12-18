@@ -1500,6 +1500,12 @@ html[lang="hi"] body :not(.brand, .brand *) { letter-spacing: normal !important;
 .lang-pill:hover span { color: #f3ead9; }
 .lang-pill[data-cur="en"]:hover span[data-l="en"], .lang-pill[data-cur="hi"]:hover span[data-l="hi"] { color: #1d1a2e; }
 .lang-pill:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.read-pill[data-cur="simple"] span[data-l="simple"], .read-pill[data-cur="detailed"] span[data-l="detailed"] { background: var(--gold); color: #1d1a2e; }
+.read-pill[data-cur="simple"]:hover span[data-l="simple"], .read-pill[data-cur="detailed"]:hover span[data-l="detailed"] { color: #1d1a2e; }
+.read-pill span { padding: 0 .65rem; }
+.menu-pop button.read-pill { display: flex; width: 100%; padding: .25rem; margin-bottom: .35rem; border: 1px solid var(--line); border-radius: 999px; }
+.menu-pop button.read-pill:hover { background: none; }
+.menu-pop .read-pill span { flex: 1; height: 2.1rem; color: var(--muted); }
 @media (max-width: 640px) { .lang-pill { height: 2.75rem; } .lang-pill span { min-width: 1.75rem; padding: 0 .3rem; } }
 html[lang=hi] .scene-panchang { background-image: url("/static/img/scenes/panchang.hi.svg"); }
 html[lang=hi] .scene-navagraha { background-image: url("/static/img/scenes/navagraha.hi.svg"); }

@@ -426,15 +426,16 @@ export function timeline(chart, ref, start, months = 36, themeId = null, include
     const row = { type: kind, start: a0, end: a1, lord, title: `${chain} period`,
       basis: `${lord} rules ${fr.owns[lord].join(", ") || "no houses"} and sits in the ` +
         `${ordinal(fr.house_of[lord])} from the ${fr.label}${dignityPhrase(fr.P[lord].dignity.label)}.`, themes };
+    let vp = null;
     if (theme) {
       row.relevant = intersects(theme.houses, [...houses, ...aspected]) || theme.karakas.includes(lord);
       if (vk && !theme.varga_note) {
-        const vp = varga_place(chart, vk, lord);
+        vp = varga_place(chart, vk, lord);
         row.varga = `${vk}: ${lord} in ${vp.sign_name}, ${ordinal(vp.house)} house` + (vp.dignity ? ` (${vp.dignity})` : "");
         row.varga_house = vp.house;
       }
     }
-    row.insight = I.dashaInsight(ictx, lord, parents, a0, a1);
+    row.insight = { ...I.dashaInsight(ictx, lord, parents, a0, a1), plain: I.dashaPlain(fr, lord, vp && vk, vp) };
     rows.push(row);
   };
 

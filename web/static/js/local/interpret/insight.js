@@ -144,6 +144,45 @@ function doubleTransit(ctx, houses, a, b) {
 
 const DT_RULE = "Double transit: Jupiter and Saturn both reaching a house (by occupation or aspect) is a widely used modern Parashari timing check for when a house's promise is triggered.";
 
+// Everyday-language versions of the dasha and transit lines, used by the app's Simple reading style.
+const AREA = (h) => HOUSE_AREAS[h].replace(" & ", " and ");
+const nm = (p) => (p === "Sun" || p === "Moon" ? `the ${p}` : p);
+const DIG_PLAIN = { exalted: "at its very strongest", moolatrikona: "in one of its strongest signs", "own sign": "in its own sign, where it feels at home",
+  "friend's sign": "in a friendly sign", "enemy's sign": "in a sign where it feels uneasy", debilitated: "at its weakest" };
+const VDIG_PLAIN = { exalted: "at its strongest", "own sign": "in its own sign", debilitated: "at its weakest" };
+const VARGA_PLAIN = { D2: "wealth chart (D2)", D9: "marriage chart (D9)", D10: "career chart (D10)", D24: "learning chart (D24)" };
+const spot = (h) => (KENDRAS.includes(h) ? "a strong spot" : TRIKONAS.includes(h) ? "a lucky spot" : DUSTHANAS.includes(h) ? "a tougher spot" : null);
+const MOVE_PLAIN = {
+  Jupiter: "Jupiter usually brings growth, help and good advice to the areas it touches.",
+  Saturn: "Saturn usually asks for patience, steady work and responsibility in the areas it touches.",
+  Rahu: "Rahu brings hunger for more and some restlessness. Ketu brings a wish to step back and let go.",
+};
+
+export function dashaPlain(fr, lord, vk = null, vp = null) {
+  const occ = fr.house_of[lord], owns = fr.owns[lord], Who = cap(nm(lord));
+  let why;
+  const ruled = owns.filter((x) => x !== occ).map(AREA);
+  const join = (xs) => (xs.length === 2 ? `${xs[0]}, as well as ${xs[1]}` : list(xs));
+  const head = `Your attention turns to ${AREA(occ)}.`;
+  if (NODES.includes(lord)) {
+    const disp = SIGN_LORDS[fr.P[lord].sign];
+    why = `${Who} has no sign of its own, so it works for ${nm(disp)}, the owner of the sign it sits in. `
+      + `That brings ${join(fr.owns[disp].map(AREA))} into the story too.`;
+  } else {
+    const dig = DIG_PLAIN[fr.P[lord].dignity.label];
+    why = (owns.includes(occ) ? `${Who} looks after this part of your life and sits right in it` : `${Who}, the planet running this period, sits here`)
+      + (dig ? `, ${dig}.` : ".") + (ruled.length ? ` It also looks after ${join(ruled)}, so those come up too.` : "");
+  }
+  let varga = null;
+  if (vk && vp) {
+    const d = VDIG_PLAIN[vp.dignity], sp = spot(vp.house);
+    const mixed = d && sp && (vp.dignity === "debilitated") !== (sp === "a tougher spot");
+    const desc = d && sp ? `${d}${mixed ? ", though" : " and"} in ${sp}` : d || (sp ? `in ${sp}` : `in the ${ordinal(vp.house)} house`);
+    varga = `In your ${VARGA_PLAIN[vk] || `${vk} chart`}, ${nm(lord)} is ${desc}.`;
+  }
+  return { head, why, varga };
+}
+
 export function dashaInsight(ctx, lord, parents, a0, a1) {
   const { fr } = ctx;
   const occ = fr.house_of[lord], owns = fr.owns[lord];
@@ -239,7 +278,14 @@ export function transitInsight(ctx, ing, dashaAt) {
       : { planet: L, reinforce: false, text: `Does not touch the running ${L} ${L === run.ad ? "antardasha" : "pratyantar"} lord or its houses, so it is more of a background influence.` });
   }
   const dtInfo = dt.length ? [{ text: `With this move, Jupiter and Saturn together reach your ${ords(dt)} (${list(dt.map((x) => HOUSE_AREAS[x]))}).`, houses: dt }] : [];
-  return { headline, tone: tone(F.s, F.c), plus, minus, pw: F.pw, mw: F.mw, natal, double: dtInfo, overlap, rule_dt: DT_RULE };
+  const ss = p === "Saturn" ? T.sade_sati(to, fr.P.Moon.sign) : null;
+  const plain = {
+    head: kSign !== null ? `Rahu stirs up ${AREA(h)}, while Ketu loosens your hold on ${AREA(house_from(kSign, fr.ref_sign))}.`
+      : `${p} moves into your ${AREA(h)} area.` + (aspH.length ? ` It also touches ${list(aspH.map((x) => AREA(x).split(",")[0]))}.` : ""),
+    why: `${MOVE_PLAIN[p] || ""} Counted from your Moon sign, ${gGood ? "this is traditionally a helpful spot" : "this spot is traditionally seen as testing, so results may be mixed"}.`
+      + (ss && ss.active ? ` It is also a heavier Saturn phase (${ss.status.split(" (")[0]}), a time for patience rather than worry.` : ""),
+  };
+  return { headline, plain, tone: tone(F.s, F.c), plus, minus, pw: F.pw, mw: F.mw, natal, double: dtInfo, overlap, rule_dt: DT_RULE };
 }
 
 // Ashtakavarga check for a transit: the moving planet's own BAV bindus in the sign it enters, plus that sign's SAV.
