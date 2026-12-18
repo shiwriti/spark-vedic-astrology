@@ -928,11 +928,7 @@
     return [
       h("h1", null, "Charts"), ...timeBanner(chart), toolbar,
       h("div", { class: "grid two ch-grid", style: "margin-top:1rem" },
-        h("div", null, card(null, chartSlot, scrubber ? scrubber.el : null),
-          card("Vimshottari dasha", dashaSlot),
-          card("Birth panchanga", kv([["Tithi", `${chart.panchanga.tithi.name} (${chart.panchanga.tithi.paksha})`], ["Vara", chart.panchanga.vara.name],
-            ["Nakshatra", chart.panchanga.nakshatra.name], ["Yoga", chart.panchanga.yoga.name], ["Karana", chart.panchanga.karana.name],
-            ["Sunrise / sunset", `${chart.panchanga.sunrise_local.slice(-5)} / ${chart.panchanga.sunset_local.slice(-5)}`]]))),
+        h("div", null, card(null, chartSlot, scrubber ? scrubber.el : null)),
         h("div", null,
           readSlot,
           card("Houses & lordships", chart.lagna.reliable ? "" : notice("warn", "Not valid without a birth time."),
@@ -946,6 +942,10 @@
             h("tbody", null, planetRows))),
           h("p", { class: "small muted" }, `Lagna ${chart.lagna.sign_name} ${chart.lagna.deg_fmt} · D9 Lagna ${chart.lagna.d9_sign_name}`,
             chart.lagna.reliable ? "" : " (not reliable)", " · ★ vargottama · tap a row to highlight")),
+        more("Vimshottari dasha", dashaSlot),
+        more("Birth panchanga", kv([["Tithi", `${chart.panchanga.tithi.name} (${chart.panchanga.tithi.paksha})`], ["Vara", chart.panchanga.vara.name],
+          ["Nakshatra", chart.panchanga.nakshatra.name], ["Yoga", chart.panchanga.yoga.name], ["Karana", chart.panchanga.karana.name],
+          ["Sunrise / sunset", `${chart.panchanga.sunrise_local.slice(-5)} / ${chart.panchanga.sunset_local.slice(-5)}`]])),
         more("Birth-time sensitivity", sensSlot),
         more(`Bhava Chalit shifts (${chart.chalit.shifted.length})`, chart.chalit.shifted.length ? h("ul", null, chart.chalit.shifted.map(sh => h("li", null, `${sh.planet}: rashi house ${sh.rashi_house} → bhava ${sh.bhava}`)))
             : h("p", null, "No planet changes house between the Rashi and Chalit charts."),
