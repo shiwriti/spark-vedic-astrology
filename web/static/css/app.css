@@ -828,6 +828,10 @@ main.wide { max-width: 1400px; }
 .lr-lane { fill: #ffd889; font-family: var(--serif); font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; font-weight: 700;
   paint-order: stroke; stroke: rgba(30, 12, 4, .6); stroke-width: 2.5px; }
 .lr-lane-pill { fill: rgba(28, 12, 6, .72); stroke: rgba(255, 207, 122, .55); stroke-width: 1; transition: fill .2s; }
+.lr-lane-bg { fill: rgba(8, 7, 22, 0); transition: fill .2s; }
+.lr-lane-edge { stroke: rgba(255, 207, 122, 0); stroke-width: 1; transition: stroke .2s; }
+.lr-lanes.pinned .lr-lane-bg { fill: rgb(10, 9, 26); filter: drop-shadow(3px 0 5px rgba(0, 0, 0, .55)); }
+.lr-lanes.pinned .lr-lane-edge { stroke: rgba(255, 207, 122, .45); }
 .lr-lanes.pinned .lr-lane-pill { fill: rgba(28, 12, 6, .94); filter: drop-shadow(2px 0 4px rgba(0, 0, 0, .45)); }
 .lr-tick { fill: #e8cfa8; font-size: 11px; } .lr-tick.sub { fill: #9e8a70; font-size: 10px; }
 .lr-tick.yr { font-family: var(--serif); font-size: 15px; font-weight: 700; letter-spacing: .06em; fill: #ffcf7a;

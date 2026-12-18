@@ -1470,13 +1470,14 @@
       const t = selRange(sel)[0];
       return [[...EV].reverse().find(e => e.t < t), EV.find(e => e.t > t)];
     };
-    const selKey = sel => JSON.stringify({ ...sel, scroll: undefined });
+    const selKey = sel => JSON.stringify({ ...sel, scroll: undefined, now: undefined });
     // keepBack: an overlap chip was clicked, so the period we came from stays in the overlap row for swapping back.
     const select = (sel, keepBack) => {
       if (!keepBack) st.ovBack = null;
       st.sel = sel; st.tokens = null;
       const [a, b] = selRange(sel);
       st.center = (a + b) / 2;
+      st.jumpNow = !!sel.now;
       render();
       if (sel.scroll) detailSlot.scrollIntoView({ behavior: "smooth", block: "start" });
     };
@@ -1501,7 +1502,9 @@
       kids.push(s("defs", null, grad, clip));
 
       // lane labels: drawn last and shifted by the scroll offset (pinLanes) so they stay on the left while the timeline scrolls
-      const lanes = s("g", { class: "lr-lanes" });
+      const lanes = s("g", { class: "lr-lanes" },
+        s("rect", { x: -2, y: 0, width: X0 - 4, height: H, class: "lr-lane-bg" }),
+        s("line", { x1: X0 - 6, x2: X0 - 6, y1: 0, y2: H, class: "lr-lane-edge" }));
       [["Mahadasha", LANE.md], ["Antardasha", LANE.ad], ["Saturn", LANE.sat], ["Jupiter", LANE.jup], ["Rahu–Ketu", LANE.rah]].forEach(([t, [y1, y2]]) =>
         lanes.append(s("rect", { x: 4, y: (y1 + y2) / 2 - 11, width: X0 - 14, height: 22, rx: 11, class: "lr-lane-pill" }),
           s("text", { x: (X0 - 10) / 2, y: (y1 + y2) / 2 + 4, "text-anchor": "middle", class: "lr-lane" }, t)));
@@ -1686,11 +1689,13 @@
       requestAnimationFrame(() => {
         if (riverSlot.scrollWidth > riverSlot.clientWidth) {
           const now = riverSlot.querySelector(".lr-now");
-          if (keep || !now) riverSlot.scrollLeft = keep;
-          else {
-            const r = now.getBoundingClientRect(), box = riverSlot.getBoundingClientRect();
-            riverSlot.scrollLeft = r.left - box.left - riverSlot.clientWidth / 2;
-          }
+          if (now && (st.jumpNow || !keep)) {
+            // centre "you are here" in the part of the strip not covered by the frozen lane labels
+            const svg = riverSlot.querySelector(".lr-svg"), k = svg.getBoundingClientRect().width / W;
+            const r = now.getBoundingClientRect(), box = riverSlot.getBoundingClientRect(), labels = X0 * k;
+            riverSlot.scrollLeft += r.left - box.left - (labels + (riverSlot.clientWidth - labels) / 2);
+          } else riverSlot.scrollLeft = keep;
+          st.jumpNow = false;
         }
         pinLanes();
       });
@@ -1708,7 +1713,7 @@
           h("span", { class: "lr-win" }, h("b", null, `${yA} – ${yB}`), h("small", null, `age ${Math.max(0, ageAt(a)).toFixed(0)} – ${ageAt(b).toFixed(0)}`)),
           h("button", { class: "lr-pb", "aria-label": "Later", title: "Later", disabled: life || b >= END, onclick: () => pan(1) }, "›")),
         h("button", { class: ["lr-now-b", nowIn ? "here" : ""], title: "Jump to the period running today",
-          onclick: () => select({ k: "ad", i: curMd, j: curAd }) }, h("span", { class: "lr-now-dot", "aria-hidden": "true" }), nowIn ? "Today" : "Back to today"));
+          onclick: () => select({ k: "ad", i: curMd, j: curAd, now: true }) }, h("span", { class: "lr-now-dot", "aria-hidden": "true" }), nowIn ? "Today" : "Back to today"));
 
       const D = describe(st.sel);
       const isoD = t => new Date(t).toISOString().slice(0, 10);
